@@ -2,9 +2,9 @@ import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
 import { BiSolidStar, BiSolidStarHalf, BiStar } from 'react-icons/bi';
-import { Button, IconButton } from '@aiostreams/ui/button';
+import { Button } from '@aiostreams/ui/button';
+import { ItemActionButton, ItemActionMenuContext, ItemActionTooltip } from '@/components/media/item-action-button';
 import { Popover } from '@aiostreams/ui/popover';
-import { Tooltip } from '@aiostreams/ui/tooltip';
 import { pageRtl } from '@/lib/direction';
 import { useSetRating } from '@/lib/jellyfin/watch-state';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
@@ -33,11 +33,14 @@ export const RatingButton = React.memo(function RatingButton({
   label?: string;
   inline?: boolean;
 }) {
+  const menu = React.useContext(ItemActionMenuContext);
   const setRating = useSetRating();
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState<number | null>(null);
   const rating = item.UserData?.Rating ?? null;
   const shown = draft ?? rating ?? 0;
+  const ratingText = rating == null ? "" : formatRating(rating);
+  const menuRatingLabel = [t`Your rating`, ratingText].filter(Boolean).join(" · ");
 
   const choose = (value: number | null) => {
     setRating.mutate({ itemId: item.Id!, rating: value });
@@ -99,15 +102,16 @@ export const RatingButton = React.memo(function RatingButton({
             data-ui="item-action"
             data-name="rating"
             data-active
-            intent="primary-subtle"
-            className="rounded-full px-3"
+            intent={menu ? "gray-basic" : "primary-subtle"}
+            className={menu ? "tsugi-item-menu-row" : "rounded-full px-3"}
+            aria-label={menu ? menuRatingLabel : undefined}
             leftIcon={<BiSolidStar className="text-lg" />}
             loading={setRating.isPending}
           >
-            {formatRating(rating)}
+            {menu ? menuRatingLabel : formatRating(rating)}
           </Button>
         ) : (
-          <IconButton
+          <ItemActionButton
             data-ui="item-action"
             data-name="rating"
             intent="gray-subtle"
@@ -166,8 +170,8 @@ export const RatingButton = React.memo(function RatingButton({
   if (inline) return picker;
   return (
     // Popover hands a trigger's props to its content, so the tooltip gets a span.
-    <Tooltip trigger={<span className="inline-flex">{picker}</span>}>
+    <ItemActionTooltip trigger={<span className="inline-flex">{picker}</span>}>
       {rating != null ? t`Your rating` : label}
-    </Tooltip>
+    </ItemActionTooltip>
   );
 });

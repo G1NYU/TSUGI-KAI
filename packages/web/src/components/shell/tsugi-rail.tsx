@@ -26,24 +26,30 @@ export function TsugiRail({ area, disabled = false, children, utilities, footer,
   titleStrip?: boolean;
   workspaceSettings?: { label: string; open: () => void };
 }) {
-  const [expanded, toggle] = useTsugiRailPreference();
+  const [preferredExpanded, toggle] = useTsugiRailPreference();
+  const expanded = !kaiEdition && preferredExpanded;
   const [wideLayout, setWideLayout] = useState(expanded);
   const toggleLabel = expanded ? t`Collapse sidebar` : t`Expand sidebar`;
   const [tip,setTip]=useState<{label:string;top:number;left:number}|null>(null);
   const hideTip=()=>setTip(null);
+  function leaveTip(target:EventTarget,related:EventTarget|null){
+    const button=target instanceof Element?target.closest('button'):null;
+    if(kaiEdition&&button&&related instanceof Node&&button.contains(related))return;
+    hideTip();
+  }
   function showTip(target:EventTarget){
     if(expanded||!(target instanceof Element))return;
     const button=target.closest('button');
     const label=button?.getAttribute('aria-label')||button?.title||button?.textContent?.trim();
     if(!button||!label||!rail.current)return;
     const bounds=button.getBoundingClientRect();
-    setTip({label,top:Math.max(4,Math.min(innerHeight-40,bounds.top+4)),left:rail.current.getBoundingClientRect().right+6});
+    setTip({label,top:kaiEdition?Math.max(18,Math.min(innerHeight-18,bounds.top+bounds.height/2)):Math.max(4,Math.min(innerHeight-40,bounds.top+4)),left:rail.current.getBoundingClientRect().right+6});
   }
   const actions = useDesktopArea();
   const rail = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const node=rail.current;
-    if (!node) return;
+    if (!node || kaiEdition) return;
     // Keep the existing wide layout until the sliding rail is actually narrow.
     // No independent icon motion; switch layout only when its width permits.
     let wasWide=node.dataset.expanded==='true';
@@ -85,9 +91,9 @@ export function TsugiRail({ area, disabled = false, children, utilities, footer,
     </span>
   </button>;
   return <><aside ref={rail}
-    onPointerOver={e=>showTip(e.target)} onPointerOut={hideTip}
+    onPointerOver={e=>showTip(e.target)} onPointerOut={e=>leaveTip(e.target,e.relatedTarget)}
     onFocus={e=>showTip(e.target)} onBlur={hideTip} onScrollCapture={hideTip} onClickCapture={hideTip}
-    data-rail-open={expanded} data-expanded={wideLayout} className={'tsugi-desktop-rail ' + className} data-ui="tsugi-desktop-rail" data-area={area} aria-label={sectionLabel}>
+    data-rail-open={expanded} data-expanded={wideLayout} data-kai-rail={kaiEdition || undefined} className={'tsugi-desktop-rail ' + className} data-ui="tsugi-desktop-rail" data-area={area} aria-label={sectionLabel}>
     <div className="tsugi-rail-header" data-ui="tsugi-rail-header">{brand}</div>
     <div className="tsugi-rail-body">
       <div className="tsugi-rail-workspace">{children}<RailSelectionGlide /></div>
@@ -96,15 +102,15 @@ export function TsugiRail({ area, disabled = false, children, utilities, footer,
         <RailMediaSwitcher area={area} actions={actions} disabled={disabled} className={mediaClassName} onVideoOpen={onVideoOpen}/>
         <div className="tsugi-rail-footer" data-ui="tsugi-shared-rail-footer">
           {globalSettings&&<button type="button" className="tsugi-rail-global" disabled={disabled} onClick={actions.openSettings} title={settings} aria-label={settings}><WatchIcon name="Settings" data-settings-scope="app"/><span>{settings}</span></button>}
-          <button className="tsugi-rail-toggle" data-ui="tsugi-rail-toggle" type="button" aria-expanded={expanded} aria-label={toggleLabel} title={toggleLabel} onClick={toggle}>
+          {!kaiEdition && <button className="tsugi-rail-toggle" data-ui="tsugi-rail-toggle" type="button" aria-expanded={expanded} aria-label={toggleLabel} title={toggleLabel} onClick={toggle}>
             <WatchIcon name="Menu"/>
-          </button>
+          </button>}
         </div>
       </div>
     </div>
   </aside>
-    {tip&&!expanded&&createPortal(<div aria-hidden="true" className="tsugi-rail-tip" style={{top:tip.top,left:tip.left}}>{tip.label}</div>,document.body)}
-    {titleStrip && area !== 'music' && area !== 'home' && <div data-ui="tsugi-workspace-titlebar" className="tsugi-workspace-titlebar">
+    {tip&&!expanded&&createPortal(<div aria-hidden="true" className="tsugi-rail-tip" data-kai-rail-tip={kaiEdition || undefined} style={{top:tip.top,left:tip.left}}>{tip.label}</div>,document.body)}
+    {titleStrip && area !== 'music' && area !== 'home' && <div data-ui="tsugi-workspace-titlebar" data-kai-chrome={kaiEdition || undefined} className="tsugi-workspace-titlebar">
       <nav className="tsugi-workspace-shortcuts" aria-label={t`Workspace shortcuts`}>
         <button type="button" className="tsugi-workspace-shortcut" disabled={disabled} title={stripSettings.label} aria-label={stripSettings.label} onClick={stripSettings.open}><StripSettingsIcon /></button>
       </nav>

@@ -31668,3 +31668,15 @@ msgstr ""
 #: src/app/read/reader-settings.tsx
 msgid "Zoom out"
 msgstr ""
+
+#: src/app/settings/browsing.tsx
+msgid "Unwatched episode counts"
+msgstr "Contagem de episódios não assistidos"
+
+#: src/app/settings/browsing.tsx
+msgid "Show the number of episodes left to watch on show posters."
+msgstr "Mostra nos pôsteres das séries quantos episódios ainda faltam assistir."
+
+#: src/app/item/_components/header.tsx
+msgid "External links"
+msgstr "Links externos"

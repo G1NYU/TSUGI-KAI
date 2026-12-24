@@ -158,9 +158,23 @@ export function pickerAccount(base: string): string {
  * users pick one. With `askAll`, switching and coming back ask on the shared
  * picker instead.
  */
-export function useSessionPhase(base: string, askAll?: () => void) {
+export function useSessionPhase(base: string, askAll?: () => void, revealCached = false) {
   const queryClient = useQueryClient();
-  const [phase, setPhase] = React.useState<SessionPhase>({ kind: 'loading' });
+  // The same optimistic user that the verification effect opens below is
+  // already available from the cache. A desktop workspace return need not
+  // commit a blank loading frame before that effect runs. The picker, cache
+  // settings and credential ownership gates remain identical.
+  const [phase, setPhase] = React.useState<SessionPhase>(() => {
+    if (revealCached) {
+      const stored = readCredentials(base);
+      if (stored && !asksWho(base)) {
+        const user = savedUser(base, stored.userId);
+        if (user) return { kind: 'ready', client: new JellyfinClient(base, stored.token), user };
+      }
+    }
+    return { kind: 'loading' };
+  });
+  const initialPhase = React.useRef<SessionPhase | null>(phase);
   React.useEffect(() => watchServer(base), [base]);
   const askShared = React.useCallback(async () => {
     await startOver(startPath());
@@ -274,15 +288,20 @@ export function useSessionPhase(base: string, askAll?: () => void) {
     const anonymous = new JellyfinClient(base);
     const run = async () => {
       const stored = readCredentials(base);
+      // Do not retain the initial cached credentials after the first verification.
+      const initial = initialPhase.current;
+      initialPhase.current = null;
       if (stored) {
-        const client = anonymous.withToken(stored.token);
+        const client = initial?.kind === 'ready' && initial.client.base === base && initial.client.token === stored.token && initial.user.Id === stored.userId
+          ? initial.client : anonymous.withToken(stored.token);
         // Opens with the saved user at once; the server's answer replaces it.
         const saved = savedUser(base, stored.userId);
         const left = storage.get<string>(leftKey(base)) === stored.userId;
         const mayAsk = asksWho(base);
         storage.remove(pickedKey(base));
         if (saved && !mayAsk && !cancelled)
-          setPhase({ kind: 'ready', client, user: saved });
+          setPhase((current) => current.kind === 'ready' && current.client === client && JSON.stringify(current.user) === JSON.stringify(saved)
+            ? current : { kind: 'ready', client, user: saved });
         const [me, asking] = await Promise.all([
           client.get<UserDto>('/Users/Me').then(
             (user) => ({ user }),

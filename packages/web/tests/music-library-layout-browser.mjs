@@ -77,6 +77,14 @@ export async function verifyMusicLibraryLayoutBrowser({ browser, origin, install
     await librarySearch.waitFor();
     const input=librarySearch.getByRole('searchbox',{name:'Search saved music',exact:true});
     assert.ok(await input.evaluate(node=>document.activeElement===node),'Library search autofocuses');
+    if(await page.locator('html').getAttribute('data-edition')==='kai'){
+      const material=await input.evaluate(node=>{const style=getComputedStyle(node.parentElement),shell=getComputedStyle(node.closest('dialog'));return {fill:style.backgroundColor,rim:style.borderTopColor,blur:style.backdropFilter,shellFill:shell.backgroundColor,shellBlur:shell.backdropFilter,ghost:!!node.parentElement.querySelector('.tsugi-spotlight-placeholder')};});
+      assert.deepEqual(material,{fill:'rgba(255, 255, 255, 0.03)',rim:'rgba(255, 255, 255, 0.05)',blur:'none',shellFill:'rgba(14, 14, 18, 0.55)',shellBlur:'blur(24px) saturate(1.8)',ghost:true});
+      await input.fill('Temporary');await librarySearch.getByRole('button',{name:'Clear search',exact:true}).click();
+      assert.equal(await input.inputValue(),'');assert.ok(await input.evaluate(node=>document.activeElement===node));
+      console.log('Kai Music Library glass and exact shared Spotlight clear',JSON.stringify(material));
+    }
+
     await page.setViewportSize({width:2560,height:1440});
     const fieldGeometry=await librarySearch.evaluate(modal=>{
       const wrap=modal.querySelector('.tsugi-library-search-controls');

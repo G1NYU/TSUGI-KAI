@@ -9,6 +9,7 @@ import {
 import { cn } from '@aiostreams/ui/core/styling';
 import { currentWash } from '@/lib/artwork/background';
 import { currentHost } from '@/lib/hosts';
+import { kaiEdition } from '@/lib/edition';
 import { pageOpening } from '@/lib/page-open';
 import { PageSearch, PageShown, usePageShown } from '@/lib/page-shown';
 import { PageScroll } from './page-scroll';
@@ -76,7 +77,9 @@ function settle(
           pathname,
           searchStr,
           view: page,
-          still: top?.index === index - 1 && top.pathname === pathname,
+          // The first page of a remounted desktop Kai session must paint
+          // immediately with its rail; ordinary in-session transitions remain.
+          still: (!top && kaiEdition && currentHost().name === 'desktop') || (top?.index === index - 1 && top.pathname === pathname),
         },
       ];
   }

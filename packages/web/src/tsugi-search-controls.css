@@ -169,3 +169,31 @@
     translate:-2px 0;
   }
 }
+
+/* Kai's search surface uses the same translucent row tint and rim as AIO's
+ * stream selector. Never add a blur for fields already inside glass panels. */
+:root[data-edition='kai'] [data-tsugi-search] {
+  --tsugi-search-fill:var(--aio-version-fill);
+  --tsugi-search-border:var(--aio-version-rim);
+  --tsugi-search-disc:var(--aio-version-hover);
+  --tsugi-pill-finish:none;
+}
+/* The older Reader header has its own stronger matte border; Kai keeps the
+ * identical glass rim instead, without changing its established spacing. */
+:root[data-edition='kai'] :is(.tsugi-global-search-field,.reader-manga-chapter-search,.tsugi-reading-header > :is(.tsugi-reading-global,.tsugi-manga-global-search))[data-tsugi-search] {
+  --tsugi-search-border:var(--aio-version-rim);
+}
+:root[data-edition='kai'] [data-ui='version'] {
+  background-color:var(--aio-version-fill);
+  border-color:var(--aio-version-rim);
+}
+:root[data-edition='kai'] [data-ui='version']:hover {
+  background-color:var(--aio-version-hover);
+  border-color:var(--aio-version-hover-rim);
+}
+@media (prefers-reduced-transparency:reduce) {
+  :root[data-edition='kai'] [data-tsugi-search] {--tsugi-search-fill:var(--tsugi-panel);}
+}
+@media (forced-colors:active) {
+  :root[data-edition='kai'] [data-tsugi-search] {--tsugi-search-fill:Canvas;--tsugi-search-border:ButtonText;}
+}

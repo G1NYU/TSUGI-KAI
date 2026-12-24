@@ -670,14 +670,19 @@ function useBoxOf(el: HTMLElement): Box {
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     observer.observe(document.documentElement);
-    document.addEventListener('scroll', measure, {
+    // Only a scroll ancestor can move the preview (AIOStreams 663093588).
+    const scrolled = (e: Event) => {
+      const box = e.target === document ? document.scrollingElement : e.target;
+      if (box instanceof Node && box.contains(el)) measure();
+    };
+    document.addEventListener('scroll', scrolled, {
       capture: true,
       passive: true,
     });
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      document.removeEventListener('scroll', measure, { capture: true });
+      document.removeEventListener('scroll', scrolled, { capture: true });
     };
   }, [el]);
   return box;

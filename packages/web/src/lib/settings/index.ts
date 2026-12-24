@@ -1,3 +1,4 @@
+import { kaiEdition } from '@/lib/edition';
 import { storage } from '@/lib/storage';
 import { CACHE_CATEGORIES } from '@/lib/cache/store';
 import { appBridge } from '@/lib/hosts/shell/bridge';
@@ -448,6 +449,7 @@ export const settings = {
         return lines.length ? lines.join(',') : 'none';
       }
     ),
+    showUnwatchedCounts: syncedFlag('tsugiShowUnwatchedCounts', true),
     mergeNextUp: syncedFlag('mergeNextUp'),
     combineSearch: syncedFlag('combineSearch'),
     blurSpoilers: syncedFlag('blurSpoilers'),
@@ -558,13 +560,14 @@ export const settings = {
     ),
     artBackground: synced<ArtPage[]>(
       'artBackground',
-      (raw = 'item') =>
+      (raw = kaiEdition ? '1' : 'item') =>
         raw === '1'
           ? [...ART_PAGES]
           : ART_PAGES.filter((page) => raw.split(',').includes(page)),
       (value) => {
         const pages = ART_PAGES.filter((page) => value.includes(page));
-        if (pages.join() === 'item') return undefined;
+        if (kaiEdition ? pages.length === ART_PAGES.length : pages.join() === 'item')
+          return undefined;
         return pages.length ? pages.join(',') : 'none';
       }
     ),

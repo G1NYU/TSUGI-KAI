@@ -1,0 +1,27 @@
+/* Only stream-row utility glyphs are flat. The play action, version frame,
+ * and dialog's global controls keep their existing visual treatment. */
+:root[data-edition='kai'] [data-ui='version'] button[data-ui='version-action'] {
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  color:var(--muted,var(--tsugi-muted,currentColor));
+}
+:root[data-edition='kai'] [data-ui='version'] button[data-ui='version-action']:is(:hover,:focus-visible,:active):not(:disabled) {
+  color:#f3f4f6;
+}
+:root[data-edition='kai'] [data-ui='version'] button[data-ui='version-action']:focus-visible {
+  outline:2px solid var(--tsugi-focus,currentColor);
+  outline-offset:-2px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-edition='kai'] [data-ui='version'] button[data-ui='version-action'] svg {
+    transition:transform 140ms cubic-bezier(.2,.8,.2,1),color 140ms ease-out;
+  }
+  :root[data-edition='kai'] [data-ui='version'] button[data-ui='version-action']:hover:not(:disabled) svg {transform:scale(1.08);}
+  :root[data-edition='kai'] [data-ui='version'] button[data-ui='version-action']:active:not(:disabled) svg {transform:scale(.88);}
+}
+@media (forced-colors:active) {
+  :root[data-edition='kai'] [data-ui='version'] button[data-ui='version-action'] {color:ButtonText;}
+  :root[data-edition='kai'] [data-ui='version'] button[data-ui='version-action']:focus-visible {outline-color:Highlight;}
+}

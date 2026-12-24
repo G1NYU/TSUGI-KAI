@@ -25005,3 +25005,15 @@ msgstr "Выбранное дополнение поиска недоступн�
 #: src/app/read/stories-hub.tsx
 msgid "YouTube video link"
 msgstr ""
+
+#: src/app/settings/browsing.tsx
+msgid "Unwatched episode counts"
+msgstr "Количество непросмотренных серий"
+
+#: src/app/settings/browsing.tsx
+msgid "Show the number of episodes left to watch on show posters."
+msgstr "Показывать на постерах сериалов количество серий, которые осталось посмотреть."
+
+#: src/app/item/_components/header.tsx
+msgid "External links"
+msgstr "Внешние ссылки"

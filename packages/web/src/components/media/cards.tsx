@@ -13,6 +13,7 @@ import { canShrink, shrinkArtwork } from '@/lib/artwork/shrink';
 import { currentHost } from '@/lib/hosts';
 import { drawnRatio } from '@/lib/artwork/urls';
 import { settings, useSetting } from '@/lib/settings';
+import { kaiEdition } from '@/lib/edition';
 import { CachedImage } from '@/components/cached-image';
 import { Anchor } from '@/components/anchor';
 import { CardContextMenu,type CardContextAction,type CardContextActions } from './card-context-menu';
@@ -469,6 +470,20 @@ export function PosterArtworkOverlay({ caption, badges }: { caption?: React.Reac
   </div>;
 }
 
+/** Only cards with an unwatched count subscribe to its appearance setting. */
+function UnwatchedCount({ count }: { count: number }) {
+  const [visible] = useSetting(settings.interface.showUnwatchedCounts);
+  if (kaiEdition && !visible) return null;
+  return (
+    <span
+      data-ui="unwatched-count"
+      className="absolute end-2 top-2 z-[2] rounded-full bg-brand-500 px-2 py-0.5 text-xs font-semibold text-white shadow tsugi-unwatched-badge"
+    >
+      {count}
+    </span>
+  );
+}
+
 export function PosterCard(props: PosterCardProps) {
   const { href, image, title, subtitle, itemType, watched } = props;
   const { favourite, unwatched, progress } = props;
@@ -526,14 +541,7 @@ export function PosterCard(props: PosterCardProps) {
         {usesArtworkOverlay
           ? <PosterArtworkOverlay caption={props.captionOnArtwork ? caption : undefined} badges={badges}/>
           : props.badge&&<span data-ui="poster-card-badge" className="pointer-events-none absolute bottom-2 end-2 z-[2] rounded-md bg-black/80 px-1.5 py-0.5 text-xs font-semibold text-white">{props.badge}</span>}
-        {!watched && !!unwatched && (
-          <span
-            data-ui="unwatched-count"
-            className="absolute end-2 top-2 z-[2] rounded-full bg-brand-500 px-2 py-0.5 text-xs font-semibold text-white shadow tsugi-unwatched-badge"
-          >
-            {unwatched}
-          </span>
-        )}
+        {!watched && !!unwatched && <UnwatchedCount count={unwatched} />}
         {progress != null && progress > 0 && <ProgressBar percent={progress} />}
       </div>
       {!props.captionOnArtwork && caption}

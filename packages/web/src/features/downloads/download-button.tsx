@@ -1,9 +1,9 @@
+import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { BiDownload, BiErrorCircle, BiSolidDownload } from 'react-icons/bi';
 import { DropdownMenu, DropdownMenuItem } from '@aiostreams/ui/dropdown-menu';
-import { IconButton } from '@aiostreams/ui/button';
-import { Tooltip } from '@aiostreams/ui/tooltip';
+import { ItemActionButton, ItemActionMenuContext, ItemActionTooltip } from '@/components/media/item-action-button';
 import { cn } from '@aiostreams/ui/core/styling';
 import { toast } from 'sonner';
 import {
@@ -87,6 +87,7 @@ export function DownloadButton({
   className?: string;
 }) {
   const picker = useVersionPicker();
+  const inMenu = React.useContext(ItemActionMenuContext);
   const download = useDownloadOf(item.Id);
   const mayDownload = useMayDownload();
   if (!downloadsHost() || (!download && !mayDownload)) return null;
@@ -104,9 +105,9 @@ export function DownloadButton({
     <ProgressRing percent={state === 'finding' ? null : percentOf(download)} />
   );
   return (
-    <Tooltip
+    <ItemActionTooltip
       trigger={
-        <IconButton
+        <ItemActionButton
           data-ui="download-button"
           data-state={state}
           size="sm"
@@ -117,7 +118,7 @@ export function DownloadButton({
           }
           className={cn('rounded-full', className)}
           data-measured={progress!=null||undefined}
-          icon={progress==null?icon:<span aria-hidden="true" className="tsugi-transfer-percent">
+          icon={progress==null||inMenu?icon:<span aria-hidden="true" className="tsugi-transfer-percent">
             <span style={{transform:'scaleX('+progress/100+')'}}/>{progress}%
           </span>}
           aria-label={label}
@@ -128,7 +129,7 @@ export function DownloadButton({
       }
     >
       {label}
-    </Tooltip>
+    </ItemActionTooltip>
   );
 }
 
@@ -146,6 +147,9 @@ export function ShowDownloadMenu({
   const episodes = useEpisodesToDownload();
   const mayDownload = useMayDownload();
   const seasonName = season?.Name;
+  const inMenu = React.useContext(ItemActionMenuContext);
+  const [expanded, setExpanded] = React.useState(false);
+  const optionsId = React.useId();
   if (!mayDownload) return null;
   const run = (opts: { seasonId?: string; unwatched?: boolean }) =>
     void episodes(series.Id!, opts).then(
@@ -155,11 +159,26 @@ export function ShowDownloadMenu({
           : toast(t`No episodes to download there`),
       () => toast.error(t`Could not list the episodes`)
     );
+  if (inMenu) return (
+    <>
+      <ItemActionButton data-ui="item-action" data-name="download" intent="gray-basic"
+        icon={<BiDownload />} aria-label={t`Download`} aria-expanded={expanded} aria-controls={optionsId}
+        onClick={() => setExpanded(value=>!value)} />
+      <div id={optionsId} data-ui="item-download-options" className="tsugi-item-menu-subgroup" hidden={!expanded}>
+        {season && (<>
+          <button type="button" className="tsugi-item-menu-row" onClick={() => run({ seasonId: season.Id! })}>{season.Name ?? t`This season`}</button>
+          <button type="button" className="tsugi-item-menu-row" onClick={() => run({ seasonId: season.Id!, unwatched: true })}>{seasonName ? t`Unwatched in ${seasonName}` : t`Unwatched in this season`}</button>
+        </>)}
+        <button type="button" className="tsugi-item-menu-row" onClick={() => run({})}><Trans>The whole show</Trans></button>
+        <button type="button" className="tsugi-item-menu-row" onClick={() => run({ unwatched:true })}><Trans>Everything unwatched</Trans></button>
+      </div>
+    </>
+  );
   const menu = (
     <DropdownMenu
       data-ui="download-menu"
       trigger={
-        <IconButton
+        <ItemActionButton
           data-ui="item-action"
           data-name="download"
           intent="gray-subtle"
@@ -192,8 +211,8 @@ export function ShowDownloadMenu({
     </DropdownMenu>
   );
   return (
-    <Tooltip trigger={<span className="inline-flex">{menu}</span>}>
+    <ItemActionTooltip trigger={<span className="inline-flex">{menu}</span>}>
       <Trans>Download</Trans>
-    </Tooltip>
+    </ItemActionTooltip>
   );
 }

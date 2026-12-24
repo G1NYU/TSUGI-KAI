@@ -441,6 +441,17 @@ html[data-pointer-focus] :focus-visible [data-focus-frame] {
 }
 
 /* Glass for bars over the page; the grain breaks up the bands a strong blur leaves. */
+:root {
+  --aio-glass-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.07 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --aio-glass-fill:rgb(14 14 18 / .55);
+  --aio-glass-rim:rgb(255 255 255 / .10);
+  --aio-glass-shine:linear-gradient(to bottom,rgb(255 255 255 / .09),rgb(255 255 255 / .02));
+  --aio-version-fill:rgb(255 255 255 / .03);
+  --aio-version-rim:rgb(255 255 255 / .05);
+  --aio-version-hover:rgb(255 255 255 / .06);
+  --aio-version-hover-rim:rgb(255 255 255 / .10);
+}
+
 .glass-surface {
   border: 1px solid rgb(255 255 255 / 0.1);
   box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.7);
@@ -449,6 +460,8 @@ html[data-pointer-focus] :focus-visible [data-focus-frame] {
   background-color: var(--background);
 }
 .glass-surface:not([data-surface='solid']),
+:root[data-edition='kai'] :is(dialog[data-spotlight]:not(.aio-spotlight[data-spotlight-idle],.tsugi-watch-search-palette[data-spotlight-idle]),[data-ui='dialog'][data-name='versions']),
+:root[data-edition='kai'] dialog:is(.aio-spotlight,.tsugi-watch-search-palette)[data-spotlight-idle] .tsugi-spotlight-field,
 html[data-art-wash][data-art-glass]:not(.playing)
   :is(
     .UI-Popover__root,
@@ -463,17 +476,19 @@ html[data-art-wash][data-art-glass]:not(.playing)
     [data-ui='settings-tab-group'],
     [data-ui='pill-tabs']
   ) {
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background-color: rgb(14 14 18 / 0.55);
+  border: 1px solid var(--aio-glass-rim);
+  background-color: var(--aio-glass-fill);
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.07 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.02));
+    var(--aio-glass-grain),
+    var(--aio-glass-shine);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.12),
     0 12px 32px -12px rgb(0 0 0 / 0.7);
   backdrop-filter: blur(24px) saturate(1.8);
 }
 .glass-surface[data-surface='liquid'],
+:root[data-edition='kai'][data-art-glass='liquid'] :is(dialog[data-spotlight]:not(.aio-spotlight[data-spotlight-idle],.tsugi-watch-search-palette[data-spotlight-idle]),[data-ui='dialog'][data-name='versions']),
+:root[data-edition='kai'][data-art-glass='liquid'] dialog:is(.aio-spotlight,.tsugi-watch-search-palette)[data-spotlight-idle] .tsugi-spotlight-field,
 html[data-art-wash][data-art-glass='liquid']:not(.playing)
   :is(
     .UI-Popover__root,
@@ -3658,6 +3673,61 @@ html[data-host='desktop']:has(.tsugi-chapter-reader[data-active='true'][data-foc
   /* Paint only the workspace. The solid rail underneath reaches the window edge. */
   content:''; position:absolute; inset:0 0 0 var(--tsugi-rail-width); z-index:-1;
   background:var(--tsugi-workspace-chrome-fill,var(--tsugi-canvas));
+}
+/* Kai's native controls remain above the artwork; there is no second opaque
+   titlebar material. The gentle top scrim protects control contrast and fades
+   entirely into each workspace's existing surface. */
+:root[data-host='desktop'] .tsugi-workspace-titlebar[data-kai-chrome]::before {
+  inset-inline:0;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--tsugi-canvas) 48%,transparent),transparent);
+}
+/* The translucent Kai rail shares the actual current art surface. Music
+   already places this fixed layer at y=0; carry it to the leading edge too. */
+:root[data-host='desktop'][data-edition='kai'] .oto-workspace-backdrop {
+  inset-inline-start:0;
+}
+/* These existing single artwork layers also reach behind the rail; retain
+   their foreground gutters and do not render another blurred image. */
+:root[data-host='desktop'][data-edition='kai'] .tsugi-vault-root .kura-masthead .kura-hero-art {
+  inset-inline-start:calc(-1 * (var(--kura-side-space) + var(--tsugi-rail-width)));
+}
+:root[data-host='desktop'][data-edition='kai'] .tsugi-oto .tsugi-discovery-workspace > .oto-discover-editorial[data-artwork=true] {
+  margin-inline-start:calc(-1 * (var(--oto-gap,32px) + var(--tsugi-rail-width)));
+  padding-inline-start:calc(var(--oto-gap,32px) + var(--tsugi-rail-width));
+}
+@media(min-width:1024px) {
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell[data-navigation='sidebar'] [data-kai-item-hero] > [data-ui='item-backdrop'] {
+    inset-inline-start:calc(-1 * var(--tsugi-rail-width));
+  }
+}
+/* Reader's scrolling column used to clip the hero at the rail edge.
+   Span the grid under the translucent rail and give the foreground the exact
+   old leading inset; reuse the one backdrop rather than adding a second art
+   surface or an expensive sidebar blur. */
+:root[data-host='desktop'][data-edition='kai'] .yomi-workspace:has(.tsugi-landscape-spotlight[data-read-hero]) .tsugi-reading-content {
+  grid-column:1/-1;
+  padding-inline-start:calc(var(--tsugi-rail-width) + var(--yomi-reading-gutter));
+}
+:root[data-host='desktop'][data-edition='kai'] .yomi-workspace .tsugi-landscape-spotlight[data-read-hero] > .tsugi-spotlight-backdrop {
+  inset-inline-start:calc(-1 * (var(--yomi-art-bleed) + var(--tsugi-rail-width)));
+}
+/* The trailer itself already fills the native viewport. Its controls/hint
+   retain the drag strip's clearance when the opaque cap is removed. */
+:root[data-host='desktop'][data-edition='kai'] [data-ui='item-trailer-hint'] {
+  padding-block-start:calc(var(--tsugi-window-strip,36px) + 10px);
+}
+/* Non-hero Reader screens used to begin at y=36, truncating the ambient
+   artwork field. Extend only their background container; padding preserves
+   the same scrolling viewport and foreground coordinates. Hero and full
+   reading layouts already supply their own chrome clearance. */
+:root[data-host='desktop'] .tsugi-read-workspace.yomi-workspace:has(> .tsugi-workspace-titlebar[data-kai-chrome]):not(:has([data-read-hero])) {
+  inset-block-start:0;
+  padding-block-start:var(--tsugi-window-strip,36px);
+}
+@media (forced-colors:active) {
+  :root[data-host='desktop'] .tsugi-workspace-titlebar[data-kai-chrome]::before {
+    background:Canvas;
+  }
 }
 :root[data-host='desktop'][data-platform='macos'] .tsugi-workspace-titlebar { padding-right:12px; padding-left:84px; }
 .tsugi-workspace-shortcuts {

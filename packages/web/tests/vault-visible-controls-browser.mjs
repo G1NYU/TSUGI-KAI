@@ -63,7 +63,7 @@ function installVaultControlsFixture(){
   };
 }
 
-export async function verifyVaultVisibleControlsBrowser({browser,origin,installDesktopFixture,screenshotDir}){
+export async function verifyVaultVisibleControlsBrowser({browser,origin,installDesktopFixture,screenshotDir,kaiSearchOnly=false}){
   const page=await browser.newPage({viewport:{width:1440,height:950},locale:'en-GB',reducedMotion:'reduce'});
   page.setDefaultTimeout(20_000);
   const errors=[];
@@ -74,6 +74,22 @@ export async function verifyVaultVisibleControlsBrowser({browser,origin,installD
     await page.goto(origin,{waitUntil:'domcontentloaded'});
     const vault=page.locator('[data-page="vault"]'), controls=vault.getByRole('group',{name:'Vault controls'});
     const intake=vault.locator('#kura-link-capture'), search=vault.getByRole('searchbox',{name:'Search downloads'});
+    if(kaiSearchOnly){
+      await search.waitFor();
+      assert.equal(await page.locator('html').getAttribute('data-edition'),'kai');
+      for(const width of [2048,440]){
+        await page.setViewportSize({width,height:width===2048?1124:850});
+        const material=await search.evaluate(node=>{const style=getComputedStyle(node.closest('[data-tsugi-search]'));return [style.backgroundColor,style.borderTopColor,style.backdropFilter];});
+        assert.deepEqual(material,['rgba(255, 255, 255, 0.03)','rgba(255, 255, 255, 0.05)','none']);
+        await search.fill('Night Signal');await vault.locator('[data-vault-job-id="vault-audio-running"]').waitFor();
+        assert.equal(await vault.locator('[data-vault-job-id="vault-book-done"]').count(),0);
+        if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-vault-glass-search-${width}.png`),animations:'disabled'});
+        await search.fill('no matching download');await vault.getByText('No downloads match your search in this view.',{exact:true}).waitFor();
+        await vault.getByRole('button',{name:'Clear search',exact:true}).click();assert.equal(await search.inputValue(),'');assert.ok(await search.evaluate(node=>document.activeElement===node));
+        console.log('Kai Vault actual filter glass and focus',JSON.stringify({width,material}));
+      }
+      return;
+    }
     const counts=()=>page.evaluate(()=>window.__vaultControlsFixture);
     const row=id=>vault.locator('[data-vault-job-id="'+id+'"]');
     const shell=vault.locator('[data-ui="tsugi-desktop-rail"]');

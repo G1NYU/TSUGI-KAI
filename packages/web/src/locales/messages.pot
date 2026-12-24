@@ -31849,3 +31849,15 @@ msgstr "Zoom in"
 #: src/app/read/reader-settings.tsx
 msgid "Zoom out"
 msgstr "Zoom out"
+
+#: src/app/settings/browsing.tsx
+msgid "Unwatched episode counts"
+msgstr ""
+
+#: src/app/settings/browsing.tsx
+msgid "Show the number of episodes left to watch on show posters."
+msgstr ""
+
+#: src/app/item/_components/header.tsx
+msgid "External links"
+msgstr ""

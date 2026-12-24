@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { installStremioFixture } from './stremio-addons-browser.mjs';
+import { assertKaiRailMaterial, assertKaiRailLabel } from './kai-rail-material-browser.mjs';
 
 // AIO and the retained TSUGI hubs share one desktop app and one local profile.
 // This uses repo-owned synthetic fixtures; it never signs into external services.
 export async function verifyKaiRetainedHubs({browser,origin,installDesktopFixture,screenshotDir}) {
   const art=await readFile(new URL('../public/design/anime/art-train.webp',import.meta.url));
-  for (const width of [2560,440]) {
-    const page=await browser.newPage({viewport:{width,height:width===2560?1440:900},locale:'en-GB',reducedMotion:'reduce'});
+  for (const width of [2048,440]) {
+    const page=await browser.newPage({viewport:{width,height:width===2048?1124:900},locale:'en-GB',reducedMotion:'reduce'});
     try {
       await page.addInitScript({content:'('+installDesktopFixture.toString()+')(true);('+installStremioFixture.toString()+')(false);('+function(){
         const base=location.origin+'/fixture-api';
@@ -36,6 +37,25 @@ export async function verifyKaiRetainedHubs({browser,origin,installDesktopFixtur
         return route.abort();
       });
       const opened=[];
+      let alignedRail;
+      const checkChrome=async(hub,label)=>{
+        const chrome=await hub.evaluate(node=>{
+          const root=node.getBoundingClientRect();
+          const bar=node.querySelector('.tsugi-workspace-titlebar[data-kai-chrome]');
+          const native=document.querySelector('[data-ui="window-controls"]')?.getBoundingClientRect();
+          const rail=node.querySelector('[data-ui="tsugi-desktop-rail"]')?.getBoundingClientRect();
+          const content=node.querySelector('.tsugi-reading-content')?.getBoundingClientRect();
+          const art=node.querySelector('.kura-hero-art,.oto-workspace-backdrop,.oto-discover-editorial[data-artwork=true] > .oto-discover-hero-art,.tsugi-landscape-spotlight[data-read-hero] > .tsugi-spotlight-backdrop')?.getBoundingClientRect();
+          return {rootY:root.top,rootRight:root.right,railY:rail?.top,railRight:rail?.right,nativeY:native?.top,contentY:content?.top,artTop:art?.top,artLeft:art?.left,artRight:art?.right,shade:bar?getComputedStyle(bar,'::before').backgroundImage:null};
+        });
+        assert.ok(Math.abs(chrome.rootY)<=1&&chrome.nativeY===0&&chrome.railY===0&&Math.abs(chrome.rootRight-width)<=1,label+': '+JSON.stringify(chrome));
+        if(chrome.shade!==null)assert.ok(chrome.shade.includes('linear-gradient'),label+': native strip must not be a solid background');
+        if(label==='Reader settings')assert.ok(chrome.contentY>=36&&chrome.contentY<=37,label+': foreground scroll layout stays below native controls');
+        if(chrome.artTop!==undefined)assert.ok(Math.abs(chrome.artTop)<=2&&Math.abs(chrome.artRight-width)<=2,label+': artwork extends to edges '+JSON.stringify(chrome));
+        if(['Read','Books','Vault'].includes(label)&&chrome.artLeft!==undefined)assert.ok(Math.abs(chrome.artLeft)<=2,label+' hero extends under the rail '+JSON.stringify(chrome));
+        console.log('Kai retained workspace continuity',width,label,JSON.stringify(chrome));
+      };
+
       const rail=()=>page.locator('[data-ui="tsugi-desktop-rail"]:visible').first();
       const mobile=()=>page.locator('[data-ui="mobile-nav"]:visible').first();
       await page.goto(origin);
@@ -49,13 +69,11 @@ export async function verifyKaiRetainedHubs({browser,origin,installDesktopFixtur
         await hub.waitFor({timeout:20000});
         const currentRail=hub.locator('[data-ui="tsugi-desktop-rail"]:visible').first();
         await currentRail.waitFor();
-        if(width<1024 && await currentRail.getAttribute('data-rail-open')==='true'){
-          // Compact evidence shows the intended collapsed view as well as validating
-          // the expanded navigation transition, not a squeezed desktop layout.
-          await currentRail.locator('[data-ui="tsugi-rail-toggle"]').click();
-          await currentRail.waitFor({state:'visible'});
-          await page.waitForFunction(()=>[...document.querySelectorAll('[data-ui="tsugi-desktop-rail"]')].some(node=>node.getClientRects().length&&node.dataset.railOpen==='false'));
-        }
+        const material=await assertKaiRailMaterial(page,currentRail,label);
+        const alignment={brand:material.dimensions.brand[0],dock:material.dimensions.dock[0],icons:material.dimensions.icons.map(icon=>icon[0])};
+        if(alignedRail)assert.deepEqual(alignment,alignedRail,label+' has the exact shared rail baseline');else alignedRail=alignment;
+        await assertKaiRailLabel(page,currentRail,screenshotDir?join(screenshotDir,'kai-rail-hover-'+id+'-'+width+'.png'):undefined);
+        assert.equal(await page.evaluate(()=>localStorage.getItem('tsugi-sidebar-v1')),'expanded','Kai ignores but does not erase the existing regular TSUGI preference');
         const active=currentRail.locator('.tsugi-rail-media button[data-name="'+id+'"]');
         assert.equal(await active.getAttribute('aria-current'),'page',label+' retained selected state');
         const metrics=await hub.evaluate(node=>{const box=node.getBoundingClientRect();return {left:box.left,right:box.right,width:box.width,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth};});
@@ -63,7 +81,24 @@ export async function verifyKaiRetainedHubs({browser,origin,installDesktopFixtur
         const returnButton=currentRail.locator('.tsugi-rail-media button[data-name="video"]');
         assert.equal(await returnButton.getAttribute('aria-label'),'AIOStreams',label+' routes to AIO instead of retired Movies Watch');
         opened.push({id,metrics});
+        await checkChrome(hub,label);
         if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-retained-'+id+'-'+width+'.png'),animations:'disabled'});
+        if(id==='read') {
+          await currentRail.getByRole('button',{name:'Settings',exact:true}).click();
+          const readerSettings=page.locator('[data-page="read"][data-read-view="settings"]:visible');
+          await readerSettings.waitFor();
+          await checkChrome(readerSettings,'Reader settings');
+          await assertKaiRailMaterial(page,rail(),'Reader settings');
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-retained-reader-settings-'+width+'.png'),animations:'disabled'});
+          for(const [name,view] of [['Books','books'],['Light Novels','light-novels']]) {
+            await rail().getByRole('button',{name,exact:true}).click();
+            const bookshelf=page.locator('[data-page="books"][data-read-view="'+view+'"]:visible');
+            await bookshelf.waitFor();
+            await checkChrome(bookshelf,name);
+            await assertKaiRailMaterial(page,rail(),name);
+            if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-retained-'+view+'-'+width+'.png'),animations:'disabled'});
+          }
+        }
       }
       await rail().locator('.tsugi-rail-media button[data-name="video"]').click();
       if(width>=1024)await rail().filter({has:page.locator('[data-name="search"]')}).waitFor();else await mobile().waitFor();

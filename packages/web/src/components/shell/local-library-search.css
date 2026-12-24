@@ -16,7 +16,7 @@
 }
 .tsugi-library-search-heading h2 { font-size: clamp(1.45rem, 3vw, 2rem); font-weight: 720; }
 .tsugi-library-search-heading p { color: var(--tsugi-muted); }
-.tsugi-library-search-controls > label { min-inline-size: 0; flex: 1 1 12rem; }
+.tsugi-library-search-controls > :is(label,.tsugi-spotlight-field) { min-inline-size: 0; flex: 1 1 12rem; }
 .tsugi-library-search-results { margin: 0; padding: 0; list-style: none; }
 .tsugi-library-search-result {
   display: flex;

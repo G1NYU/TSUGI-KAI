@@ -8,6 +8,11 @@ import { LuRotateCcw } from 'react-icons/lu';
 import { Badge } from '@aiostreams/ui/badge';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { Drawer } from '@aiostreams/ui/drawer';
+import { Popover } from '@aiostreams/ui/popover';
+import { kaiEdition } from '@/lib/edition';
+import { ItemActionMenuContext } from '@/components/media/item-action-button';
+import { TrailerButton } from './trailers';
+import './item-actions-menu.css';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { Tooltip } from '@aiostreams/ui/tooltip';
 import { cn } from '@aiostreams/ui/core/styling';
@@ -205,8 +210,10 @@ export function Header({
     useMediaQuery('(pointer: coarse) and (max-width: 639px)') &&
     !currentHost().tv;
   // A collection may offer nothing besides its links, which then stay in line.
+  const actionMenu = kaiEdition && currentHost().name === 'desktop' &&
+    (item.Type === 'Movie' || item.Type === 'Series');
   const labelled =
-    quick &&
+    !actionMenu && quick &&
     (item.Type !== 'BoxSet' ||
       offersFavourite(item.Type, !!item.UserData?.IsFavorite) ||
       !!trailersOf(item).length);
@@ -358,7 +365,42 @@ export function Header({
               )}
             </div>
           )}
-          {!labelled && (
+          {actionMenu && (
+            <>
+              <TrailerButton item={item} />
+              <Popover
+                data-ui="item-actions-menu"
+                aria-label={t`More title actions`}
+                className="tsugi-item-actions-menu"
+                align="start"
+                collisionPadding={8}
+                modal={false}
+                onOpenAutoFocus={event => {
+                  event.preventDefault();
+                  (event.target as HTMLElement).querySelector<HTMLElement>("button:not(:disabled),a[href]")?.focus({preventScroll:true});
+                }}
+                trigger={
+                  <Button data-ui="item-action" data-name="more" intent="gray-outline"
+                    className="rounded-full" leftIcon={<BiDotsHorizontalRounded className="text-xl" />}>
+                    <Trans>More</Trans>
+                  </Button>
+                }
+              >
+                <ItemActionMenuContext.Provider value={true}>
+                  <div className="tsugi-item-menu-group">
+                    <SecondaryActions item={item} season={season} target={target} resumeMs={resumeMs} trailer={false} />
+                  </div>
+                  {!!links?.some(link => link.Name && link.Url) && (
+                    <div className="tsugi-item-menu-links">
+                      <div className="tsugi-item-menu-heading"><Trans>External links</Trans></div>
+                      <ExternalLinks links={links} menu />
+                    </div>
+                  )}
+                </ItemActionMenuContext.Provider>
+              </Popover>
+            </>
+          )}
+          {!actionMenu && !labelled && (
             <SecondaryActions
               item={item}
               season={season}
@@ -366,14 +408,14 @@ export function Header({
               resumeMs={resumeMs}
             />
           )}
-          {!labelled && !!links?.length && (
+          {!actionMenu && !labelled && !!links?.length && (
             <span
               data-ui="item-actions-divider"
               className="mx-1 hidden h-6 w-px bg-white/10 sm:block"
               aria-hidden
             />
           )}
-          {!labelled && (
+          {!actionMenu && !labelled && (
             <div className="basis-full sm:basis-auto">
               <ExternalLinks links={links} />
             </div>

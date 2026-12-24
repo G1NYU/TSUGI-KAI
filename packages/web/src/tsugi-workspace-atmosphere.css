@@ -57,6 +57,13 @@
 :root[data-host='desktop'] .tsugi-oto .tsugi-music-detail {
   background-image:var(--tsugi-ambient-field);
 }
+/* Kai's detail browse panel hides the previous workspace already. Repainting
+ * the ambient gradient in that inset panel would restart it at the navigation
+ * edge, revealing a second vertical surface. Use the existing full workspace
+ * atmosphere beneath it instead. */
+:root[data-edition='kai'][data-host='desktop'] .tsugi-oto .tsugi-music-detail {
+  background:transparent;
+}
 :root[data-host='desktop'] .tsugi-global-settings.tsugi-world-setup.tsugi-app-settings-dialog .tsugi-intro-content {
   background-image:var(--tsugi-ambient-field);
 }

@@ -17,6 +17,20 @@ export async function verifyReaderGlobalSearchBrowser({ browser, origin, install
     await read.getByRole('button', { name: 'Global search', exact: true }).click();
     const results = read.locator('.tsugi-global-search-workspace');
     const query = results.getByRole('textbox', { name: 'Global manga search', exact: true });
+    if(await page.locator('html').getAttribute('data-edition')==='kai'){
+      await query.waitFor();
+      const inline=await query.evaluate(node=>{const style=getComputedStyle(node.closest('[data-tsugi-search]'));return [style.backgroundColor,style.borderTopColor,style.backdropFilter];});
+      assert.deepEqual(inline,['rgba(255, 255, 255, 0.03)','rgba(255, 255, 255, 0.05)','none']);
+      await results.getByRole('button',{name:'My Library'}).click();
+      const library=page.getByRole('dialog',{name:'My Library',exact:true}),field=library.getByRole('searchbox',{name:'Search My Library',exact:true});
+      await field.waitFor();
+      const material=await field.evaluate(node=>{const style=getComputedStyle(node.parentElement),shell=getComputedStyle(node.closest('dialog'));return [style.backgroundColor,style.borderTopColor,style.backdropFilter,shell.backgroundColor,shell.backdropFilter];});
+      assert.deepEqual(material,['rgba(255, 255, 255, 0.03)','rgba(255, 255, 255, 0.05)','none','rgba(14, 14, 18, 0.55)','blur(24px) saturate(1.8)']);
+      await field.fill('Temporary');await library.getByRole('button',{name:'Clear search',exact:true}).click();assert.equal(await field.inputValue(),'');assert.ok(await field.evaluate(node=>document.activeElement===node));
+      await page.keyboard.press('Escape');await library.waitFor({state:'hidden'});
+      console.log('Kai Reader inline and My Library glass',JSON.stringify({inline,material}));
+    }
+
     await query.fill('Stalled search');
     await results.getByRole('button', { name: 'Search', exact: true }).click();
     await results.getByRole('heading', { name: 'Additional source', exact: true }).waitFor();

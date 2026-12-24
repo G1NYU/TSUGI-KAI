@@ -1,4 +1,7 @@
-import { CompactSearch } from '@/components/shell/search-controls';
+import { SpotlightField } from '@/components/shell/search-controls';
+import '@/components/shell/apple-spotlight.css';
+import './version-actions.css';
+import { kaiEdition } from '@/lib/edition';
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
@@ -14,13 +17,11 @@ import {
   BiLinkExternal,
   BiPlay,
   BiRefresh,
-  BiSearch,
 } from 'react-icons/bi';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { DropdownMenu, DropdownMenuItem } from '@aiostreams/ui/dropdown-menu';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { Skeleton } from '@aiostreams/ui/skeleton';
-import { TextInput } from '@aiostreams/ui/text-input';
 import { Tooltip } from '@aiostreams/ui/tooltip';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { useQueryClient } from '@tanstack/react-query';
@@ -116,6 +117,11 @@ export function Versions({
   const download = request.download;
   const [startMs, setStartMs] = React.useState(request.startMs);
   const [filter, setFilter] = React.useState('');
+  const filterInput = React.useRef<HTMLInputElement>(null);
+  const clearFilter = () => {
+    setFilter('');
+    filterInput.current?.focus({ preventScroll: true });
+  };
   const [quickFilters] = useSetting(settings.playback.quickFilters);
   const [quickName, setQuickName] = React.useState<string | null>(null);
   const badges = useBadges();
@@ -377,13 +383,16 @@ export function Versions({
           <div className="flex items-center gap-2 pe-9">
             {filtering ? (
               <div className="min-w-0 flex-1">
-                <TextInput
+                <SpotlightField
+                  ref={filterInput}
                   data-ui="versions-filter"
+                  aria-label={t`Filter versions`}
                   value={filter}
-                  onValueChange={setFilter}
+                  onChange={event=>setFilter(event.currentTarget.value)}
                   placeholder={filterHint}
-                  leftIcon={<BiSearch />}
-                  className="rounded-full"
+                  autoComplete="off"
+                  enterKeyHint="search"
+                  onClear={clearFilter}
                 />
               </div>
             ) : (
@@ -431,12 +440,16 @@ export function Versions({
           {downloadHint}
           {resumeToggle}
           {filtering && (
-            <CompactSearch
+            <SpotlightField
+              ref={filterInput}
               data-ui="versions-filter"
               value={filter}
               onChange={event=>setFilter(event.currentTarget.value)}
               placeholder={t`Filter versions`}
               aria-label={t`Filter versions`}
+              autoComplete="off"
+              enterKeyHint="search"
+              onClear={clearFilter}
             />
           )}
           {quickRow}
@@ -617,6 +630,9 @@ export function Versions({
                     align="end"
                     trigger={
                       <IconButton
+                        data-ui={kaiEdition ? "version-action" : undefined}
+                        data-name={kaiEdition ? "more" : undefined}
+                        data-no-liquid-glass={kaiEdition ? "" : undefined}
                         size="sm"
                         intent="gray-basic"
                         className="rounded-full"
@@ -652,6 +668,7 @@ export function Versions({
                         <IconButton
                           data-ui="version-action"
                           data-name={a.name}
+                          data-no-liquid-glass={kaiEdition ? "" : undefined}
                           size="sm"
                           intent="gray-basic"
                           className="rounded-full"

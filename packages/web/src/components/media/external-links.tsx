@@ -28,8 +28,10 @@ const ICONS: Record<string, IconType> = {
 
 export const ExternalLinks = React.memo(function ExternalLinks({
   links,
+  menu = false,
 }: {
   links: { Name?: string | null; Url?: string | null }[] | null | undefined;
+  menu?: boolean;
 }) {
   const usable = (links ?? []).filter(
     (link): link is { Name: string; Url: string } => !!link.Name && !!link.Url
@@ -39,10 +41,17 @@ export const ExternalLinks = React.memo(function ExternalLinks({
   return (
     <div
       data-ui="external-links"
-      className="flex flex-wrap items-center gap-0.5"
+      className={menu ? "flex flex-col" : "flex flex-wrap items-center gap-0.5"}
     >
       {usable.map((link) => {
         const Icon = ICONS[link.Name.toLowerCase()] ?? LuExternalLink;
+        if (menu) return (
+          <Anchor key={link.Url} data-ui="external-link" data-name={link.Name.toLowerCase()} href={link.Url} target="_blank" rel="noreferrer" className="tsugi-item-menu-row">
+            <Icon aria-hidden />
+            <span>{link.Name}</span>
+            <LuExternalLink aria-hidden className="tsugi-item-menu-external" />
+          </Anchor>
+        );
         return (
           <Tooltip
             key={link.Url}

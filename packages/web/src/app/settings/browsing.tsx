@@ -5,6 +5,7 @@ import { Switch } from '@aiostreams/ui/switch';
 import { useLiveTvView, useViews } from '@/lib/jellyfin/queries';
 import { libraryLabel } from '@/lib/format';
 import { currentHost } from '@/lib/hosts';
+import { kaiEdition } from '@/lib/edition';
 import {
   settings,
   useSetting,
@@ -138,6 +139,9 @@ export function BrowsingSection() {
     settings.interface.combineSearch
   );
   const [posterSize, setPosterSize] = useSetting(settings.interface.posterSize);
+  const [showUnwatchedCounts, setShowUnwatchedCounts] = useSetting(
+    settings.interface.showUnwatchedCounts
+  );
   const [posterLines, setPosterLines] = useSetting(
     settings.interface.posterLines
   );
@@ -186,6 +190,15 @@ export function BrowsingSection() {
           value={posterLines}
           onValueChange={(value) => setPosterLines(value as PosterLine[])}
         />
+        {kaiEdition && (
+          <Switch
+            side="right"
+            label={t`Unwatched episode counts`}
+            help={t`Show the number of episodes left to watch on show posters.`}
+            value={showUnwatchedCounts}
+            onValueChange={setShowUnwatchedCounts}
+          />
+        )}
         <Switch
           side="right"
           label={t`Combine movie and show results`}

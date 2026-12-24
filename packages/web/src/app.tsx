@@ -86,13 +86,15 @@ import { TsugiReleasePrompt } from './components/shell/tsugi-release-prompt';
 
 /** The web app served at the Jellyfin API's `/web`. */
 export default function JellyfinWebApp() {
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const html = document.documentElement;
     document.body.classList.add('jellyfin-web');
     html.dataset.host = currentHost().name;
+    if (kaiEdition) html.dataset.edition = 'kai';
     return () => {
       document.body.classList.remove('jellyfin-web');
       delete html.dataset.host;
+      if (kaiEdition) delete html.dataset.edition;
     };
   }, []);
   useStableScrollbar();
@@ -681,8 +683,9 @@ function Session({
   changeServer?: () => void;
   askAll?: () => void;
 }) {
+  const desktopKai = kaiEdition && currentHost().name === 'desktop';
   const { phase, signIn, signInWithQuickConnect, switchUser, signOut, retry } =
-    useSessionPhase(base, askAll);
+    useSessionPhase(base, askAll, desktopKai);
   const changeServer = leave ?? currentHost().selectServer;
 
   React.useEffect(() => currentHost().start?.({ base }), [base]);
@@ -778,7 +781,10 @@ function Session({
   return (
     <ServerInfoProvider value={info}>
       <ServerStyles />
-      <AnimatePresence mode="wait">
+      {/* Desktop Kai switches entire workspaces in one commit. A second
+          session-wide fade hides the newly mounted shell (including its
+          loading indicator) and leaves only the native titlebar visible. */}
+      {desktopKai ? <div key={`${ready ? `ready-${ready.user.Id}` : phase.kind}-${i18n.locale}`}>{screen}{!waiting && <SplashEnd />}</div> : <AnimatePresence mode="wait">
         <motion.div
           key={`${ready ? `ready-${ready.user.Id}` : phase.kind}-${i18n.locale}`}
           initial={{ opacity: 0 }}
@@ -789,7 +795,7 @@ function Session({
           {screen}
           {!waiting && <SplashEnd />}
         </motion.div>
-      </AnimatePresence>
+      </AnimatePresence>}
     </ServerInfoProvider>
   );
 }

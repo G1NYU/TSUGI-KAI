@@ -59,6 +59,7 @@ import { NoCatalogs } from '@/components/media/no-catalogs';
 import { FILL_WINDOW, PAGE_TOP } from '@/components/shell/page';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { currentHost } from '@/lib/hosts';
+import { kaiEdition } from '@/lib/edition';
 import { storedMap } from '@/lib/storage';
 
 const HERO_ITEMS = 8;
@@ -440,7 +441,7 @@ function LibraryRow({ view, first }: { view: BaseItemDto; first: boolean }) {
       label={libraryLabel(view)}
       link={to.discover(view.Id!)}
       first={first}
-      showUnwatched={currentHost().name !== 'desktop'}
+      showUnwatched={kaiEdition || currentHost().name !== 'desktop'}
     />
   );
 }

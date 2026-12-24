@@ -1,7 +1,8 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { BrushDisc, BrushList, BrushPlay, BrushSearch, TsugiIcon } from '@/components/tsugi-icons';
+import { BrushDisc, BrushList, BrushPlay, TsugiIcon } from '@/components/tsugi-icons';
+import { SpotlightField } from '@/components/shell/search-controls';
 import { ownDirectionalKeys } from '@/lib/input/dispatch';
 import type { MusicPlaylist, SavedMusicTrack } from '@/lib/music/library';
 
@@ -80,10 +81,8 @@ export function MusicLibrarySearch({ collections, tracks, onClose, onOpen, onPla
         <p><Trans>Find local tracks, saved tracks, and collections.</Trans></p></div>
     </header>
     <div className="tsugi-library-search-controls">
-      <label className="tsugi-reading-global tsugi-spotlight-field" data-tsugi-search="compact"><BrushSearch aria-hidden/>
-        <input ref={input} type="search" maxLength={200} aria-label={t`Search saved music`} placeholder={t`Track, artist, album, or playlist`}
-          value={query} onChange={event => setQuery(event.target.value)} />
-      </label>
+      <SpotlightField ref={input} maxLength={200} aria-label={t`Search saved music`} placeholder={t`Track, artist, album, or playlist`}
+        value={query} onChange={event => setQuery(event.target.value)} onClear={()=>{setQuery('');input.current?.focus({preventScroll:true});}} />
       <button className="tsugi-library-palette-close tsugi-spotlight-close" type="button" aria-label={t`Close`} aria-keyshortcuts="Escape" onClick={onClose}><TsugiIcon name="close"/></button>
     </div>
     </div>

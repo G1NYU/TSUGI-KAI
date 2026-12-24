@@ -1,3 +1,4 @@
+import { kaiEdition } from '@/lib/edition';
 import { useSeekTilt } from '@/components/interaction-motion';
 import { inkStation } from '@/lib/music/ink';
 import { SelectionGlide } from '@/components/shell/selection-glide';
@@ -415,7 +416,7 @@ export function MusicPlayer({ p, dockAvailable = true, suppressTransport = false
   // Reference workspace shortcuts live in the existing desktop drag strip.
   // Distinct accessible labels preserve the existing mini/dock control entry points.
   const workspaceToolbar = p.visible !== false && dockAvailable && !p.expanded && (
-    <header data-ui="music-workspace-topbar" className="oto-workspace-titlebar tsugi-workspace-titlebar">
+    <header data-ui="music-workspace-topbar" data-kai-chrome={kaiEdition || undefined} className="oto-workspace-titlebar tsugi-workspace-titlebar">
       {onBack && <button type="button" className="oto-workspace-shortcut tsugi-workspace-shortcut tsugi-workspace-back" aria-label={t`Back in Music`} title={t`Back`} onClick={onBack}><BrushLeft aria-hidden /></button>}
       {!suppressTransport&&<nav className="oto-workspace-shortcuts tsugi-workspace-shortcuts" aria-label={t`Music player shortcuts`}>
         <button ref={toolbarDockTrigger} type="button" className="oto-workspace-shortcut tsugi-workspace-shortcut" title={t`Toggle listening panel`} aria-label={t`Toggle listening panel`} aria-expanded={dockVisible} disabled={!p.track} onClick={() => changeDock(dockVisible ? 'closed' : 'now')}><TsugiIcon name="panel" /></button>

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { assertKaiBackgroundSeam } from './kai-background-seam-browser.mjs';
 import { installStremioFixture } from './stremio-addons-browser.mjs';
 import { chooseAnimeSection } from './anime-navigation-browser.mjs';
 
 export async function verifyKaiEdition({browser,origin,installDesktopFixture,screenshotDir}) {
   const artwork=await readFile(new URL('../public/design/anime/art-train.webp',import.meta.url));
-  for (const width of [2560,1440,440]) {
-    const page=await browser.newPage({viewport:{width,height:width===2560?1440:900},locale:'en-GB',reducedMotion:'reduce'});
+  for (const width of [2048,1440,440]) {
+    const page=await browser.newPage({viewport:{width,height:width===2048?1124:900},locale:'en-GB',reducedMotion:'reduce'});
     try {
       await page.addInitScript({content:'('+installDesktopFixture.toString()+')();('+installStremioFixture.toString()+')(false);('+function(){
         const base=location.origin+'/fixture-api';
@@ -40,8 +41,9 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
           if(path.endsWith('/System/Info/Public'))return json({Id:'fixture',ServerName:'Fixture AIO',aiostreams:{features:{}}});
           if(path.endsWith('/UserItems/Resume'))return json({Items:[{Id:'episode-anime-4',Type:'Episode',Name:'Exact anime chapter',SeriesName:'Kai AIO anime resume',SeriesId:'series-anime-1',SeasonId:'season-anime-1',ParentIndexNumber:1,IndexNumber:4,ProviderIds:{MyAnimeList:'1234'},RunTimeTicks:1200000000,UserData:{PlaybackPositionTicks:420000000}}],TotalRecordCount:1});
 
+          if(path.includes('/Images/'))return route.fulfill({contentType:'image/webp',body:artwork});
           if(path.includes('/Views'))return json({Items:[],TotalRecordCount:0});
-          if(path.endsWith('/Items')&&url.searchParams.get('Filters')==='IsPlayed')return json({Items:[{Id:'movie-taste-proof',Name:'Kai watched fixture',Type:'Movie',Genres:['Drama'],UserData:{Played:true,LastPlayedDate:'2026-12-24T11:00:00Z'},RunTimeTicks:1200000000}],TotalRecordCount:1});
+          if(path.endsWith('/Items')&&url.searchParams.get('Filters')==='IsPlayed')return json({Items:[{Id:'movie-taste-proof',Name:'Kai watched fixture',Type:'Movie',Genres:['Drama'],ImageTags:{Primary:'taste-fixture'},BackdropImageTags:['taste-fixture'],UserData:{Played:true,LastPlayedDate:'2026-12-24T11:00:00Z'},RunTimeTicks:1200000000}],TotalRecordCount:1});
           if(path.includes('/Items'))return json({Items:[],TotalRecordCount:0});
           return json({});
         }
@@ -82,7 +84,7 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
         const hero=active.locator({anime:'.tsugi-anime-hero',discover:'.tsugi-discover-hero',drama:'.tsugi-drama-premiere'}[pane]);
         const art=await hero.boundingBox();
         const railEdge=width>=1024?await rail.evaluate(el=>el.getBoundingClientRect().right):0;
-        assert.ok(Math.abs(art.x-railEdge)<=2,`hero leading edge ${art.x} must align rail ${railEdge}`);
+        assert.ok(Math.abs(art.x)<=2,`hero leading edge ${art.x} must align viewport behind rail ${railEdge}`);
         assert.ok(Math.abs(art.x+art.width-width)<=2,`hero right edge ${art.x+art.width} must align viewport ${width}`);
         assert.ok(Math.abs(art.y)<=2,`hero top ${art.y} must align workspace`);
         const navOrCopy=active.locator({anime:'.tsugi-anime-nav',discover:'.tsugi-discover-intro',drama:'.tsugi-drama-jump'}[pane]).first();
@@ -98,7 +100,8 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
         assert.ok(metrics.right<=width+1,'editorial right gutter must not overflow');
         console.log('Geometry',width,pane,JSON.stringify(metrics));
         await active.evaluate(async node=>{const imgs=[...node.querySelectorAll('img')].filter(el=>el.getBoundingClientRect().top<innerHeight);await Promise.race([Promise.all(imgs.map(el=>el.decode().catch(()=>{}))),new Promise(resolve=>setTimeout(resolve,1500))]);});
-        if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-'+pane+'-'+width+'.png'),animations:'disabled'});
+        const heroShot=await page.screenshot({path:screenshotDir?join(screenshotDir,'kai-'+pane+'-'+width+'.png'):undefined,animations:'disabled'});
+        await assertKaiBackgroundSeam(page,heroShot,railEdge,'Kai '+pane+' '+width);
         console.log('PASS',width,pane,'visible',box);
         if(pane==='anime'){
           const resumed=active.locator('[data-ui="kai-anime-resume"]').getByRole('button',{name:/Kai AIO anime resume/});
@@ -139,7 +142,16 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
       await taste.getByText('Kai watched fixture',{exact:true}).first().waitFor({timeout:20000});
       assert.equal(await taste.locator('[data-ui="taste-crt-monitor"]').count(),1);
       assert.ok(!await page.evaluate(()=>window.__stremioFixture.calls.some(c=>['watch-history','meta','mal-anime-list'].includes(c.action?.kind))));
-      if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-taste-'+width+'.png'),animations:'disabled'});
+      const hero=taste.locator('[data-taste-bleed]');
+      const heroBounds=await hero.boundingBox();
+      const railEdge=width>=1024?await rail.evaluate(el=>el.getBoundingClientRect().right):0;
+      const mast=await hero.locator('.tsugi-taste-hero-masthead').boundingBox();
+      assert.ok(Math.abs(heroBounds.x)<=2&&Math.abs(heroBounds.x+heroBounds.width-width)<=2&&Math.abs(heroBounds.y)<=2,JSON.stringify({heroBounds,railEdge,width}));
+      assert.ok(mast.y>=36&&Math.abs(mast.x-railEdge-(width>=1024?32:16))<=2,'Taste title clears native chrome and retains foreground gutter');
+      await hero.locator('.tsugi-taste-hero-art img').first().evaluate(img=>img.decode());
+      console.log('Kai Taste hero edges',JSON.stringify({width,heroBounds,railEdge,mast}));
+      const tasteShot=await page.screenshot({path:screenshotDir?join(screenshotDir,'kai-taste-'+width+'.png'):undefined,animations:'disabled'});
+      await assertKaiBackgroundSeam(page,tasteShot,railEdge,'Kai Taste '+width);
       console.log('PASS',width,'AIO Taste history without native Watch history calls');
     } catch (error) { console.log('Snapshot at failure',width,await page.evaluate(()=>({hash:location.hash,title:document.title,body:document.body.innerText.slice(0,2000),shell:document.querySelector('[data-ui=\x22shell\x22]')?.getAttribute('data-navigation')}))); if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-failure-'+width+'.png')}); throw error; } finally {await page.close();}
   }

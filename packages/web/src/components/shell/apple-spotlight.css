@@ -40,27 +40,36 @@
   backdrop-filter:none;
 }
 :root dialog[data-spotlight] input::placeholder {color:var(--tsugi-muted);opacity:1}
-:root dialog[data-spotlight] .tsugi-spotlight-field[data-tsugi-search] {
-  --tsugi-search-compact-height:var(--spotlight-height);
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field[data-tsugi-search] {
+  --tsugi-search-compact-height:var(--spotlight-height,64px);
+  --tsugi-ink:#f3f4f6;
+  --tsugi-muted:#aeb2bb;
+  --tsugi-focus:#d2d7e0;
+  --tsugi-row:#1a1c20;
+  --tsugi-radius-control:12px;
+  --spotlight-field-leading:20px;
+  --spotlight-field-icon-size:25px;
+  --spotlight-field-gap:12px;
+  color-scheme:dark;
   --tsugi-search-fill:#151619;
   --tsugi-pill-finish:none;
   --tsugi-search-border:#ffffff18;
   min-inline-size:0;
-  padding-inline:20px 6px;
-  gap:12px;
+  padding-inline:var(--spotlight-field-leading) 6px;
+  gap:var(--spotlight-field-gap);
 }
-:root dialog[data-spotlight] .tsugi-spotlight-field[data-tsugi-search] > svg {
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field[data-tsugi-search] > svg {
   color:var(--tsugi-muted);
-  inline-size:25px;
-  block-size:25px;
+  inline-size:var(--spotlight-field-icon-size);
+  block-size:var(--spotlight-field-icon-size);
   stroke-width:1.55;
 }
-:root dialog[data-spotlight] .tsugi-spotlight-field[data-tsugi-search] > input {
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field[data-tsugi-search] > input {
   font-size:clamp(17px,2vw,24px);
   font-weight:500;
-  min-block-size:calc(var(--spotlight-height) - 2px);
+  min-block-size:calc(var(--tsugi-search-compact-height) - 2px);
 }
-:root dialog[data-spotlight] .tsugi-spotlight-field[data-tsugi-search]:has(> input:focus) {
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field[data-tsugi-search]:has(> input:focus) {
   outline:1px solid var(--tsugi-focus);
   outline-offset:-1px;
 }
@@ -142,8 +151,8 @@
     --spotlight-gap:8px;
     inset-block-start:8px;width:calc(100vw - 16px);max-height:calc(100dvh - 16px);
   }
-  :root dialog[data-spotlight] .tsugi-spotlight-field[data-tsugi-search]{padding-inline:13px 3px;gap:8px}
-  :root dialog[data-spotlight] .tsugi-spotlight-field[data-tsugi-search] > svg{inline-size:20px;block-size:20px}
+  :root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field[data-tsugi-search]{--spotlight-field-leading:13px;--spotlight-field-icon-size:20px;--spotlight-field-gap:8px;--tsugi-search-compact-height:56px;padding-inline:var(--spotlight-field-leading) 3px;gap:var(--spotlight-field-gap)}
+  :root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field[data-tsugi-search] > svg{inline-size:var(--spotlight-field-icon-size);block-size:var(--spotlight-field-icon-size)}
   :root dialog[data-spotlight][data-spotlight-idle] .tsugi-spotlight-pods [data-spotlight-shortcut]{inline-size:44px;block-size:44px}
   :root dialog[data-spotlight][data-spotlight-idle] .tsugi-spotlight-pods [data-spotlight-shortcut] > svg{inline-size:20px;block-size:20px}
 }
@@ -154,7 +163,7 @@
 }
 @media(forced-colors:active) {
   :root dialog[data-spotlight]{background:Canvas;color:CanvasText;border:1px solid ButtonText;box-shadow:none;color-scheme:light dark}
-  :root dialog[data-spotlight] .tsugi-spotlight-field[data-tsugi-search]:has(> input:focus),
+  :root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field[data-tsugi-search]:has(> input:focus),
   :root dialog[data-spotlight] :is(.tsugi-spotlight-close,[data-spotlight-shortcut]):focus-visible{outline:2px solid Highlight;outline-offset:-2px}
   :root dialog[data-spotlight] [data-spotlight-shortcut][aria-pressed=true]{border:2px solid Highlight!important}
   :root dialog[data-spotlight] [data-spotlight-shortcut]{color:ButtonText;background:Canvas!important;border-color:ButtonText!important}
@@ -164,14 +173,14 @@
 /* The prompt is a real native placeholder (and the input keeps its stable
  * accessible label). Its visual copy may morph when an empty pod is previewed;
  * it never covers or substitutes a typed query. */
-:root dialog[data-spotlight] .tsugi-spotlight-field[data-tsugi-search] {
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field[data-tsugi-search] {
   position:relative;
   inline-size:100%;
   max-inline-size:none;
 }
-:root dialog[data-spotlight] .tsugi-spotlight-field:has(.tsugi-spotlight-placeholder) > input::placeholder {color:transparent!important}
-:root dialog[data-spotlight] .tsugi-spotlight-placeholder {
-  position:absolute;inset-inline-start:57px;inset-inline-end:10px;inset-block-start:50%;
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field:has(.tsugi-spotlight-placeholder) > input::placeholder {color:transparent!important}
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-placeholder {
+  position:absolute;inset-inline-start:calc(var(--spotlight-field-leading) + var(--spotlight-field-icon-size) + var(--spotlight-field-gap));inset-inline-end:10px;inset-block-start:50%;
   transform:translateY(-50%);pointer-events:none;
   color:var(--tsugi-muted);font-size:clamp(17px,2vw,24px);font-weight:500;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -181,10 +190,7 @@
   to{opacity:1;translate:0}
 }
 @media(prefers-reduced-motion:no-preference) {
-  :root dialog[data-spotlight] .tsugi-spotlight-placeholder{animation:tsugi-spotlight-prompt-in 160ms ease-out}
-}
-@media(max-width:600px){
-  :root dialog[data-spotlight] .tsugi-spotlight-placeholder{inset-inline-start:42px}
+  :root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-placeholder{animation:tsugi-spotlight-prompt-in 160ms ease-out}
 }
 
 .tsugi-search-palette-keys{
@@ -222,12 +228,91 @@
 }
 
 /* The approved Watch clear button belongs to the field, not the overlay shell. */
-:root dialog[data-spotlight] .tsugi-spotlight-clear {
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-clear {
   display:grid;place-items:center;flex:none;inline-size:40px;block-size:40px;
   padding:0;border:0;border-radius:var(--tsugi-radius-control,8px);
   background:transparent!important;color:var(--tsugi-muted);box-shadow:none!important;
 }
-:root dialog[data-spotlight] .tsugi-spotlight-clear>svg{inline-size:20px;block-size:20px}
-:root dialog[data-spotlight] .tsugi-spotlight-clear:is(:hover,:focus-visible){background:var(--tsugi-row)!important;color:var(--tsugi-ink)}
-:root dialog[data-spotlight] .tsugi-spotlight-clear:focus-visible{outline:2px solid var(--tsugi-focus);outline-offset:-2px}
-:root dialog[data-spotlight] .tsugi-spotlight-field input[type='search']::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-clear>svg{inline-size:20px;block-size:20px}
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-clear:is(:hover,:focus-visible){background:var(--tsugi-row)!important;color:var(--tsugi-ink)}
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-clear:focus-visible{outline:2px solid var(--tsugi-focus);outline-offset:-2px}
+:root :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field input[type='search']::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+
+/* The version sheet can be compact at any viewport width. Reuse the same
+ * controls as the floating search without giving it a second overlay. */
+:root [data-ui="dialog"][data-name="versions"][data-side] .tsugi-spotlight-field[data-tsugi-search] {
+  --spotlight-field-leading:13px;
+  --spotlight-field-icon-size:20px;
+  --spotlight-field-gap:8px;
+  --tsugi-search-compact-height:56px;
+  padding-inline:var(--spotlight-field-leading) 3px;
+  gap:var(--spotlight-field-gap);
+}
+@media (forced-colors:active) {
+  :root [data-ui="dialog"][data-name="versions"] .tsugi-spotlight-field[data-tsugi-search] {
+    background:Canvas!important;
+    color:CanvasText;
+    border-color:ButtonText!important;
+  }
+}
+/* Native window actions remain accessible over the full-screen compact modal.
+ * Start below the title strip rather than putting two close buttons together. */
+@media (max-width:767px) {
+  :root[data-host="desktop"] [data-ui="dialog"][data-name="versions"].UI-Modal__content {
+    align-self:start;
+    margin-block-start:max(48px,calc(var(--tsugi-window-strip,36px) + 8px));
+    height:calc(100dvh - max(48px,calc(var(--tsugi-window-strip,36px) + 8px)));
+    max-height:calc(100dvh - max(48px,calc(var(--tsugi-window-strip,36px) + 8px)));
+  }
+}
+
+/* Kai keeps the approved detached idle pods, while the active result shell
+ * and Versions use AIO's one shared glass material. Only one blur is active
+ * in either state; the controls inside use the light stream-row tint. */
+:root[data-edition='kai'] dialog[data-spotlight] {
+  --tsugi-muted:#d9dde5;
+  --spotlight-material:var(--aio-glass-fill);
+  --spotlight-rim:var(--aio-glass-rim);
+  --tsugi-row:var(--aio-version-fill);
+  --tsugi-row-hover:var(--aio-version-hover);
+}
+:root[data-edition='kai'] dialog[data-spotlight]:not(.aio-spotlight[data-spotlight-idle],.tsugi-watch-search-palette[data-spotlight-idle]) {
+  background:var(--aio-glass-grain),var(--aio-glass-shine),var(--aio-glass-fill);
+  border-color:var(--aio-glass-rim);
+}
+:root[data-edition='kai'] :is(dialog[data-spotlight],[data-ui="dialog"][data-name="versions"]) .tsugi-spotlight-field[data-tsugi-search] {
+  --tsugi-muted:#d9dde5;
+  --tsugi-search-fill:var(--aio-version-fill);
+  --tsugi-search-border:var(--aio-version-rim);
+}
+:root[data-edition='kai'] [data-ui='dialog'][data-name='versions'] {--muted:#d9dde5;}
+:root[data-edition='kai'][data-art-glass='liquid'] {
+  --aio-glass-fill:rgb(14 14 18 / .12);
+  --aio-glass-rim:rgb(255 255 255 / .14);
+}
+:root[data-edition='kai'] dialog:is(.aio-spotlight,.tsugi-watch-search-palette)[data-spotlight-idle] .tsugi-spotlight-field[data-tsugi-search] {
+  --tsugi-pill-finish:var(--aio-glass-grain),var(--aio-glass-shine);
+  --tsugi-search-fill:var(--aio-glass-fill);
+  --tsugi-search-border:var(--aio-glass-rim);
+}
+:root[data-edition='kai'] dialog[data-spotlight] :is([data-spotlight-shortcut],.tsugi-spotlight-close) {
+  background:var(--aio-version-fill)!important;
+  border-color:var(--aio-version-rim)!important;
+}
+:root[data-edition='kai'] dialog[data-spotlight] :is([data-spotlight-shortcut],.tsugi-spotlight-close):is(:hover,:focus-visible,[aria-pressed=true]) {
+  background:var(--aio-version-hover)!important;
+  border-color:var(--aio-version-hover-rim)!important;
+}
+:root[data-edition='kai'] dialog[data-spotlight] [data-spotlight-shortcut][aria-pressed=true] {border-color:#a1a6b0!important;}
+@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+  :root[data-edition='kai'] :is(dialog[data-spotlight], [data-ui='dialog'][data-name='versions']),
+  :root[data-edition='kai'] dialog:is(.aio-spotlight,.tsugi-watch-search-palette)[data-spotlight-idle] .tsugi-spotlight-field[data-tsugi-search] {
+    background:var(--tsugi-panel,#202228)!important;
+    backdrop-filter:none!important;
+  }
+}
+@media (forced-colors:active) {
+  :root[data-edition='kai'] :is(dialog[data-spotlight], [data-ui='dialog'][data-name='versions']),
+  :root[data-edition='kai'] dialog:is(.aio-spotlight,.tsugi-watch-search-palette)[data-spotlight-idle] .tsugi-spotlight-field[data-tsugi-search] {background:Canvas!important;border-color:ButtonText!important;}
+  :root[data-edition='kai'] dialog[data-spotlight] :is([data-spotlight-shortcut],.tsugi-spotlight-close) {background:Canvas!important;border-color:ButtonText!important;color:CanvasText!important;}
+}

@@ -352,3 +352,55 @@
 :root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-expanded='false'] .tsugi-rail-body .tsugi-rail-local > button[data-rail-primary='search'] {
   height:44px;min-height:44px;max-height:44px;border-radius:9px;
 }
+
+/* Kai follows the original AIO desktop rail: the workspace atmosphere is one
+ * continuous surface, rather than a separate strip in front of it. Even a
+ * short fading veil creates a visible band and independent compositing
+ * boundary; leave the rail entirely unpainted. Contrast belongs to the
+ * existing continuous workspace/hero shading. The media dock,
+ * navigation selections, rail sizing and slide animation remain unchanged.
+ * Reference: Viren070/AIOStreams a5dd3b7 packages/ui/src/shared/sidebar.tsx. */
+:root[data-host='desktop'] .tsugi-desktop-rail[data-kai-rail][data-ui][data-area][data-expanded] {
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+:root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-ui='sidebar']:has(> .tsugi-desktop-rail[data-kai-rail]) {
+  background:transparent;
+  border:0;
+  box-shadow:none;
+}
+/* High contrast and reduced-transparency users retain the established opaque
+ * surface. No theme or custom palette data is overwritten. */
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  :root[data-host='desktop'] .tsugi-desktop-rail[data-kai-rail][data-ui][data-area][data-expanded] {
+    background:var(--tsugi-rail-panel);
+  }
+}
+/* Kai's icon-only rail is deliberately permanent, so navigating between
+ * workspaces cannot pick up an old per-installation expansion choice. The
+ * label pill mirrors the upstream tooltip without shifting the layout. */
+:root[data-edition='kai'][data-host='desktop'] .tsugi-desktop-rail[data-kai-rail] {
+  transition:none;
+}
+.tsugi-rail-tip[data-kai-rail-tip] {
+  transform:translateY(-50%);
+  border-radius:999px;
+  padding:6px 11px;
+  max-inline-size:calc(100vw - 90px);
+  overflow-wrap:anywhere;
+  font-size:12px;
+  font-weight:550;
+  line-height:1.35;
+  background:color-mix(in srgb,var(--tsugi-canvas) 92%,var(--tsugi-panel));
+  box-shadow:0 3px 12px rgb(0 0 0 / 24%);
+}
+/* Vault used reversed compact outer insets. Keep all Kai icon centres and
+ * the media switcher on the very same x coordinate as Music and Reader. */
+@media(max-width:760px) {
+  :root[data-host='desktop'] .tsugi-desktop-rail.kura-rail[data-kai-rail][data-expanded='false'] {
+    padding-inline:4px 5px;
+  }
+}

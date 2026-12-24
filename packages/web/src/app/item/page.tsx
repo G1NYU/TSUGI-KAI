@@ -1,4 +1,5 @@
 import React from 'react';
+import { kaiEdition } from '@/lib/edition';
 import { t } from '@lingui/core/macro';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
 import { useSession } from '@/lib/jellyfin/session';
@@ -98,6 +99,7 @@ export function ItemPage({
   return (
     <div
       data-ui="item-page"
+      data-kai-item-hero={(kaiEdition && hero) || undefined}
       data-type={data?.Type}
       data-watched={data?.UserData?.Played || undefined}
       data-favourite={data?.UserData?.IsFavorite || undefined}

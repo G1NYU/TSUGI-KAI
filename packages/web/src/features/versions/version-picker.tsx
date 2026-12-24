@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { kaiEdition } from '@/lib/edition';
 import React from 'react';
 import { toast } from 'sonner';
 import { Drawer } from '@aiostreams/ui/drawer';
@@ -306,7 +307,9 @@ export function VersionPickerProvider({
             latest.current.straight(item, startMs) !== !!opts?.held
           )
             void playStraight(item, startMs, { version, replace, playlist });
-          else if (opts?.held) setRequest({ item, startMs, replace, playlist });
+          // Kai follows the current upstream picker: a deliberate list opens
+          // immediately; Versions owns the single query and loading state.
+          else if (opts?.held || kaiEdition) setRequest({ item, startMs, replace, playlist });
           else void listOrPlay(item, startMs, { replace, playlist });
         });
       },
@@ -389,7 +392,7 @@ export function VersionPickerProvider({
               ? itemSubtitle(item)
               : item?.ProductionYear || undefined
           }
-          contentClass="isolate flex w-full max-w-7xl flex-col gap-0 overflow-hidden p-0 max-md:h-[100dvh] max-md:rounded-none max-md:border-0 md:max-h-[85vh]"
+          contentClass={`isolate flex w-full max-w-7xl flex-col gap-0 overflow-hidden p-0 max-md:h-[100dvh] max-md:rounded-none max-md:border-0 md:max-h-[85vh]${kaiEdition ? ' md:h-[85vh]' : ''}`}
           headerClass="relative z-[1] px-4 pb-3 pe-14 pt-5 text-start max-md:pt-[calc(1.25rem+env(safe-area-inset-top))] sm:px-5 sm:pe-14"
           closeClass="z-[2] max-md:top-[calc(1rem+env(safe-area-inset-top))]"
         >

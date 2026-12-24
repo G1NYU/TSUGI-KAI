@@ -1,7 +1,8 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { BrushSearch, TsugiIcon } from '@/components/tsugi-icons';
+import { TsugiIcon } from '@/components/tsugi-icons';
+import { SpotlightField } from './search-controls';
 import { ownDirectionalKeys } from '@/lib/input/dispatch';
 import { searchLocalLibrary, type LibrarySearchRecord } from '@/lib/local-library-search';
 import { readLocalLibrary, type LibrarySnapshot } from '@/lib/local-library-read';
@@ -84,8 +85,8 @@ export function LocalLibrarySearch({ initialQuery, initialScope='all', books, re
       <p><Trans>Find saved titles and local downloads without searching providers.</Trans></p></div>
     </header>
     <div className="tsugi-library-search-controls">
-      <label className="tsugi-reading-global tsugi-spotlight-field" data-tsugi-search="compact"><BrushSearch aria-hidden/><input ref={input} type="search" maxLength={200} value={query} aria-label={t`Search My Library`}
-        placeholder={prompt} onChange={event=>{setQuery(event.target.value);setError(false);}}/>{!query&&<span key={prompt} className="tsugi-spotlight-placeholder" aria-hidden="true">{prompt}</span>}</label>
+      <SpotlightField ref={input} maxLength={200} value={query} aria-label={t`Search My Library`}
+        placeholder={prompt} onChange={event=>{setQuery(event.target.value);setError(false);}} onClear={()=>{setQuery('');setError(false);input.current?.focus({preventScroll:true});}}/>
       <button className="tsugi-library-palette-close tsugi-spotlight-close" type="button" aria-label={t`Close`} aria-keyshortcuts="Escape" onClick={onClose}><TsugiIcon name="close"/></button>
     </div>
     <div className="tsugi-spotlight-library-options">

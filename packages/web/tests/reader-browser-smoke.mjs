@@ -1,3 +1,7 @@
+import { verifyKaiItemActionsMenu } from './kai-item-actions-menu-browser.mjs';
+import { verifyKaiEpisodeBadgesBrowser } from './kai-episode-badges-browser.mjs';
+import { verifyKaiAioWorkspaceHandoff } from './kai-aio-workspace-handoff-browser.mjs';
+import { verifyKaiDockedScroll } from './kai-docked-scroll-browser.mjs';
 import { verifyReaderSetupBrowser } from './reader-setup-browser.mjs';
 import { verifyKaiRetainedHubs } from './kai-retained-hubs-browser.mjs';
 import { verifyKaiEdition, verifyKaiImportedWatchRows, verifyKaiEditorialCalendar } from './kai-edition-browser.mjs';
@@ -846,6 +850,10 @@ readerSmoke: try {
     ['verifyKaiEditorialCalendar', browser => verifyKaiEditorialCalendar({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifyKaiEdition', browser => verifyKaiEdition({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifyKaiImportedWatchRows', browser => verifyKaiImportedWatchRows({browser,origin,installDesktopFixture,screenshotDir})],
+    ['verifyKaiEpisodeBadgesBrowser', browser => verifyKaiEpisodeBadgesBrowser({browser,origin,installDesktopFixture,screenshotDir})],
+    ['verifyKaiAioWorkspaceHandoff', browser => verifyKaiAioWorkspaceHandoff({browser,origin,installDesktopFixture,screenshotDir})],
+    ['verifyKaiItemActionsMenu', browser => verifyKaiItemActionsMenu({browser,origin,installDesktopFixture,screenshotDir})],
+    ['verifyKaiDockedScroll', browser => verifyKaiDockedScroll({browser})],
     ['verifyKaiRetainedHubs', browser => verifyKaiRetainedHubs({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifySilkControlsBrowser', browser => verifySilkControlsBrowser({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifyTypographyBrowser', browser => verifyTypographyBrowser({browser,origin,installDesktopFixture,screenshotDir})],
@@ -918,6 +926,10 @@ readerSmoke: try {
     ['verifySharedSidebarCorrectionsBrowser', browser => verifySharedSidebarCorrectionsBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
     ['verifyWorkspaceAtmosphereBrowser', browser => verifyWorkspaceAtmosphereBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
     ['verifyAppSeparatorsBrowser', browser => verifyAppSeparatorsBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
+    ['verifyKaiHeroBackdropBrowser', browser => verifyMoviesLayoutBrowser({browser,origin,installDesktopFixture,screenshotDir,kaiAioCohesion:true,kaiHeroBackdrop:true})],
+    ['verifyKaiHeroVisualBrowser', browser => verifyMoviesLayoutBrowser({browser,origin,installDesktopFixture,screenshotDir,kaiAioCohesion:true,kaiHeroBackdrop:'visual'})],
+    ['verifyKaiVersionSelectorAio', browser => verifyMoviesLayoutBrowser({browser,origin,installDesktopFixture,screenshotDir,kaiVersionSelector:'aio'})],
+    ['verifyKaiVersionSelectorStock', browser => verifyMoviesLayoutBrowser({browser,origin,installDesktopFixture,screenshotDir,kaiVersionSelector:'stock'})],
     ['verifyKaiAioCohesionBrowser', browser => verifyMoviesLayoutBrowser({ browser, origin, installDesktopFixture, screenshotDir, aioSearchSpotlight:true, kaiAioCohesion:true })],
     ['verifyAioSearchSpotlightBrowser', browser => verifyMoviesLayoutBrowser({ browser, origin, installDesktopFixture, screenshotDir, aioSearchSpotlight:true })],
     ['verifyAioSharedSidebarBrowser', browser => verifyMoviesLayoutBrowser({ browser, origin, installDesktopFixture, screenshotDir, sidebarOnly:true })],
@@ -972,6 +984,7 @@ readerSmoke: try {
     ['verifySmartPlaylistsBrowser', browser => verifySmartPlaylistsBrowser({ browser, origin, installDesktopFixture })],
     ['verifyVaultQueueControlBrowser', browser => verifyVaultQueueControlBrowser({ browser, origin, installDesktopFixture })],
     ['verifyVaultVisibleControlsBrowser', browser => verifyVaultVisibleControlsBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
+    ['verifyKaiVaultGlassSearch', browser => verifyVaultVisibleControlsBrowser({browser,origin,installDesktopFixture,screenshotDir,kaiSearchOnly:true})],
     ['verifyWatchSearchPalette', browser => verifyWatchSearchPalette({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifySharedPalette', browser => verifySharedPalette({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifyLocalLibrarySearchBrowser', browser => verifyLocalLibrarySearchBrowser({browser,origin,installDesktopFixture,screenshotDir})],

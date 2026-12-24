@@ -8,16 +8,24 @@
 @media (min-width:1024px) {
   :root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-ui='page-body']:has([data-kai-pane]) {
     --kai-editorial-inset:var(--tsugi-video-gutter,var(--tsugi-page-gap,32px));
+    --kai-editorial-leading:calc(var(--kai-editorial-inset) + var(--tsugi-rail-width));
+  }
+  /* All existing editorial artworks extend under the now-clear rail without
+     moving text, nav, cards or controls. Draw the same single hero surface. */
+  :root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-kai-pane='anime'] .tsugi-anime-hub[data-anime-overview] > .tsugi-anime-hero,
+  :root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-kai-pane='discover'] .tsugi-discover-hero {
+    margin-inline-start:calc(-1 * var(--kai-editorial-leading));
+    padding-inline-start:var(--kai-editorial-leading);
+  }
+  :root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-kai-pane='anime'] .tsugi-anime-hero > .tsugi-landscape-credit {
+    inset-inline-start:calc(var(--tsugi-rail-width) + 20px);
+  }
+  :root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-kai-pane='drama'] .tsugi-asian-drama:not([hidden]) {
+    --drama-bleed-start:var(--kai-editorial-leading);
   }
 }
-:root[data-host='desktop'] .tsugi-video-shell [data-ui='page-body']:has([data-kai-pane] :is(.tsugi-anime-hub[data-anime-overview],.tsugi-discover-hero,.tsugi-drama-premiere):not([hidden],[hidden] *)) {
+:root[data-host='desktop'] .tsugi-video-shell [data-ui='page-body']:has([data-kai-pane] :is(.tsugi-anime-hub[data-anime-overview],.tsugi-discover-hero,.tsugi-drama-premiere,[data-taste-bleed]):not([hidden],[hidden] *)) {
   padding-block-start:0;
-}
-:root[data-host='desktop'] .tsugi-video-shell:has([data-kai-pane]:not([inert] *,[hidden] *) :is(.tsugi-anime-hub[data-anime-overview],.tsugi-discover-hero,.tsugi-drama-premiere):not([hidden],[hidden] *)) .tsugi-workspace-titlebar {
-  background:transparent;
-}
-:root[data-host='desktop'] .tsugi-video-shell:has([data-kai-pane]:not([inert] *,[hidden] *) :is(.tsugi-anime-hub[data-anime-overview],.tsugi-discover-hero,.tsugi-drama-premiere):not([hidden],[hidden] *)) .tsugi-workspace-titlebar::before {
-  background:linear-gradient(180deg,#1013197a,transparent);
 }
 :root[data-host='desktop'] [data-kai-pane] > [role='status'] {
   z-index:12;position:sticky;top:var(--kai-editorial-strip);padding:10px;background:var(--tsugi-canvas);
@@ -63,4 +71,71 @@
     min-height:calc(340px + var(--anime-chrome-height));padding-block-end:28px;
   }
   :root[data-host='desktop'] [data-kai-pane='discover'] .tsugi-discover-hero {padding-block-start:110px;}
+}
+
+:root[data-host='desktop'] [data-kai-pane='taste'] {
+  --tsugi-watch-side-inset:var(--kai-editorial-inset);
+}
+:root[data-host='desktop'] [data-kai-pane='taste'] .tsugi-taste-desk .tsugi-taste-hero[data-taste-bleed] {
+  --taste-rail-gap:0px;
+  padding-block-start:calc(var(--kai-editorial-strip) + clamp(20px,1.8cqi,40px));
+}
+@media (min-width:1024px) {
+  /* The same featured artwork now continues behind the translucent rail;
+     the added bleed is cancelled by Taste's existing content inset. */
+  :root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-kai-pane='taste'] .tsugi-taste-desk .tsugi-taste-hero[data-taste-bleed] {
+    --taste-rail-gap:var(--tsugi-rail-width);
+  }
+}
+@media (forced-colors:none) {
+  :root[data-host='desktop'] [data-kai-pane='taste'] .tsugi-taste-desk .tsugi-taste-hero[data-taste-bleed] {
+    background:linear-gradient(to bottom,var(--tsugi-canvas) 72%,transparent);
+  }
+}
+/* Fixed hit areas keep the carousel steady as the selected marker changes. */
+:root[data-host='desktop'] [data-kai-hero-dots] {
+  inset-inline-end:clamp(24px,2.4vw,48px);
+  gap:4px;
+}
+:root[data-host='desktop'] [data-kai-hero-dots] > [data-ui='hero-dot'] {
+  display:grid;place-items:center;position:relative;
+  inline-size:32px;block-size:32px;padding:0;
+  background:none;border-radius:999px;transition:none;
+}
+:root[data-host='desktop'] [data-kai-hero-dots] > [data-ui='hero-dot']::after {
+  content:'';inline-size:6px;block-size:6px;border-radius:999px;
+  background:#ffffff80;transition:inline-size 180ms ease,background 180ms ease;
+}
+:root[data-host='desktop'] [data-kai-hero-dots] > [data-ui='hero-dot'][data-current]::after {
+  inline-size:22px;background:#fff;
+}
+:root[data-host='desktop'] [data-kai-hero-dots] > [data-ui='hero-dot']:focus-visible {
+  outline:2px solid currentColor;outline-offset:-2px;
+}
+@media (max-width:1023px) {
+  /* Keep the enlarged marker hit targets entirely below the action row. */
+  :root[data-host='desktop'] [data-ui='hero']:has(> [data-kai-hero-dots]) [data-ui='hero-content'] {
+    padding-block-end:72px;
+  }
+}
+@media (max-width:639px) {
+  :root[data-host='desktop'] [data-kai-hero-dots] {
+    inset-inline:16px;justify-content:center;flex-wrap:wrap;
+  }
+  :root[data-host='desktop'] [data-kai-hero-dots] > [data-ui='hero-dot'] {
+    inline-size:24px;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  :root[data-host='desktop'] [data-kai-hero-dots] > [data-ui='hero-dot']::after {
+    transition:none;
+  }
+}
+@media (forced-colors:active) {
+  :root[data-host='desktop'] [data-kai-hero-dots] > [data-ui='hero-dot']::after {
+    background:CanvasText;
+  }
+  :root[data-host='desktop'] [data-kai-hero-dots] > [data-ui='hero-dot'][data-current]::after {
+    background:Highlight;
+  }
 }

@@ -1,3 +1,4 @@
+import { kaiEdition } from '@/lib/edition';
 import { magneticAction } from '@/components/interaction-motion';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -855,6 +856,7 @@ export function Hero({
       {featured.length > 1 && (
         <div
           data-ui="hero-dots"
+          data-kai-hero-dots={kaiEdition || undefined}
           className="absolute bottom-6 end-4 flex gap-1.5 max-sm:inset-x-0 max-sm:justify-center lg:bottom-14"
         >
           {featured.map((f, i) => (

@@ -23628,3 +23628,15 @@ msgstr "선택한 검색 애드온을 사용할 수 없습니다. 애드온 관�
 #: src/app/read/stories-hub.tsx
 msgid "YouTube video link"
 msgstr ""
+
+#: src/app/settings/browsing.tsx
+msgid "Unwatched episode counts"
+msgstr "시청하지 않은 에피소드 수"
+
+#: src/app/settings/browsing.tsx
+msgid "Show the number of episodes left to watch on show posters."
+msgstr "시리즈 포스터에 아직 시청하지 않은 에피소드 수를 표시합니다."
+
+#: src/app/item/_components/header.tsx
+msgid "External links"
+msgstr "외부 링크"

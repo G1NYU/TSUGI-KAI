@@ -11,8 +11,7 @@ import {
   BiShuffle,
   BiSolidDislike,
 } from 'react-icons/bi';
-import { IconButton } from '@aiostreams/ui/button';
-import { Tooltip } from '@aiostreams/ui/tooltip';
+import { ItemActionButton, ItemActionMenuContext, ItemActionTooltip } from '@/components/media/item-action-button';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import {
   useSetDropped,
@@ -121,28 +120,30 @@ export function SecondaryActions({
   target,
   resumeMs,
   caption,
+  trailer = true,
 }: {
   item: BaseItemDto;
   season?: BaseItemDto;
   target?: BaseItemDto;
   resumeMs: number;
   caption?: string;
+  trailer?: boolean;
 }) {
   const picker = useVersionPicker();
   const inParty = !!useParty();
   const offered = useOffered(item, target);
   return (
     <>
-      {offered.trailer && (
+      {trailer && offered.trailer && (
         <Captioned ui={caption} name="trailer" label={t`Trailer`}>
           <TrailerButton item={item} compact={!!caption} />
         </Captioned>
       )}
       {offered.random && (
         <Captioned ui={caption} name="random" label={t`Random`}>
-          <Tooltip
+          <ItemActionTooltip
             trigger={
-              <IconButton
+              <ItemActionButton
                 data-ui="item-action"
                 data-name="random"
                 intent="gray-subtle"
@@ -154,7 +155,7 @@ export function SecondaryActions({
             }
           >
             <Trans>Random episode</Trans>
-          </Tooltip>
+          </ItemActionTooltip>
         </Captioned>
       )}
       {offered.party && (
@@ -163,9 +164,9 @@ export function SecondaryActions({
           name="party"
           label={inParty ? t`Watch party` : t`Watch together`}
         >
-          <Tooltip
+          <ItemActionTooltip
             trigger={
-              <IconButton
+              <ItemActionButton
                 data-ui="item-action"
                 data-name="party"
                 intent="gray-subtle"
@@ -189,14 +190,14 @@ export function SecondaryActions({
             }
           >
             {inParty ? t`Watch party` : t`Watch together`}
-          </Tooltip>
+          </ItemActionTooltip>
         </Captioned>
       )}
       {target && offered['play-on'] && (
         <Captioned ui={caption} name="play-on" label={t`Play on`}>
-          <Tooltip
+          <ItemActionTooltip
             trigger={
-              <IconButton
+              <ItemActionButton
                 data-ui="item-action"
                 data-name="play-on"
                 intent="gray-subtle"
@@ -210,14 +211,14 @@ export function SecondaryActions({
             }
           >
             <Trans>Play on another device</Trans>
-          </Tooltip>
+          </ItemActionTooltip>
         </Captioned>
       )}
       {offered['add-to-playlist'] && (
         <Captioned ui={caption} name="add-to-playlist" label={t`Playlist`}>
-          <Tooltip
+          <ItemActionTooltip
             trigger={
-              <IconButton
+              <ItemActionButton
                 data-ui="item-action"
                 data-name="add-to-playlist"
                 intent="gray-subtle"
@@ -229,7 +230,7 @@ export function SecondaryActions({
             }
           >
             <Trans>Add to playlist</Trans>
-          </Tooltip>
+          </ItemActionTooltip>
         </Captioned>
       )}
       <ItemToggles
@@ -279,13 +280,14 @@ const ItemToggles = React.memo(function ItemToggles({
   const setFavorite = useSetFavorite();
   const setDropped = useSetDropped();
   const canDrop = useFeature('dropped');
+  const inMenu = React.useContext(ItemActionMenuContext);
   return (
     <>
       {type !== 'BoxSet' && (
         <Captioned ui={caption} name="watched" label={t`Watched`}>
-          <Tooltip
+          <ItemActionTooltip
             trigger={
-              <IconButton
+              <ItemActionButton
                 data-ui="item-action"
                 data-name="watched"
                 data-active={played || undefined}
@@ -293,20 +295,21 @@ const ItemToggles = React.memo(function ItemToggles({
                 className="rounded-full"
                 icon={<BiCheck />}
                 aria-label={played ? t`Mark unwatched` : t`Mark watched`}
+                aria-pressed={inMenu ? played : undefined}
                 loading={setPlayed.isPending}
                 onClick={() => setPlayed.mutate({ itemId, played: !played })}
               />
             }
           >
             {played ? t`Mark unwatched` : t`Mark watched`}
-          </Tooltip>
+          </ItemActionTooltip>
         </Captioned>
       )}
       {offersFavourite(type, favorite) && (
         <Captioned ui={caption} name="favourite" label={t`Favourite`}>
-          <Tooltip
+          <ItemActionTooltip
             trigger={
-              <IconButton
+              <ItemActionButton
                 data-ui="item-action"
                 data-name="favourite"
                 data-active={favorite || undefined}
@@ -323,14 +326,14 @@ const ItemToggles = React.memo(function ItemToggles({
             }
           >
             {favorite ? t`Remove favourite` : t`Add favourite`}
-          </Tooltip>
+          </ItemActionTooltip>
         </Captioned>
       )}
       {canDrop && type === 'Series' && (
         <Captioned ui={caption} name="drop" label={t`Drop`}>
-          <Tooltip
+          <ItemActionTooltip
             trigger={
-              <IconButton
+              <ItemActionButton
                 data-ui="item-action"
                 data-name="drop"
                 data-active={dropped || undefined}
@@ -338,13 +341,14 @@ const ItemToggles = React.memo(function ItemToggles({
                 className="rounded-full"
                 icon={dropped ? <BiSolidDislike /> : <BiDislike />}
                 aria-label={dropped ? t`Undrop show` : t`Drop show`}
+                aria-pressed={inMenu ? dropped : undefined}
                 loading={setDropped.isPending}
                 onClick={() => setDropped.mutate({ itemId, dropped: !dropped })}
               />
             }
           >
             {dropped ? t`Undrop show` : t`Drop show`}
-          </Tooltip>
+          </ItemActionTooltip>
         </Captioned>
       )}
     </>
