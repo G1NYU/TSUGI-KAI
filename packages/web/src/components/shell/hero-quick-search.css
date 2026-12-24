@@ -46,10 +46,10 @@
 @media (prefers-reduced-motion:reduce) {
   :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick > button > svg {transition:none;transform:none!important}
 }
-@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
-  :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick[data-open=true] {background:var(--tsugi-panel);backdrop-filter:none}
+@media (prefers-reduced-transparency:reduce) {
+  :root[data-edition='kai']:not([data-art-glass]) .kai-hero-quick-tools .watch-quick[data-open=true] {background:var(--tsugi-panel);backdrop-filter:none}
 }
 @media (forced-colors:active) {
   :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick {color:CanvasText}
-  :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick[data-open=true] {background:Canvas;border:1px solid CanvasText}
+  :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick[data-open=true] {background:Canvas;border:1px solid CanvasText;backdrop-filter:none}
 }

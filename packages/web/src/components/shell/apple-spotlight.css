@@ -304,15 +304,24 @@
   border-color:var(--aio-version-hover-rim)!important;
 }
 :root[data-edition='kai'] dialog[data-spotlight] [data-spotlight-shortcut][aria-pressed=true] {border-color:#a1a6b0!important;}
-@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
-  :root[data-edition='kai'] :is(dialog[data-spotlight], [data-ui='dialog'][data-name='versions']),
-  :root[data-edition='kai'] dialog:is(.aio-spotlight,.tsugi-watch-search-palette)[data-spotlight-idle] .tsugi-spotlight-field[data-tsugi-search] {
+@media (max-width:600px) {
+  :root[data-host='desktop'][data-edition='kai'] dialog[data-spotlight] {
+    inset-block-start:calc(var(--tsugi-window-strip,36px) + 8px);
+    max-height:calc(100dvh - var(--tsugi-window-strip,36px) - 16px);
+  }
+}
+/* Reduced transparency changes the material of individual surfaces, not the
+ * detached idle composition. An explicit Glass panels preference opts into
+ * the chosen app material; Windows high contrast always takes precedence. */
+@media (prefers-reduced-transparency:reduce) {
+  :root[data-edition='kai']:not([data-art-glass]) :is(dialog[data-spotlight]:not([data-spotlight-idle]), [data-ui='dialog'][data-name='versions']),
+  :root[data-edition='kai']:not([data-art-glass]) dialog[data-spotlight][data-spotlight-idle] :is(.tsugi-spotlight-field[data-tsugi-search], [data-spotlight-shortcut], .tsugi-spotlight-close) {
     background:var(--tsugi-panel,#202228)!important;
     backdrop-filter:none!important;
   }
 }
 @media (forced-colors:active) {
   :root[data-edition='kai'] :is(dialog[data-spotlight], [data-ui='dialog'][data-name='versions']),
-  :root[data-edition='kai'] dialog:is(.aio-spotlight,.tsugi-watch-search-palette)[data-spotlight-idle] .tsugi-spotlight-field[data-tsugi-search] {background:Canvas!important;border-color:ButtonText!important;}
+  :root[data-edition='kai'] dialog:is(.aio-spotlight,.tsugi-watch-search-palette)[data-spotlight-idle] .tsugi-spotlight-field[data-tsugi-search] {background:Canvas!important;border-color:ButtonText!important;backdrop-filter:none!important;}
   :root[data-edition='kai'] dialog[data-spotlight] :is([data-spotlight-shortcut],.tsugi-spotlight-close) {background:Canvas!important;border-color:ButtonText!important;color:CanvasText!important;}
 }

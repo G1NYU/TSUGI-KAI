@@ -290,6 +290,8 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
         const item=page.locator('[data-kai-item-hero]:visible');
         await item.locator('[data-ui="item-backdrop-image"]').waitFor();
         if(kaiHeroVisuals)await page.waitForFunction(()=>[...document.querySelectorAll('[data-kai-item-hero] [data-ui="item-backdrop-image"]')].some(image=>image.complete&&image.naturalWidth>300&&getComputedStyle(image).opacity==='1'));
+        // Wait for the existing page entrance to settle before measuring the final hero geometry.
+        await page.waitForFunction(()=>Math.abs(document.querySelector('[data-page="item"]:not([inert]) [data-ui="item-backdrop"]')?.getBoundingClientRect().top??100)<=1);
         const detail=await item.evaluate(node=>{
           const frame=node.querySelector('[data-ui="item-backdrop"]').getBoundingClientRect();
           const rail=document.querySelector('[data-ui="sidebar"]');
@@ -298,7 +300,25 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
         assert.ok(Math.abs(detail.right-width)<=2&&Math.abs(detail.top)<=2&&detail.titleShade.includes('linear-gradient'),JSON.stringify(detail));
         assert.ok(Math.abs(detail.x)<=2,JSON.stringify(detail));
         const itemShot=await page.screenshot({path:screenshotDir?join(screenshotDir,'kai-aio-detail-hero-'+(kaiHeroVisuals?'':'controlled-')+width+'.png'):undefined,animations:'disabled'});
-        if(width>=1024)await assertKaiBackgroundSeam(page,itemShot,detail.rail,'AIO item hero');
+        if(width>=1024) {
+          await assertKaiBackgroundSeam(page,itemShot,detail.rail,'AIO item hero');
+          if(kaiHeroVisuals) {
+            // Windows can request reduced transparency. The rail itself is not
+            // glass: it must still share the opaque artwork underneath it.
+            const cdp=await page.context().newCDPSession(page);
+            try {
+              await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'}]});
+              assert.ok(await page.evaluate(()=>matchMedia('(prefers-reduced-transparency:reduce)').matches));
+              const reduced=await page.screenshot({path:screenshotDir?join(screenshotDir,'kai-aio-detail-reduced-transparency-'+width+'.png'):undefined,animations:'disabled'});
+              await assertKaiBackgroundSeam(page,reduced,detail.rail,'AIO item with reduced transparency');
+              await assertKaiRailMaterial(page,sharedRail,'AIO item with reduced transparency');
+            } finally {
+              await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+              await cdp.detach();
+              await page.emulateMedia({reducedMotion:'reduce'});
+            }
+          }
+        }
         console.log('Kai item hero edges',JSON.stringify({width,detail}));
         await page.goto(origin+'/#/settings?tab=browsing');
         const settingPage=page.locator('[data-page="settings"]:not([inert])');
@@ -365,6 +385,58 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           await hero.waitFor();
           await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="hero-quick-search"] button'));
           console.log('PASS Kai hero quick search alternate mode',JSON.stringify({mode,collapsed,expanded}));
+        }
+        kaiHeroMode='rotate';
+        const cdp=await page.context().newCDPSession(page);
+        try {
+          await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'}]});
+          for(const [width,height] of [[2560,1440],[440,900]]) {
+            await page.setViewportSize({width,height});
+            for(const glass of [false,true]) {
+              await page.evaluate(({glass,userId})=>{
+                localStorage.setItem('aiostreams-web-theme-art-glass',JSON.stringify(glass));
+                localStorage.setItem('aiostreams-web-prefs:'+userId,JSON.stringify({artBackground:'1',heroSeconds:'30'}));
+              },{glass,userId});
+              await page.reload();
+              await home().locator('[data-ui="hero-title"]:visible').first().waitFor();
+              await page.waitForFunction(glass=>document.documentElement.hasAttribute('data-art-glass')===glass,glass);
+              await page.waitForFunction(()=>matchMedia('(prefers-reduced-transparency:reduce)').matches);
+              const opener=width<600?page.getByRole('button',{name:'Search',exact:true}):sharedRail.getByRole('button',{name:'Search',exact:true});
+              await opener.click();
+              const dialog=page.locator('dialog[data-aio-search][open]');
+              const field=dialog.locator('[data-ui="search-input"]');
+              await field.waitFor();
+              const material=()=>dialog.evaluate(node=>{
+                const panel=getComputedStyle(node),field=node.querySelector('.tsugi-spotlight-field'),style=getComputedStyle(field),close=node.querySelector('.tsugi-spotlight-close');
+                const f=field.getBoundingClientRect(),c=close.getBoundingClientRect(),native=document.querySelector('[data-ui="window-controls"]').getBoundingClientRect();
+                return {clearance:c.top-native.bottom,panel:panel.backgroundColor,panelBlur:panel.backdropFilter,field:style.backgroundColor,fieldBlur:style.backdropFilter,gap:c.left-f.right,closeWidth:c.width,overflow:node.scrollWidth-node.clientWidth};
+              });
+              const idle=await material();
+              assert.equal(idle.panel,'rgba(0, 0, 0, 0)','the idle wrapper never paints a black capsule');
+              assert.equal(idle.panelBlur,'none');
+              assert.ok(idle.gap>=6&&idle.closeWidth>=44&&idle.overflow<=1&&idle.clearance>=8,JSON.stringify(idle));
+              if(glass)assert.equal(idle.fieldBlur,'blur(24px) saturate(1.8)');else assert.equal(idle.fieldBlur,'none');
+              if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-search-reduced-${glass?'glass':'solid'}-${width}.png`),animations:'disabled'});
+              await field.fill(movies[1].Name);
+              await dialog.locator('.aio-spotlight-best').filter({hasText:movies[1].Name}).waitFor();
+              const active=await material();
+              assert.equal(active.panelBlur,glass?'blur(24px) saturate(1.8)':'none');
+              assert.ok(active.gap>=6&&active.closeWidth>=44&&active.overflow<=1&&active.clearance>=8,JSON.stringify(active));
+              if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-search-results-reduced-${glass?'glass':'solid'}-${width}.png`),animations:'disabled'});
+              console.log('PASS Kai reduced transparency search',JSON.stringify({width,glass,idle,active}));
+              if(glass) {
+                await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'},{name:'forced-colors',value:'active'}]});
+                assert.ok(await page.evaluate(()=>matchMedia('(forced-colors:active)').matches));
+                assert.equal((await material()).panelBlur,'none','forced colors overrides the app glass selection');
+                await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'}]});
+              }
+              await page.keyboard.press('Escape');
+              await dialog.waitFor({state:'hidden'});
+            }
+          }
+        } finally {
+          await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+          await cdp.detach();
         }
       }
       if(!kaiHeroVisuals) {

@@ -11,6 +11,8 @@ export async function verifyKaiRetainedHubs({browser,origin,installDesktopFixtur
   for (const width of [2048,440]) {
     const page=await browser.newPage({viewport:{width,height:width===2048?1124:900},locale:'en-GB',reducedMotion:'reduce'});
     try {
+      const cdp=await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'}]});
       await page.addInitScript({content:'('+installDesktopFixture.toString()+')(true);('+installStremioFixture.toString()+')(false);('+function(){
         const base=location.origin+'/fixture-api';
         localStorage.setItem('tsugi-onboarding-complete-v1','true');
@@ -59,6 +61,7 @@ export async function verifyKaiRetainedHubs({browser,origin,installDesktopFixtur
       const rail=()=>page.locator('[data-ui="tsugi-desktop-rail"]:visible').first();
       const mobile=()=>page.locator('[data-ui="mobile-nav"]:visible').first();
       await page.goto(origin);
+      assert.ok(await page.evaluate(()=>matchMedia('(prefers-reduced-transparency:reduce)').matches));
       if(width>=1024) await rail().waitFor({timeout:20000}); else await mobile().waitFor({timeout:20000});
       for (const [id,label,selector] of [['music','Music','[data-page="music"]:visible'],['read','Read','[data-page="read"]:visible,[data-page="books"]:visible'],['vault','Vault','[data-page="vault"]:visible']]) {
         if(width<1024 && id==='music'){
