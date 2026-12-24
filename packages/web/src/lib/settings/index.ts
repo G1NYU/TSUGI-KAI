@@ -449,7 +449,7 @@ export const settings = {
         return lines.length ? lines.join(',') : 'none';
       }
     ),
-    showUnwatchedCounts: syncedFlag('tsugiShowUnwatchedCounts', true),
+    showUnwatchedCounts: syncedFlag('tsugiShowUnwatchedCounts', !kaiEdition),
     mergeNextUp: syncedFlag('mergeNextUp'),
     combineSearch: syncedFlag('combineSearch'),
     blurSpoilers: syncedFlag('blurSpoilers'),

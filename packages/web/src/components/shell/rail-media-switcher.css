@@ -407,6 +407,15 @@
 :root[data-edition='kai'][data-host='desktop'] .tsugi-desktop-rail[data-kai-rail] {
   transition:none;
 }
+/* The fixed Kai rail cannot expand. Do not retain Watch's rail-width layout
+ * animation on AIO resize; hero image/slide opacity transitions are separate. */
+:root[data-edition='kai'][data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] :is(
+  .UI-AppLayout__root.with-sidebar > .UI-AppLayout__root,
+  [data-ui='server-home'] > [data-ui='hero'],
+  [data-ui='hero-content'],
+  [data-ui='hero-backdrops'] [data-ui='backdrop-frame']
+) {transition:none;}
+
 .tsugi-rail-tip[data-kai-rail-tip] {
   transform:translateY(-50%);
   border-radius:999px;

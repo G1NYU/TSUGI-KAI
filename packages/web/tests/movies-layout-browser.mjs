@@ -731,6 +731,18 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
         await page.setViewportSize({width,height});
         const prefix=kaiAioCohesion?'kai-':'';
         if(kaiAioCohesion){
+          // Record actual post-resize frames before the route's later geometry check.
+          const resized=await home().evaluate(async node=>{
+            const frames=[];
+            for(let i=0;i<24;i++){
+              await new Promise(resolve=>requestAnimationFrame(resolve));
+              const art=node.querySelector('[data-slide="0"] [data-ui="backdrop-frame"]');
+              if(art)frames.push({right:art.getBoundingClientRect().right,width:innerWidth});
+            }
+            return frames;
+          });
+          console.log('Kai Home resize frame edges',width,JSON.stringify(resized));
+          assert.ok(resized.length&&resized.every(frame=>Math.abs(frame.right-frame.width)<=1),'Kai Home hero remains flush throughout resize: '+JSON.stringify(resized));
           await page.evaluate(()=>document.fonts.ready);
           assert.equal(await page.locator('[data-page="direct-watch"]').count(),0,'Kai never mounts standalone Watch');
           assert.equal(await sharedRail.locator('[data-name="streaming-hubs"]').count(),0,'no old standalone hub chooser');
@@ -756,9 +768,9 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
             const railRight=rail?.getBoundingClientRect().right||0;
             return {heroStart:start(hero),rowsStart:start(rows),artRight:art.getBoundingClientRect().right,railRight,width:innerWidth};
           });
-          assert.ok(Math.abs(homeGeometry.artRight-width)<=1,'Kai Home artwork is flush with the right edge');
-          if(width>=1024)assert.ok(Math.abs(homeGeometry.heroStart-homeGeometry.rowsStart)<=1,'Kai AIO Home hero and shelves share leading alignment');
           console.log('Kai Home geometry',JSON.stringify(homeGeometry));
+          assert.ok(Math.abs(homeGeometry.artRight-width)<=1,'Kai Home artwork is flush with the right edge: '+JSON.stringify(homeGeometry));
+          if(width>=1024)assert.ok(Math.abs(homeGeometry.heroStart-homeGeometry.rowsStart)<=1,'Kai AIO Home hero and shelves share leading alignment');
           if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-home-${width}.png`),animations:'disabled'});
           await resume.scrollIntoViewIfNeeded();
           if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-resume-${width}.png`),animations:'disabled'});
