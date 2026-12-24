@@ -164,6 +164,7 @@ export function VersionPickerProvider({
   const addDownloads = useAddDownloads();
   const downloaded = useFindDownloaded();
   const [autoPick] = useSetting(settings.playback.autoPlayFirst);
+  const [preload] = useSetting(settings.playback.preloadVersions);
   const { base } = useSession().client;
   const latest = React.useRef({
     straight,
@@ -173,6 +174,7 @@ export function VersionPickerProvider({
     addDownloads,
     downloaded,
     autoPick,
+    preload,
     base,
   });
   latest.current = {
@@ -183,10 +185,20 @@ export function VersionPickerProvider({
     addDownloads,
     downloaded,
     autoPick,
+    preload,
     base,
   };
 
   const value = React.useMemo<PickerValue>(() => {
+    // Start the exact user-requested listing before the dialog's first commit.
+    // Its observer shares the promise; completed responses are not refetched.
+    const showList = (request: Request) => {
+      if (!kaiEdition || request.playing) return setRequest(request);
+      const {queryClient,infoOptions,preload}=latest.current;
+      const purpose = request.download ? 'download' : undefined;
+      void queryClient.fetchQuery({...infoOptions(request.item.Id!,undefined,{purpose,abortList:true}),staleTime:preload&&!purpose?PRELOADED_MS:0}).catch(()=>undefined);
+      setRequest({...request,listingStarted:true});
+    };
     // The version last played when resuming, else the first; the list when none plays.
     const playStraight = async (
       item: BaseItemDto,
@@ -214,7 +226,7 @@ export function VersionPickerProvider({
         const info = await queryClient.fetchQuery(infoOptions(item.Id!));
         const sources = playableSources(info);
         const source = findVersion(sources, last) ?? sources[0];
-        if (!source) setRequest({ item, startMs, replace, playlist });
+        if (!source) setRequest({ item, startMs, replace, playlist, listingStarted:kaiEdition });
         else
           await playVersion(item, {
             source,
@@ -224,7 +236,7 @@ export function VersionPickerProvider({
             onExternal: () => setExternal(item),
           });
       } catch {
-        setRequest({ item, startMs, replace, playlist });
+        setRequest({ item, startMs, replace, playlist, listingStarted:kaiEdition });
       } finally {
         setTimeout(() => toast.dismiss(notice));
       }
@@ -277,7 +289,7 @@ export function VersionPickerProvider({
       askIfUnaired,
       open: (item, opts) =>
         askIfUnaired(opts?.playing ? [] : [item], () =>
-          setRequest({
+          showList({
             item,
             startMs: opts?.startMs ?? 0,
             playing: opts?.playing,
@@ -308,8 +320,8 @@ export function VersionPickerProvider({
           )
             void playStraight(item, startMs, { version, replace, playlist });
           // Kai follows the current upstream picker: a deliberate list opens
-          // immediately; Versions owns the single query and loading state.
-          else if (opts?.held || kaiEdition) setRequest({ item, startMs, replace, playlist });
+          // immediately; the click starts the one shared query.
+          else if (opts?.held || kaiEdition) showList({ item, startMs, replace, playlist });
           else void listOrPlay(item, startMs, { replace, playlist });
         });
       },
@@ -322,7 +334,7 @@ export function VersionPickerProvider({
             if (latest.current.autoPick && !opts?.replace)
               void latest.current.addDownloads(items);
             else
-              setRequest({
+              showList({
                 item: items[0],
                 startMs: 0,
                 download: { items, replace: opts?.replace },

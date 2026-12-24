@@ -7,7 +7,7 @@
     [data-ui='poster-card']:not([data-ui='media-row-item'] *),
     [data-ui='wide-card']:not([data-ui='media-row-item'] *) > :is(a,button),
     .tsugi-anime-rank-card,.tsugi-anime-season-cover,.tsugi-discover-mood,
-    .tsugi-discover-feature,.tsugi-discover-tile,.tsugi-drama-landscape
+    .tsugi-discover-feature:not(:where(.tsugi-discover-hero > .tsugi-discover-feature)),.tsugi-discover-tile,.tsugi-drama-landscape
   ) {
     transition:translate 260ms cubic-bezier(.2,.8,.2,1),scale var(--tsugi-feedback-release,140ms) var(--tsugi-feedback-ease,ease-out);
   }
@@ -23,7 +23,7 @@
     transition:scale var(--tsugi-feedback-press,90ms) var(--tsugi-feedback-ease,ease-out),translate 260ms cubic-bezier(.2,.8,.2,1);
   }
   :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell :is(
-    .tsugi-discover-feature:has(.tsugi-discover-feature-hit:active:not(:disabled)),
+    .tsugi-discover-feature:not(:where(.tsugi-discover-hero > .tsugi-discover-feature)):has(.tsugi-discover-feature-hit:active:not(:disabled)),
     .tsugi-discover-tile:has(.tsugi-discover-tile-main:active:not(:disabled))
   ) {scale:.96;transition-duration:260ms,var(--tsugi-feedback-press,90ms);}
   :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell :is([data-ui='media-row-item'] [data-ui='poster-card'],[data-ui='media-row-item'] [data-ui='wide-card'] > :is(a,button),.tsugi-anime-resume-row,.tsugi-anime-air-row,.tsugi-release-card-open) {
@@ -37,7 +37,7 @@
     [data-ui='poster-card']:not([data-ui='media-row-item'] *,[data-previewed]):focus-visible,
     [data-ui='wide-card']:not([data-ui='media-row-item'] *) > :is(a,button):focus-visible,
     :is(.tsugi-anime-rank-card,.tsugi-anime-season-cover,.tsugi-discover-mood,.tsugi-drama-landscape):focus-visible,
-    .tsugi-discover-feature:has(.tsugi-discover-feature-hit:focus-visible),
+    .tsugi-discover-feature:not(:where(.tsugi-discover-hero > .tsugi-discover-feature)):has(.tsugi-discover-feature-hit:focus-visible),
     .tsugi-discover-tile:has(.tsugi-discover-tile-main:focus-visible)
   ) {translate:0 -4px;}
 
@@ -47,7 +47,7 @@
       [data-ui='poster-card']:not([data-ui='media-row-item'] *,[data-previewed]):hover:not(:disabled,[aria-disabled='true']),
       [data-ui='wide-card']:not([data-ui='media-row-item'] *) > :is(a,button):hover:not(:disabled,[aria-disabled='true']),
       :is(.tsugi-anime-rank-card,.tsugi-anime-season-cover,.tsugi-discover-mood,.tsugi-drama-landscape):hover:not(:disabled),
-      .tsugi-discover-feature:has(.tsugi-discover-feature-hit:hover:not(:disabled)),
+      .tsugi-discover-feature:not(:where(.tsugi-discover-hero > .tsugi-discover-feature)):has(.tsugi-discover-feature-hit:hover:not(:disabled)),
       .tsugi-discover-tile:has(.tsugi-discover-tile-main:hover:not(:disabled))
     ) {translate:0 -4px;}
   }
@@ -58,20 +58,20 @@
   :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell :is(
     .tsugi-anime-rank-card,.tsugi-anime-season-cover,.tsugi-discover-mood,
     .tsugi-anime-resume-row,.tsugi-anime-air-row,.tsugi-release-card-open,.tsugi-drama-landscape,
-    .tsugi-discover-feature,.tsugi-discover-tile
+    .tsugi-discover-feature:not(:where(.tsugi-discover-hero > .tsugi-discover-feature)),.tsugi-discover-tile
   ) :is([data-ui='artwork']:not(.tsugi-anime-air-strip *),.tsugi-drama-spotlight-image) {
     /* The Artwork component already owns transform/opacity transitions. */
     transition:transform 250ms ease-out,opacity 300ms ease;
   }
   :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell :is(
     :is(.tsugi-anime-rank-card,.tsugi-anime-season-cover,.tsugi-discover-mood,.tsugi-anime-resume-row,.tsugi-anime-air-row,.tsugi-release-card-open,.tsugi-drama-landscape):focus-visible,
-    .tsugi-discover-feature:has(.tsugi-discover-feature-hit:focus-visible),
+    .tsugi-discover-feature:not(:where(.tsugi-discover-hero > .tsugi-discover-feature)):has(.tsugi-discover-feature-hit:focus-visible),
     .tsugi-discover-tile:has(.tsugi-discover-tile-main:focus-visible)
   ) :is([data-ui='artwork']:not(.tsugi-anime-air-strip *),.tsugi-drama-spotlight-image) {transform:scale(1.04);}
   @media (hover:hover) and (pointer:fine) {
     :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell :is(
       :is(.tsugi-anime-rank-card,.tsugi-anime-season-cover,.tsugi-discover-mood,.tsugi-anime-resume-row,.tsugi-anime-air-row,.tsugi-release-card-open,.tsugi-drama-landscape):hover:not(:disabled),
-      .tsugi-discover-feature:has(.tsugi-discover-feature-hit:hover:not(:disabled)),
+      .tsugi-discover-feature:not(:where(.tsugi-discover-hero > .tsugi-discover-feature)):has(.tsugi-discover-feature-hit:hover:not(:disabled)),
       .tsugi-discover-tile:has(.tsugi-discover-tile-main:hover:not(:disabled))
     ) :is([data-ui='artwork']:not(.tsugi-anime-air-strip *),.tsugi-drama-spotlight-image) {transform:scale(1.04);}
   }
@@ -84,6 +84,6 @@
     [data-ui='wide-card-image'],[data-ui='poster-card-image'],
     .tsugi-anime-rank-card,.tsugi-anime-season-cover,.tsugi-discover-mood,
     .tsugi-anime-resume-row,.tsugi-anime-air-row,.tsugi-release-card-open,
-    .tsugi-drama-landscape,.tsugi-discover-feature,.tsugi-discover-tile
+    .tsugi-drama-landscape,.tsugi-discover-feature:not(:where(.tsugi-discover-hero > .tsugi-discover-feature)),.tsugi-discover-tile
   ) :is([data-ui='artwork']:not(.tsugi-anime-air-strip *),.tsugi-drama-spotlight-image) {transform:none;scale:none;transition:none;}
 }

@@ -62,11 +62,16 @@
 }
 :root[data-host='desktop'] [data-kai-pane='drama'] .tsugi-asian-drama:not([hidden]) {--drama-bleed-start:var(--kai-editorial-inset);}
 :root[data-host='desktop'] [data-kai-pane='drama'] .tsugi-drama-mast {flex-wrap:wrap;}
-.kai-drama-tools {display:flex;flex-wrap:wrap;gap:12px;align-items:center;}
-:root[data-host='desktop'] [data-kai-pane='drama'] .kai-drama-tools button {color:var(--tsugi-ink);text-shadow:0 1px 5px #000;}
+.kai-drama-tools {display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;}
+:root[data-host='desktop'] [data-kai-pane='drama'] .kai-drama-tools button {color:white;display:grid;place-items:center;inline-size:44px;block-size:44px;min-height:44px;padding:0;flex:none;filter:drop-shadow(0 1px 3px #000b);}
+:root[data-host='desktop'] [data-kai-pane='drama'] .kai-drama-tools button svg {width:20px;height:20px}
+:root[data-host='desktop'] [data-kai-pane='drama'] .kai-drama-tools button:hover {color:var(--tsugi-accent)}
+@media (forced-colors:active) {
+  :root[data-host='desktop'] [data-kai-pane='drama'] .kai-drama-tools button {color:ButtonText;filter:none;}
+}
 @media(max-width:760px){
   :root[data-host='desktop'] [data-kai-pane='drama'] .tsugi-drama-jump {flex:0 0 100%;min-width:0;}
-  :root[data-host='desktop'] [data-kai-pane='drama'] .kai-drama-tools {flex:0 0 100%;gap:8px 16px;}
+  :root[data-host='desktop'] [data-kai-pane='drama'] .kai-drama-tools {flex:0 0 100%;gap:8px;}
   :root[data-host='desktop'] [data-kai-pane='anime'] .tsugi-anime-hub[data-anime-overview] > .tsugi-anime-hero {
     min-height:calc(340px + var(--anime-chrome-height));padding-block-end:28px;
   }

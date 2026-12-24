@@ -194,3 +194,28 @@ export function readQuickFilters(raw: string | undefined): QuickFilter[] {
     return [];
   }
 }
+
+/* eslint-disable lingui/no-unlocalized-strings -- machine-readable resolution names */
+export const RESOLUTION_FILTERS = ['8k','4k','1440p','1080p','720p','sd','unknown'] as const;
+export type ResolutionFilter = typeof RESOLUTION_FILTERS[number];
+function resolutionLabel(value: string): ResolutionFilter | undefined {
+  const matches = new Set<ResolutionFilter>();
+  for (const [pattern, group] of [[/\b(?:4320p|8k)\b/i,'8k'],[/\b(?:2160p|4k|uhd)\b/i,'4k'],[/\b(?:1440p|qhd|2k)\b/i,'1440p'],[/\b(?:1080[pi]|fhd)\b/i,'1080p'],[/\b720p\b/i,'720p'],[/\b(?:576[pi]|480[pi]|360p|240p|144p|sd)\b/i,'sd']] as const)
+    if (pattern.test(value.replace(/_/g,' '))) matches.add(group);
+  return matches.size === 1 ? [...matches][0] : undefined;
+}
+/** Prefer structured resolution; infer only unambiguous labels or supplied video dimensions. */
+export function versionResolution(source: SourceInfo): ResolutionFilter {
+  const structured = source.aiostreams?.resolution;
+  if (structured) return resolutionLabel(structured) ?? 'unknown';
+  const video = source.MediaStreams?.find(stream => stream.Type === 'Video');
+  const width = video?.Width ?? 0, height = video?.Height ?? 0;
+  if (width >= 7000 || height >= 4000) return '8k';
+  if (width >= 3800 || height >= 2000) return '4k';
+  if (width >= 2500 || height >= 1350) return '1440p';
+  if (width >= 1900 || height >= 1000) return '1080p';
+  if (width >= 1250 || height >= 700) return '720p';
+  if (width > 0 || height > 0) return 'sd';
+  return resolutionLabel([source.aiostreams?.name || source.Name, source.aiostreams?.filename, source.aiostreams?.description].filter(Boolean).join(' ')) ?? 'unknown';
+}
+/* eslint-enable lingui/no-unlocalized-strings */

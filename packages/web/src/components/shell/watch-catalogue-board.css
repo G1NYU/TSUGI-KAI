@@ -301,7 +301,7 @@
 .tsugi-discover-tile-copy p{font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tsugi-muted);margin-top:6px}
 .tsugi-discover-tile>.tsugi-discover-save{position:absolute;right:12px;bottom:18px}
 .tsugi-discover-more{margin-top:18px}
-.tsugi-discover-feature:hover .tsugi-discover-art img,.tsugi-discover-tile:hover .tsugi-discover-art img{transform:scale(1.035)}
+.tsugi-discover-feature:not(:where(.tsugi-discover-hero > .tsugi-discover-feature)):hover .tsugi-discover-art img,.tsugi-discover-tile:hover .tsugi-discover-art img{transform:scale(1.035)}
 @media(max-width:1150px){.tsugi-discover-mood-grid,.tsugi-discover-landscape-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:800px){.tsugi-discover-intro{margin:0 0 20px}.tsugi-discover-feature-copy{padding:13px}.tsugi-discover-feature-copy h2{font-size:22px!important}.tsugi-discover-search-button{width:180px}.tsugi-discover-top-tools{gap:7px}.tsugi-discover-number{display:none}}
 @media(max-width:480px){.tsugi-discover-feature-copy h2{font-size:17px!important}.tsugi-discover-feature .tsugi-discover-edition{inset:10px auto auto 10px;font-size:8px;padding:5px}.tsugi-discover-mood{min-height:100px;padding:12px}.tsugi-discover-mood strong{font-size:16px}.tsugi-discover-landscape-grid{gap:10px;grid-template-columns:1fr}.tsugi-discover-tile-copy h3{font-size:16px!important}.tsugi-discover-search-button{width:160px}.tsugi-discover-search-button kbd{display:none}}
@@ -588,35 +588,31 @@
 
 /* Kai release cards share the AIO atmosphere, including on hover/focus.
  * A single translucent paint per card keeps dense schedules cheap to scroll.
- * The dark theme canvas underpins the muted metadata; no live blur/grain. */
+ * Kai explicitly keeps these release cards translucent even with OS reduction;
+ * forced colours remain opaque. No backdrop readback or grain per card. */
 :root[data-edition='kai'] :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) {
-  --kai-release-fill:color-mix(in srgb,var(--tsugi-canvas) 46%,transparent);
-  --kai-release-hover:color-mix(in srgb,var(--tsugi-surface) 62%,transparent);
+  --kai-release-fill:color-mix(in srgb,var(--aio-glass-fill) 75%,transparent);
+  --kai-release-hover:var(--aio-glass-fill);
+  --kai-release-shine:var(--aio-glass-shine);
   --kai-release-rim:var(--aio-glass-rim);
   --kai-release-detail-fill:color-mix(in srgb,var(--tsugi-canvas) 34%,transparent);
 }
 :root[data-edition='kai'] :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) .tsugi-release-card-open {
-  background:var(--kai-release-fill);
+  background-color:var(--kai-release-fill);
+  background-image:var(--kai-release-shine);
   border-color:var(--kai-release-rim);
 }
 :root[data-edition='kai'] :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) .tsugi-release-card-open:is(:hover,:focus-visible) {
-  background:var(--kai-release-hover);
+  background-color:var(--kai-release-hover);
 }
 :root[data-edition='kai'] :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) .tsugi-release-card :is(.tsugi-release-network,.tsugi-release-view,.tsugi-release-queue:is(:hover,[aria-pressed='true'])) {
   background:var(--kai-release-detail-fill);
-}
-@media (prefers-reduced-transparency:reduce) {
-  :root[data-edition='kai']:not([data-art-glass]) :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) {
-    --kai-release-fill:var(--tsugi-panel);
-    --kai-release-hover:var(--tsugi-row-hover,var(--tsugi-surface));
-    --kai-release-rim:var(--tsugi-line);
-    --kai-release-detail-fill:var(--tsugi-surface);
-  }
 }
 @media (forced-colors:active) {
   :root[data-edition='kai'] :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) {
     --kai-release-fill:Canvas;
     --kai-release-hover:Canvas;
+    --kai-release-shine:none;
     --kai-release-rim:ButtonText;
     --kai-release-detail-fill:Canvas;
   }

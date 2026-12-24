@@ -28,6 +28,7 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
   let homeChannelsRequested = false;
   let emptyHomeChannels = false;
   let holdVersions;
+  let cancelledVersionFixture=false;
   let versionRequests = 0;
   let singleVersion = false, failVersion=false, preloadVersionFixture=false;
   const versionFixtures = Array.from({length: 29}, (_,index)=>({
@@ -36,6 +37,9 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
     aiostreams:{id:'fixture-version-'+index,name:index%2===0?'4K Remux '+index:'1080p Encode '+index,
       description:'Original fixture • English', resolution:index%2===0?'2160p':'1080p', index}
   }));
+  if(kaiVersionSelector)for (const [index,name,resolution] of [[2,'720p Encode 2','720p'],[4,'Unspecified fixture',undefined],[6,'1440p Encode 6','1440p'],[8,'SD Encode 8','480p']]) {
+    const source=versionFixtures[index];source.Name=name;Object.assign(source.aiostreams,{name,resolution});
+  }
   const washPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAHElEQVR4nGOU04hiYWAgBbEyM5ACRjWMahg6GgCzOAGS0Fm3NwAAAABJRU5ErkJggg==', 'base64');
   page.on('pageerror', error => failures.push(error.message));
   const secretCanary = 'fixture-only-connection-capability-'.repeat(7);
@@ -157,7 +161,7 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
       else if (path === '/Search/Hints' && aioSearchSpotlight) json = { SearchHints: [] };
       else if (kaiVersionSelector && /^\/Items\/original-movie-\d+\/PlaybackInfo$/.test(path)) {
         versionRequests++;
-        if(holdVersions) await holdVersions;
+        if(holdVersions) {await holdVersions;if(cancelledVersionFixture)return route.abort().catch(()=>{});}
         if(failVersion) return route.fulfill({status:503,json:{error:'Fixture version provider unavailable'}});
         json={MediaSources:singleVersion?versionFixtures.slice(0,1):versionFixtures};
       }
@@ -252,6 +256,12 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           assert.deepEqual(await hero.boundingBox(),before,'expanding search must not shift hero');
           await noHorizontalOverflow('expanded hero search');
           if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-hero-quick-expanded-'+width+'.png'),animations:'disabled'});
+          const waitClosed=()=>page.waitForFunction(()=>document.querySelector('[data-page="home"]:not([inert]) [data-ui="hero-quick-search"]')?.dataset.open==='false');
+          await page.mouse.click(width/2,native.y+native.height+16);await waitClosed();
+          await trigger.click();await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="hero-quick-search"] input'));
+          await field.fill('unfinished draft');await field.press('Tab');await waitClosed();
+          await trigger.click();await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="hero-quick-search"] input'));
+          assert.equal(await field.inputValue(),'unfinished draft');await field.fill('');
           await page.keyboard.press('Escape');
           await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="hero-quick-search"] button')&&document.activeElement.getAttribute('aria-expanded')==='false');
           await page.keyboard.press('Enter');
@@ -408,6 +418,13 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
               await home().locator('[data-ui="hero-title"]:visible').first().waitFor();
               await page.waitForFunction(glass=>document.documentElement.hasAttribute('data-art-glass')===glass,glass);
               await page.waitForFunction(()=>matchMedia('(prefers-reduced-transparency:reduce)').matches);
+              const quick=home().locator('[data-ui="hero-quick-search"]');
+              const qtrigger=quick.getByRole('button',{name:'Search titles',exact:true});
+              await qtrigger.click();
+              const qmaterial=()=>quick.evaluate(el=>({fill:getComputedStyle(el).backgroundColor,blur:getComputedStyle(el).backdropFilter,image:getComputedStyle(el).backgroundImage}));
+              const qm=await qmaterial();assert.equal(qm.fill,'rgba(14, 14, 18, 0.55)');assert.equal(qm.blur,'blur(24px) saturate(1.8)');assert.ok(qm.image.includes('linear-gradient'));
+              if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-hero-quick-reduced-${glass?'glass':'solid'}-${width}.png`),animations:'disabled'});
+              await page.keyboard.press('Escape');assert.equal(await qtrigger.getAttribute('aria-expanded'),'false');
               const opener=width<600?page.getByRole('button',{name:'Search',exact:true}):sharedRail.getByRole('button',{name:'Search',exact:true});
               await opener.click();
               const dialog=page.locator('dialog[data-aio-search][open]');
@@ -439,6 +456,12 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
               }
               await page.keyboard.press('Escape');
               await dialog.waitFor({state:'hidden'});
+              if(glass){
+                await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'},{name:'forced-colors',value:'active'}]});
+                await qtrigger.click();assert.equal((await qmaterial()).blur,'none','forced colours override hero glass');
+                await page.keyboard.press('Escape');assert.equal(await qtrigger.getAttribute('aria-expanded'),'false');
+                await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'}]});
+              }
             }
           }
         } finally {
@@ -532,6 +555,12 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           await play.evaluate(node=>{
             node.addEventListener('click',()=>{
               window.__kaiSelectorDelay=undefined;
+              window.__kaiSelectorDispatchAt=undefined;
+              if(!window.__kaiSelectorFetchWrapped){
+                const original=window.fetch;
+                window.fetch=function(input,init){const url=typeof input==='string'?input:input instanceof URL?input.href:input.url;if(url.includes('/PlaybackInfo'))window.__kaiSelectorDispatchAt=performance.now();return original.call(this,input,init);};
+                window.__kaiSelectorFetchWrapped=true;
+              }
               window.__kaiSelectorOpenedAt=performance.now();
               const observer=new MutationObserver(()=>{
                 if(document.querySelector('[data-ui="dialog"][data-name="versions"][data-state="open"]')){
@@ -553,6 +582,8 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           if(screenshotDir) await page.screenshot({path:join(screenshotDir,`kai-version-loading-${kaiVersionSelector}-${width}.png`),animations:'disabled'});
           const requested=versionRequests-prior;
           assert.equal(requested,1,'one unresolved provider request while loading');
+          const dispatch=await page.evaluate(()=>window.__kaiSelectorDispatchAt-window.__kaiSelectorOpenedAt);
+          assert.ok(dispatch>=0&&dispatch<=delay+16,`exact request starts by first dialog commit: ${dispatch}ms/${delay}ms`);
           await picker.evaluate(node=>{
             window.__kaiVersionPaint={start:performance.now()};
             const observer=new MutationObserver(()=>{
@@ -570,6 +601,19 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           assert.equal(count,29,'real list contains every fixture version');
           await page.waitForFunction(()=>Number.isFinite(window.__kaiVersionPaint?.full));
           const paint=await page.evaluate(()=>window.__kaiVersionPaint);
+          const chips=picker.getByRole('group',{name:'Resolution'});await chips.waitFor();
+          const layout=await chips.evaluate(el=>({width:el.getBoundingClientRect().width,scroll:el.scrollWidth,client:el.clientWidth,buttons:[...el.querySelectorAll('button')].map(button=>({w:button.offsetWidth,h:button.offsetHeight})),rect:el.getBoundingClientRect().toJSON()}));
+          assert.ok(layout.scroll<=layout.client+1&&layout.buttons.every(b=>b.w>=32&&b.h>=(width<640?44:32)),'discreet accessible filter targets without overflow: '+JSON.stringify(layout));
+          assert.equal(await chips.getByRole('button',{name:'All',exact:true}).getAttribute('aria-pressed'),'true');
+          const visibleRows=count=>page.waitForFunction(n=>document.querySelectorAll('[data-ui="versions-list"] [data-ui="version-play"]').length===n,count);
+          await chips.getByRole('button',{name:'4K',exact:true}).click();await visibleRows(11);
+          await filter.fill('1080p');await picker.getByText('No versions match.').waitFor();
+          await filter.fill('Remux');await visibleRows(11);
+          await picker.getByRole('button',{name:'Clear search',exact:true}).click();
+          await chips.getByRole('button',{name:'Unknown',exact:true}).click();await visibleRows(1);
+          assert.equal(await picker.locator('[data-ui="version-name"]').textContent(),'Unspecified fixture');
+          await chips.getByRole('button',{name:'All',exact:true}).click();await visibleRows(29);
+          assert.equal(versionRequests-prior,1,'resolution and text filters make no provider request');
           const dimensions=await filter.evaluate(fieldGeometry);
           const modalClose=await picker.locator(':is(.UI-Modal__close,.UI-Drawer__close)').boundingBox();
           const nativeChrome=await page.locator('[data-ui="window-controls"]').boundingBox();
@@ -666,7 +710,7 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           await picker.waitFor({state:'hidden'});
           await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="item-action"][data-name="play"]'));
           assert.ok(await play.evaluate(node=>document.activeElement===node),'Escape closes and restores actual Play focus');
-          console.log('Kai selector shared field and delayed provider',JSON.stringify({server:kaiVersionSelector,width,height,delay,versionRequests:versionRequests-prior,closeGap:modalClose.y-(nativeChrome.y+nativeChrome.height),selectorHeight:pickerRect.height,dimensions,searchGeometry,paint,selectorMaterial:{...selectorMaterial,image:selectorMaterial.image.includes("feTurbulence")?"shared grain and sheen":selectorMaterial.image}}));
+          console.log('Kai selector shared field and delayed provider',JSON.stringify({server:kaiVersionSelector,width,height,delay,dispatch,versionRequests:versionRequests-prior,closeGap:modalClose.y-(nativeChrome.y+nativeChrome.height),selectorHeight:pickerRect.height,dimensions,searchGeometry,paint,selectorMaterial:{...selectorMaterial,image:selectorMaterial.image.includes("feTurbulence")?"shared grain and sheen":selectorMaterial.image}}));
           await page.goBack();
           await home().waitFor();
         } finally {release();holdVersions=undefined;}
@@ -677,10 +721,11 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
         await home().locator('[data-row="view:original-movies"]').getByText(movies[4].Name,{exact:true}).first().click();
         const play=page.locator('[data-page="item"]:not([inert]) [data-ui="item-action"][data-name="play"]');
         singleVersion=true;
-        await play.click();
+        const singlePrior=versionRequests;await play.click();
         const picker=page.locator('[data-ui="dialog"][data-name="versions"]:visible');
         await picker.locator('[data-ui="version-play"]').first().waitFor();
         assert.equal(await picker.locator('[data-ui="version-play"]').count(),1);
+        assert.equal(versionRequests-singlePrior,1,'fast one-version result is not fetched twice');
         await page.keyboard.press('Escape');
         await picker.waitFor({state:'hidden'});
         singleVersion=false;
@@ -696,6 +741,20 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
         assert.equal(await picker.locator('[data-ui="version-play"]').count(),29);
         assert.equal(versionRequests-failedRequests,2,'explicit retry produces one more request');
         await page.keyboard.press('Escape');await picker.waitFor({state:'hidden'});
+        // Abort a real in-flight listing when its exact chooser is closed.
+        await page.goBack();await home().waitFor();
+        await home().locator('[data-row="view:original-movies"]').getByText(movies[3].Name,{exact:true}).first().click();
+        const cancelledPlay=page.locator('[data-page="item"]:not([inert]) [data-ui="item-action"][data-name="play"]');
+        const cancelPrior=versionRequests;let releaseCancelled;
+        cancelledVersionFixture=true;holdVersions=new Promise(resolve=>{releaseCancelled=resolve;});
+        try {
+          const aborted=page.waitForEvent('requestfailed',{predicate:r=>r.url().includes('/Items/original-movie-4/PlaybackInfo')&&r.failure()?.errorText.includes('ABORTED'),timeout:10000});
+          await cancelledPlay.click();await picker.getByText('Finding versions',{exact:true}).waitFor();
+          for(let attempt=0;attempt<100&&versionRequests===cancelPrior;attempt++)await page.waitForTimeout(20);
+          assert.equal(versionRequests-cancelPrior,1);
+          await page.keyboard.press('Escape');await picker.waitFor({state:'hidden'});await aborted;
+          console.log('PASS Kai selector aborts exact closed pending listing');
+        } finally {releaseCancelled();holdVersions=undefined;await page.waitForTimeout(100);cancelledVersionFixture=false;}
         // Existing opt-in stored on the server preloads the detail query; no
         // extra request may be dispatched when the picker opens within TTL.
         preloadVersionFixture=true;

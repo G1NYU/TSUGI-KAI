@@ -16,6 +16,7 @@ import { Artwork } from '@/components/media/cards';
 import { landscapeUrls } from '@/lib/artwork/urls';
 import { itemTitle,itemSubtitle,progressOf,remainingMs } from '@/lib/format';
 import { MovieGlyph } from '@/components/movie-icons';
+import { TsugiIcon, TsugiWorkspaceSettingsIcon } from '@/components/tsugi-icons';
 import { useKaiEditorialActions } from './editorial-actions';
 import { KaiTaste } from './taste';
 import '@/components/shell/watch-catalogue-board.css';
@@ -84,8 +85,8 @@ function KaiDrama({active,actions}:{active:boolean;actions:EditorialActions}){
     <TmdbSettings profileId={profile} onVerified={()=>{setConfigured(true);setConfigure(false);}}/>
   </section>;
   return <WatchAsianDrama profileId={profile} busy={actions.pending} detailOpen={!active} editorialTools={<div className="kai-drama-tools">
-    <button className="tsugi-watch-text-action" type="button" onClick={()=>navigate(to.favourites('Series'))}><Trans>AIO favourites</Trans></button>
-    <button className="tsugi-watch-text-action" type="button" onClick={()=>setConfigure(true)}><Trans>TMDB metadata settings</Trans></button>
+    <button className="tsugi-watch-text-action" type="button" aria-label={t`AIO favourites`} title={t`AIO favourites`} data-no-liquid-glass="" onClick={()=>navigate(to.favourites('Series'))}><TsugiIcon name="heart" aria-hidden="true"/></button>
+    <button className="tsugi-watch-text-action" type="button" aria-label={t`TMDB metadata settings`} title={t`TMDB metadata settings`} data-no-liquid-glass="" onClick={()=>setConfigure(true)}><TsugiWorkspaceSettingsIcon aria-hidden="true"/></button>
   </div>}
     editorialOnly openTitle={actions.openTitle} cardActions={actions.cardActions}
     openHistory={()=>navigate(to.history)} openTmdb={()=>setConfigure(true)}

@@ -65,6 +65,7 @@ export async function requestPlaybackInfo(
     full?: boolean;
     maxBitrate?: number;
     addonSubtitles?: boolean;
+    signal?: AbortSignal;
   } = {}
 ): Promise<PlaybackInfoResponse> {
   const support = opts.support ?? playerSupport();
@@ -91,7 +92,8 @@ export async function requestPlaybackInfo(
         ...(support.youtube && { EnableYouTube: true }),
       },
       { userId, ...listed },
-      opts.purpose
+      opts.purpose,
+      opts.signal
     );
   let info = await ask();
   // A server that converts weighs a file by the sound named, else it can skip
@@ -120,6 +122,7 @@ function usePlaybackInfoRequest() {
         purpose?: Purpose;
         full?: boolean;
         addonSubtitles?: boolean;
+        signal?: AbortSignal;
       } = {}
     ) =>
       requestPlaybackInfo(client, user.Id!, itemId, {
@@ -139,7 +142,7 @@ export function usePlaybackInfoOptions() {
     (
       itemId: string,
       sourceId?: string,
-      opts: { purpose?: Purpose; full?: boolean; addonSubtitles?: boolean } = {}
+      opts: { purpose?: Purpose; full?: boolean; addonSubtitles?: boolean; abortList?: boolean } = {}
     ) =>
       queryOptions({
         queryKey: [
@@ -152,7 +155,7 @@ export function usePlaybackInfoOptions() {
           ...(opts.addonSubtitles ? ['addon-subtitles'] : []),
           ...(sourceId && maxBitrate ? [maxBitrate] : []),
         ],
-        queryFn: () => request(itemId, { sourceId, ...opts }),
+        queryFn: context => request(itemId, { sourceId, ...opts, signal: opts.abortList ? context.signal : undefined }),
         staleTime: 10 * 60_000,
       }),
     [key, request, maxBitrate]
@@ -171,6 +174,7 @@ export function usePlaybackInfo(
   itemId: string,
   opts: {
     listing?: boolean;
+    listingStarted?: boolean;
     /** The list takes one asked for in the last `PRELOADED_MS`. */
     preloaded?: boolean;
     kept?: boolean;
@@ -182,12 +186,13 @@ export function usePlaybackInfo(
   const options = usePlaybackInfoOptions();
   const request = usePlaybackInfoRequest();
   return useQuery({
-    ...options(itemId, opts.sourceId, { purpose: opts.purpose }),
+    ...options(itemId, opts.sourceId, { purpose: opts.purpose, abortList: opts.listing }),
     ...(opts.kept && {
       queryFn: () => request(itemId, { kept: true }),
       staleTime: Infinity,
     }),
-    refetchOnMount: opts.listing
+    ...(opts.listingStarted && { retryOnMount: false }),
+    refetchOnMount: opts.listingStarted ? false : opts.listing
       ? (query) =>
           opts.preloaded &&
           Date.now() - query.state.dataUpdatedAt < PRELOADED_MS

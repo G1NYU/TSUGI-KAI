@@ -154,7 +154,7 @@
 .tsugi-anime-air-art{width:clamp(64px,6vw,88px)}
 .tsugi-anime-air-art img{object-position:center 34%}
 /* Overview only: same-title monochrome artwork behind the existing 16:9 row. */
-.tsugi-anime-air-list[data-ui='anime-schedule-preview'] .tsugi-anime-air-row,.tsugi-anime-resume-zone[data-ui='anime-continue'] .tsugi-anime-resume-row{position:relative;isolation:isolate;overflow:hidden}
+.tsugi-anime-air-list[data-ui='anime-schedule-preview'] .tsugi-anime-air-row,.tsugi-anime-resume-zone:is([data-ui='anime-continue'],[data-ui='kai-anime-resume']) .tsugi-anime-resume-row{position:relative;isolation:isolate;overflow:hidden}
 .tsugi-anime-air-strip{position:absolute;inset-block:0;inset-inline-end:0;inline-size:42%;pointer-events:none;z-index:-1;overflow:hidden;filter:grayscale(1);opacity:.28;mask-image:linear-gradient(to right,transparent 0%,#000 85%)}
 .tsugi-anime-air-strip:dir(rtl){mask-image:linear-gradient(to left,transparent 0%,#000 85%)}
 .tsugi-anime-air-strip img{object-fit:cover;object-position:center 38%;inline-size:100%;block-size:100%}

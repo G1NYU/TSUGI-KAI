@@ -25,3 +25,13 @@
   :root[data-edition='kai'] [data-ui='version'] button[data-ui='version-action'] {color:ButtonText;}
   :root[data-edition='kai'] [data-ui='version'] button[data-ui='version-action']:focus-visible {outline-color:Highlight;}
 }
+
+/* Basic resolution choices use one quiet row of existing dialog controls. */
+:root[data-edition='kai'] [data-ui='versions-resolution']{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+:root[data-edition='kai'] [data-ui='version-resolution-filter']{white-space:nowrap;min-width:2.5rem;min-height:32px;padding:0 10px;border:1px solid rgba(255,255,255,.07);border-radius:8px;background:rgba(255,255,255,.03);color:var(--tsugi-ink,#f4f4f5);box-shadow:none;font-size:12px;font-weight:600;transition:background-color 140ms,border-color 140ms,color 140ms}
+:root[data-edition='kai'] [data-ui='version-resolution-filter']:hover{background:rgba(255,255,255,.09);color:#fff}
+:root[data-edition='kai'] [data-ui='version-resolution-filter'][aria-pressed='true']{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.25);color:#fff}
+:root[data-edition='kai'] [data-ui='version-resolution-filter']:focus-visible{outline:2px solid var(--tsugi-focus,currentColor);outline-offset:1px}
+@media (max-width:639px){:root[data-edition='kai'] [data-ui='versions-resolution']{flex-basis:100%;order:1}:root[data-edition='kai'] [data-ui='version-resolution-filter']{min-height:44px}}
+@media (prefers-reduced-motion:reduce){:root[data-edition='kai'] [data-ui='version-resolution-filter']{transition:none}}
+@media (forced-colors:active){:root[data-edition='kai'] [data-ui='version-resolution-filter']{border-color:ButtonText;color:ButtonText;background:ButtonFace}:root[data-edition='kai'] [data-ui='version-resolution-filter'][aria-pressed='true']{border-color:Highlight;color:HighlightText;background:Highlight}}
