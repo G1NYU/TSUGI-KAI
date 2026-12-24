@@ -1,0 +1,60 @@
+name: Import audited TSUGI Kai source
+on:
+  push:
+    branches: [research/kai-source-bootstrap]
+permissions:
+  contents: write
+concurrency:
+  group: kai-source-bootstrap
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.repository == 'G1NYU/TSUGI-KAI' && github.event.head_commit.message == 'Import audited TSUGI Kai source [import kai]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Materialize exact reviewed source on a new branch
+        env:
+          BASE: '8bf9b5b913548445bf94a107052f4536630597c4'
+          BASE_TREE: '673333d35fc9ef37810570fde69499a279675db2'
+          KAI_PARENT: 'd27e9884503fd35cc84f0156c6e91939a3943fc2'
+          TARGET: 'research/kai-v1.0.0-candidate'
+          PATCH_SHA: '7ac5bc6ba183d94ec01da1e54c1aa6c2932b3f5fc1330e1ea960156798885d9a'
+          EXPECTED_TREE: 'd87c3e459993274b3f2788089e9adac43cb3bc3e'
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = G1NYU/TSUGI-KAI
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote --heads origin "refs/heads/$TARGET" | cut -f1)" = "$KAI_PARENT"
+          work="$(mktemp -d)"
+          cat .kai-import/part-*.b64 | base64 -d > "$work/changes.patch.xz"
+          echo "$PATCH_SHA  $work/changes.patch.xz" | sha256sum -c
+          xz -dc "$work/changes.patch.xz" > "$work/changes.patch"
+          git init "$work/source"
+          git -C "$work/source" fetch --no-tags --depth=1 https://github.com/G1NYU/TSUGI.git "$BASE"
+          git -C "$work/source" checkout --detach FETCH_HEAD
+          test "$(git -C "$work/source" rev-parse HEAD)" = "$BASE"
+          test "$(git -C "$work/source" rev-parse HEAD^{tree})" = "$BASE_TREE"
+          git -C "$work/source" apply --index --check "$work/changes.patch"
+          git -C "$work/source" apply --index "$work/changes.patch"
+          test "$(git -C "$work/source" write-tree)" = "$EXPECTED_TREE"
+          test "$(git -C "$work/source" ls-files .github/workflows | wc -l)" -eq 1
+          git -C "$work/source" ls-files .github/workflows/kai-windows-candidate.yml | grep -Fx '.github/workflows/kai-windows-candidate.yml'
+          # Preserve the exact tree object rather than re-adding files (CRLF and modes).
+          transfer=$(git -C "$work/source" -c user.name="Kai transfer" -c user.email="proof@example.invalid" commit-tree "$EXPECTED_TREE" -p "$BASE" -m "Transfer exact audited tree")
+          git fetch --no-tags --depth=1 "$work/source" "$transfer"
+          test "$(git cat-file -t "$EXPECTED_TREE")" = tree
+          git fetch --no-tags --depth=1 origin "$KAI_PARENT"
+          test "$(git rev-parse FETCH_HEAD)" = "$KAI_PARENT"
+          # The installed parent already contains the exact isolated Kai workflow.
+          # The scoped Actions token must not add or modify any workflow here.
+          git diff --exit-code "$KAI_PARENT" "$EXPECTED_TREE" -- .github/workflows
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          imported=$(git commit-tree "$EXPECTED_TREE" -p "$KAI_PARENT" -m "Import audited TSUGI Kai v1.0.0 source")
+          test "$(git rev-parse "$imported^{tree}")" = "$EXPECTED_TREE"
+          git push origin "$imported:refs/heads/$TARGET"
+          echo "Imported source commit $imported"
