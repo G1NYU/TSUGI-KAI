@@ -52,8 +52,8 @@ jobs:
       - run: pnpm -F @aiostreams/web lint
       - run: pnpm -F @aiostreams/web typecheck
       - run: pnpm exec vitest run packages/web/tests --exclude '**/lnreader-worker-runtime.test.mjs' --exclude '**/watch-standard-resize-benchmark.test.mjs' --maxWorkers=4
-      - run: node --test packages/web/tests/watch-standard-resize-benchmark.test.mjs packages/web/tests/lnreader-worker-runtime.test.mjs
       - run: pnpm -F @aiostreams/web build:standalone
+      - run: node --test packages/web/tests/watch-standard-resize-benchmark.test.mjs packages/web/tests/lnreader-worker-runtime.test.mjs
       - name: Verify the exact Kai renderer
         run: |
           set -euo pipefail
