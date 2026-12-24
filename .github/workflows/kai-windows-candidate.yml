@@ -1,0 +1,294 @@
+name: TSUGI Kai v1.0.0 Windows candidate
+on:
+  push:
+    branches: [research/kai-v1.0.0-candidate]
+permissions:
+  contents: read
+concurrency:
+  group: kai-candidate-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  KAI_VERSION: '1.0.0'
+  TSUGI_EDITION: 'kai'
+  TSUGI_READER_WEBVIEW_TRIAL: '1'
+  TSUGI_MEDIA_PLANNER_PREVIEW: '1'
+  TSUGI_TRAKT_REFRESH_URI: ${{ vars.TSUGI_TRAKT_REFRESH_URI || 'https://g1nyu.github.io/TSUGI/trakt-device.html' }}
+  TSUGI_TRAKT_CLIENT_ID: ${{ vars.TSUGI_TRAKT_CLIENT_ID || 'La7Lrok_5H9YZuItFJNL1py05owg8PcpoFFHOX-8Bac' }}
+  TSUGI_GISCUS_CONFIG: ${{ vars.TSUGI_GISCUS_CONFIG }}
+
+jobs:
+  gate:
+    if: github.repository == 'G1NYU/TSUGI-KAI' && github.event.head_commit.message == 'Build TSUGI Kai v1.0.0 Windows candidate [package kai]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Require exact candidate marker with no content changes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          git diff --exit-code HEAD^ HEAD
+          test "$(find .github/workflows -maxdepth 1 -type f | wc -l)" -eq 1
+
+  web:
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -F @aiostreams/core build
+      - run: pnpm -F @aiostreams/web lint
+      - run: pnpm -F @aiostreams/web typecheck
+      - run: pnpm exec vitest run packages/web/tests --exclude '**/lnreader-worker-runtime.test.mjs' --exclude '**/watch-standard-resize-benchmark.test.mjs' --maxWorkers=4
+      - run: pnpm -F @aiostreams/web build:standalone
+      - name: Verify the exact Kai renderer
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/kai-browser" --no-audit --no-fund --no-save playwright@1.58.2
+          "$RUNNER_TEMP/kai-browser/node_modules/.bin/playwright" install chromium
+          python3 -m http.server 4179 --bind 127.0.0.1 --directory packages/web/dist-kai > "$RUNNER_TEMP/kai-web.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          export TSUGI_READER_ORIGIN=http://127.0.0.1:4179
+          export TSUGI_READER_PLAYWRIGHT="$RUNNER_TEMP/kai-browser/node_modules/playwright/index.mjs"
+          export TSUGI_DESIGN_SCREENSHOTS="$RUNNER_TEMP/kai-release-previews"
+          export TSUGI_BROWSER_VERIFIERS=verifyKaiEdition,verifyKaiImportedWatchRows,verifyKaiAioCohesionBrowser,verifyKaiRetainedHubs,verifyKaiEditorialCalendar,verifyAioRefractBrowser,verifyMusicPlayerLayoutBrowser,verifyReaderHeroBrowser,verifyReaderDownloadsBrowser,verifyMusicSettingsDrawerDensityBrowser
+          node packages/web/tests/reader-browser-smoke.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kai-validated-renderer
+          path: packages/web/dist-kai/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: kai-browser-evidence
+          path: ${{ runner.temp }}/kai-release-previews/
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/checkout@v7
+        with:
+          repository: AnInsomniacy/aria2-next
+          ref: 2a13a664edb5314d86bfd7d488305266be6688e8
+          path: upstream-aria2-next
+          persist-credentials: false
+      - name: Archive the exact independent Vault engine source
+        run: |
+          set -euo pipefail
+          source=upstream-aria2-next
+          test "$(git -C "$source" rev-parse HEAD)" = 2a13a664edb5314d86bfd7d488305266be6688e8
+          test -z "$(git -C "$source" status --porcelain)"
+          git -C "$source" ls-files --stage > "$RUNNER_TEMP/aria2-index.txt"
+          if grep '^160000 ' "$RUNNER_TEMP/aria2-index.txt"; then exit 1; fi
+          out="$RUNNER_TEMP/kai-aria2-source"
+          mkdir -p "$out"
+          cp "$source/COPYING" "$source/AUTHORS" "$out/"
+          tar -czf "$out/aria2-next-3.1.2-source.tar.gz" --exclude="$source/.git" "$source"
+          tar -tzf "$out/aria2-next-3.1.2-source.tar.gz" > "$RUNNER_TEMP/aria2-source-contents.txt"
+          for file in COPYING AUTHORS CMakeLists.txt packaging/scripts/build-release packaging/dependencies.env third_party/README.md; do
+            grep -Fx "$source/$file" "$RUNNER_TEMP/aria2-source-contents.txt" >/dev/null
+          done
+          for vendor in boost curl doctest expat ffmpeg gpac libssh2 libtorrent nghttp2 openssl spdlog sqlite zlib; do
+            grep -F "$source/third_party/$vendor/" "$RUNNER_TEMP/aria2-source-contents.txt" >/dev/null
+          done
+          (cd "$out" && sha256sum aria2-next-3.1.2-source.tar.gz > SOURCE.sha256)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kai-aria2-corresponding-source
+          path: ${{ runner.temp }}/kai-aria2-source/
+          if-no-files-found: error
+          retention-days: 7
+
+  media-tools:
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: FFmpeg/FFmpeg
+          ref: 38b88335f99e76ed89ff3c93f877fdefce736c13
+          path: upstream-ffmpeg
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
+      - name: Build exact FFmpeg and corresponding source
+        run: |
+          bash packages/desktop/scripts/build-media-tools.sh upstream-ffmpeg "$RUNNER_TEMP/kai-media-tools"
+          rm -rf "$RUNNER_TEMP/kai-media-tools/build"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kai-media-tools
+          path: ${{ runner.temp }}/kai-media-tools/
+          if-no-files-found: error
+          retention-days: 7
+
+  native:
+    needs: [gate, media-tools]
+    runs-on: windows-latest
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/desktop
+      - run: ./packages/desktop/scripts/fetch-libs.ps1 -Arch x86_64
+      - uses: actions/checkout@v7
+        with:
+          repository: Kotatsu-Redo/kotatsu-parsers-redo
+          ref: d036a84e907d3a01751ba5cfd1606d65b163d703
+          path: redo-upstream
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Compile pinned Reader runtime host and preserve corresponding source
+        run: ./packages/desktop/scripts/stage-redo-candidate.ps1 -Upstream redo-upstream -Stage "$env:RUNNER_TEMP/kai-redo-source" -JreTools "$env:RUNNER_TEMP/kai-redo-java"
+      - name: Preserve the existing public Reader discussion configuration
+        run: |
+          if (-not $env:TSUGI_GISCUS_CONFIG) {
+            $community = Get-Content tools/tsugi-updater-qa/giscus-community.json -Raw | ConvertFrom-Json | ConvertTo-Json -Compress -Depth 20
+            "TSUGI_GISCUS_CONFIG=$community" | Out-File -LiteralPath $env:GITHUB_ENV -Append -Encoding utf8
+          }
+      - name: Verify isolated native package, updater and metadata boundaries
+        working-directory: packages/desktop
+        run: |
+          cargo test --locked -p aiostreams-desktop-core --lib
+          if ($LASTEXITCODE -ne 0) { throw 'Native core tests failed' }
+          cargo test --locked -p aiostreams-desktop --bin aiostreams-desktop
+          if ($LASTEXITCODE -ne 0) { throw 'Native application tests failed' }
+          $env:TSUGI_REDO_SESSION_QA_RUNTIME = "$env:RUNNER_TEMP/kai-redo-source/reader-redo"
+          $env:TSUGI_REDO_SESSION_QA_JAVA = "$env:RUNNER_TEMP/kai-redo-java/jre/bin/java.exe"
+          $result = cargo test --locked -p aiostreams-desktop-core --lib read_redo::tests::packaged_session_owns_assets_and_storage_until_exit -- --exact --include-ignored --test-threads=1
+          $code = $LASTEXITCODE
+          $result | Write-Host
+          if ($code -ne 0 -or -not ($result -match 'test result: ok\. 1 passed;')) { throw 'Kotatsu native ownership test failed or ran no tests' }
+      - uses: actions/download-artifact@v5
+        with:
+          name: kai-media-tools
+          path: media-tools
+      - name: Verify native FFmpeg fixture against exact toolchain
+        run: |
+          Push-Location packages/desktop
+          try {
+            $messages = cargo test --locked -p aiostreams-desktop-core --lib --no-run --message-format=json
+            if ($LASTEXITCODE -ne 0) { throw 'Native test compilation failed' }
+            $test = $messages | ForEach-Object { try { $_ | ConvertFrom-Json -ErrorAction Stop } catch {} } |
+              Where-Object { $_.reason -eq 'compiler-artifact' -and $_.profile.test -and $_.executable -and $_.target.name -eq 'aiostreams_desktop_core' } | Select-Object -Last 1
+            if (-not $test -or -not (Test-Path -LiteralPath $test.executable -PathType Leaf)) { throw 'Native test executable missing' }
+          } finally { Pop-Location }
+          python tools/vault-evaluation/media_tools_probe.py media-tools "$($test.executable)"
+          if ($LASTEXITCODE -ne 0) { throw 'Native FFmpeg fixture failed' }
+      - name: Build Windows desktop shell from this exact checkout
+        working-directory: packages/desktop
+        run: cargo build --locked --release -p aiostreams-desktop
+      - name: Create fresh Kai native payload
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = New-Item -ItemType Directory -Force stage
+          $current = New-Item -ItemType Directory -Force stage/current
+          New-Item -ItemType File -Path "$stage/.portable" -Force | Out-Null
+          Copy-Item packages/desktop/target/release/aiostreams-desktop.exe "$current/Tsugi-Kai.exe"
+          $exe = Get-Item -LiteralPath "$current/Tsugi-Kai.exe"
+          if ($exe.VersionInfo.ProductName -cne 'TSUGI Kai' -or $exe.VersionInfo.OriginalFilename -cne 'Tsugi-Kai.exe') { throw 'Wrong native PE identity' }
+          Copy-Item packages/desktop/vendor/x86_64/*.dll $current
+          Copy-Item packages/desktop/vendor/x86_64/licenses "$current/licenses" -Recurse
+          Copy-Item packages/desktop/vendor/x86_64/vulkan "$current/vulkan" -Recurse
+          Copy-Item packages/desktop/THIRD-PARTY.md $current
+          ./packages/desktop/scripts/fetch-music-tools.ps1 -Destination "$current/music-tools"
+          ./packages/desktop/scripts/fetch-vault-tools.ps1 -Destination "$current/vault-tools"
+          Copy-Item -LiteralPath media-tools -Destination "$current/media-tools" -Recurse
+          $launcher = New-Item -ItemType Directory -Force "$current/read-launcher"
+          & "$env:JAVA_HOME_21_X64/bin/javac.exe" --release 21 -d $launcher packages/desktop/scripts/read-runtime/TsugiReadLauncher.java
+          if ($LASTEXITCODE -ne 0) { throw 'Reading launcher compilation failed' }
+          if (@(Get-ChildItem -LiteralPath $launcher -Filter '*.class' -File -Recurse).Count -ne 1) { throw 'Unexpected Reader launcher class inventory' }
+          Copy-Item packages/desktop/scripts/fetch-read-tools.ps1 $launcher
+          $redo = Join-Path $env:RUNNER_TEMP 'kai-redo-source'
+          Copy-Item -LiteralPath "$redo/reader-redo", "$redo/reader-redo-source" -Destination $current -Recurse
+          Copy-Item LICENSE $stage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kai-native-stage
+          path: stage/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: [gate, web, native]
+    runs-on: windows-latest
+    timeout-minutes: 65
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v5
+        with:
+          name: kai-native-stage
+          path: stage
+      - uses: actions/download-artifact@v5
+        with:
+          name: kai-validated-renderer
+          path: stage/current/web
+      - uses: actions/download-artifact@v5
+        with:
+          name: kai-aria2-corresponding-source
+          path: stage/current/vault-tools/source
+      - name: Stamp the verified source and validate packaged tools
+        run: ./packages/desktop/scripts/verify-kai-stage.ps1 -Stage stage -Version $env:KAI_VERSION
+      - name: Build the verified portable and installer artifacts
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = [IO.Path]::GetFullPath('Tsugi-Kai-windows-x64.zip')
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path stage).Path, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
+          $compiler = Join-Path $env:RUNNER_TEMP 'kai-inno'
+          $installer = "$compiler.exe"
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $installer
+          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') { throw 'Inno compiler checksum mismatch' }
+          $bootstrap = Start-Process -FilePath $installer -ArgumentList ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + $compiler + '"') -WindowStyle Hidden -Wait -PassThru
+          if ($bootstrap.ExitCode -ne 0) { throw 'Inno installation failed' }
+          ./packages/desktop/scripts/build-tsugi-installer.ps1 -PortableZip $zip -OutputDir installer-output -Compiler (Join-Path $compiler 'ISCC.exe') -Version $env:KAI_VERSION
+          $setup = 'installer-output/Tsugi-Kai-windows-x64-setup.exe'
+          ./packages/desktop/scripts/test-tsugi-installer.ps1 -Installer $setup -PortableZip $zip -Version $env:KAI_VERSION
+          ./packages/desktop/scripts/test-tsugi-installer.ps1 -Installer $setup -PortableZip $zip -Version $env:KAI_VERSION -AllUsers
+          ./packages/desktop/scripts/test-kai-native-launch.ps1 -PortableZip $zip -EvidenceDir installer-output/native-launch
+          Copy-Item -LiteralPath $zip -Destination installer-output
+          $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$zipHash  Tsugi-Kai-windows-x64.zip" | Add-Content -LiteralPath installer-output/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kai-v1.0.0-verified-windows-x64
+          path: installer-output/
+          if-no-files-found: error
+          retention-days: 14
