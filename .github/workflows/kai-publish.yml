@@ -1,0 +1,77 @@
+name: Publish verified TSUGI Kai v1.0.0
+on:
+  push:
+    branches: [research/kai-source-bootstrap]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: kai-v1.0.0-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'G1NYU/TSUGI-KAI' && github.event.head_commit.message == 'Publish verified TSUGI Kai v1.0.0 [publish kai]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: 'G1NYU/TSUGI-KAI'
+      BUILD_RUN: '51632439513'
+      SOURCE_SHA: '393aedc37e3f14bbce867acdbca61cc83db78bc6'
+      RELEASE_TAG: 'v1.0.0'
+    steps:
+      - name: Require only the successful exact candidate and its artifacts
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "$REPO"
+          run="$(gh api "repos/$REPO/actions/runs/$BUILD_RUN")"
+          jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .conclusion == "success" and .status == "completed" and .head_branch == "research/kai-v1.0.0-candidate"' <<< "$run"
+          gh api "repos/$REPO/actions/runs/$BUILD_RUN/jobs" --jq '.jobs[]|[.name,.conclusion]|@tsv'
+          gh api "repos/$REPO/actions/runs/$BUILD_RUN/jobs" | jq -e '[.jobs[]|select(.name=="gate" or .name=="web" or .name=="native" or .name=="package" or .name=="media-tools" or .name=="aria2-source")] | length >= 5 and all(.conclusion=="success")'
+          if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite"; exit 1
+          fi
+          if gh api "repos/$REPO/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Tag already exists; refusing to overwrite"; exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/kai-release" "$RUNNER_TEMP/kai-browser"
+          gh run download "$BUILD_RUN" --repo "$REPO" --name kai-v1.0.0-verified-windows-x64 --dir "$RUNNER_TEMP/kai-release"
+          gh run download "$BUILD_RUN" --repo "$REPO" --name kai-browser-evidence --dir "$RUNNER_TEMP/kai-browser"
+          cd "$RUNNER_TEMP/kai-release"
+          tr -d '\r' < SHA256SUMS.txt > checksums.lf
+          sha256sum --strict -c checksums.lf
+          test "$(wc -l < checksums.lf)" -eq 2
+          grep -Eq '^[0-9a-f]{64}  Tsugi-Kai-windows-x64-setup\.exe$' checksums.lf
+          grep -Eq '^[0-9a-f]{64}  Tsugi-Kai-windows-x64\.zip$' checksums.lf
+          python - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          setup=Path('Tsugi-Kai-windows-x64-setup.exe')
+          payload=Path('Tsugi-Kai-windows-x64.zip')
+          assert setup.open('rb').read(2)==b'MZ'
+          def sha(path):
+              with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          s,z=sha(setup),sha(payload)
+          info=json.loads(Path('INSTALLER-INFO.json').read_text(encoding='utf-8-sig'))
+          assert info['repository']==os.environ['REPO'] and info['commit']==os.environ['SOURCE_SHA'] and str(info['run_id'])==os.environ['BUILD_RUN'] and info['tag']==os.environ['RELEASE_TAG']
+          assert info['installer_sha256']==s and info['portable_payload_sha256']==z
+          with zipfile.ZipFile(payload) as p:
+              build=json.loads(p.read('BUILD-INFO.json').decode('utf-8-sig'))
+              assert build['repository']==os.environ['REPO'] and build['commit']==os.environ['SOURCE_SHA'] and build['edition']=='kai' and build['releaseVersion']=='1.0.0'
+              assert 'current/Tsugi-Kai.exe' in p.namelist() and 'current/Tsugi.exe' not in p.namelist()
+          launch=json.loads(Path('native-launch/NATIVE-LAUNCH-INFO.json').read_text(encoding='utf-8-sig'))
+          assert launch['sourceCommit']==os.environ['SOURCE_SHA'] and launch['edition']=='kai' and launch['visibleNativeWindow'] and launch['freshPortableProfile'] and launch['payloadSha256']==z
+          print('Verified exact installer, portable payload, identity, launch:',s,z)
+          PY
+      - name: Publish only audited v1.0.0 assets and matching source
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/kai-release"
+          gh api "repos/$REPO/contents/docs/releases/v1.0.0-kai.md?ref=$SOURCE_SHA" --jq '.content' | base64 -d > release-notes.md
+          sed -i '1s/ candidate$//' release-notes.md
+          printf '\n## Verified candidate\n\n- [Exact CI run](https://github.com/G1NYU/TSUGI-KAI/actions/runs/%s)\n- Native first-launch report and optional real native screenshot attached. Browser screenshots use deterministic local fixtures.\n- SHA-256 integrity file included.\n- Live account/provider behavior and physical Windows GPU performance are separate from CI.\n' "$BUILD_RUN" >> release-notes.md
+          (cd "$RUNNER_TEMP/kai-browser" && zip -q -r "$RUNNER_TEMP/kai-release/Kai-browser-proof.zip" .)
+          files=(Tsugi-Kai-windows-x64-setup.exe Tsugi-Kai-windows-x64.zip SHA256SUMS.txt INSTALLER-INFO.json native-launch/NATIVE-LAUNCH-INFO.json Kai-browser-proof.zip)
+          if test -f native-launch/kai-native-first-launch.png; then files+=(native-launch/kai-native-first-launch.png); fi
+          gh release create "$RELEASE_TAG" "${files[@]}" --repo "$REPO" --target "$SOURCE_SHA" --title "TSUGI Kai v1.0.0" --notes-file release-notes.md
+          gh release view "$RELEASE_TAG" --repo "$REPO" --json url,tagName,isDraft,assets
