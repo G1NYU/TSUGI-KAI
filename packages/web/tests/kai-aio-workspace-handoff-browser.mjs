@@ -6,11 +6,12 @@ import { installStremioFixture } from './stremio-addons-browser.mjs';
 // to the same AIO workspace from each retained hub, at the actual reported and
 // compact widths, with normal motion (the old fade was invisible to tests that
 // use prefers-reduced-motion). All data is a deterministic local fixture.
-export async function verifyKaiAioWorkspaceHandoff({browser,origin,installDesktopFixture,screenshotDir,baseline=false}) {
+export async function verifyKaiAioWorkspaceHandoff({browser,origin,installDesktopFixture,screenshotDir,baseline=false,cpuThrottle=1,compactOnly=false}) {
   const user={Id:'fixture-user',Name:'Fixture',Policy:{IsAdministrator:true},Configuration:{}};
   const other={Id:'fixture-other',Name:'Protected fixture',Policy:{IsAdministrator:false},Configuration:{}};
-  for(const [width,height] of [[2048,1124],[440,850]]) {
+  for(const [width,height] of compactOnly?[[440,850]]:[[2048,1124],[440,850]]) {
     const page=await browser.newPage({viewport:{width,height},locale:'en-GB',reducedMotion:'no-preference'});
+    if(cpuThrottle!==1){const cdp=await page.context().newCDPSession(page);await cdp.send('Emulation.setCPUThrottlingRate',{rate:cpuThrottle});}
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     let requests=0,tokenRequests=0,activeUser=user,expired=false;
@@ -79,10 +80,11 @@ export async function verifyKaiAioWorkspaceHandoff({browser,origin,installDeskto
           const sample=at=>{
             if(!window.__kaiSampling)return;
             const shell=document.querySelector('.tsugi-video-shell');
-            const loading=document.querySelector('.UI-LoadingOverlay__overlay .UI-LoadingSpinner__icon');
+            const loading=Math.max(0,...Array.from(document.querySelectorAll('.UI-LoadingOverlay__overlay .UI-LoadingSpinner__icon')).map(paint));
+            const routeEntry=document.querySelector('[data-ui="kai-router-entry"]');
             const hub=Math.max(0,...Array.from(document.querySelectorAll('[data-page="music"],[data-page="read"],[data-page="books"],[data-page="vault"],[data-page="desktop-landing"]')).map(paint));
             const rail=Math.max(0,...Array.from(shell?.querySelectorAll('[data-ui="tsugi-desktop-rail"],[data-ui="mobile-nav"]')??[]).map(paint));
-            window.__kaiHandoff.push({at,hub,shell:rail,loading:paint(loading)});
+            window.__kaiHandoff.push({at,hub,shell:rail,loading,routerChildren:routeEntry?.childElementCount??null,shellPresent:!!shell});
             requestAnimationFrame(sample);
           };
           requestAnimationFrame(sample);
@@ -104,6 +106,7 @@ export async function verifyKaiAioWorkspaceHandoff({browser,origin,installDeskto
         const loading=switchFrames.filter(x=>x.loading>=0.2);
         const metrics={hub:name,cold,frames:frames.length,blank:blank.length,loading:loading.length,minShellOpacity:Math.min(...painted.map(x=>x.shell)),authRequests:requests-startRequests};
         console.log('Kai handoff',width,JSON.stringify(metrics));
+        if(blank.length)console.log('Kai handoff blank frames',width,name,JSON.stringify(blank));
         if(!baseline){
           assert.ok(first>=0&&switchFrames.length>2,'sample the transition');
           assert.equal(blank.length,0,name+' must not have a nearly-black frame');
@@ -168,7 +171,7 @@ export async function verifyKaiAioWorkspaceHandoff({browser,origin,installDeskto
       }
       assert.deepEqual(errors,[]);
     } catch(error) {
-      console.log('Kai workspace handoff failure',width,await page.evaluate(()=>({hash:location.hash,text:document.body.innerText.slice(0,2000),frames:window.__kaiHandoff?.slice(0,30)})));
+      console.log('Kai workspace handoff failure',width,await page.evaluate(()=>({hash:location.hash,text:document.body.innerText.slice(0,2000),frames:window.__kaiHandoff?.slice(0,30),blankFrames:window.__kaiHandoff?.filter(x=>Math.max(x.hub,x.shell,x.loading)<0.2)})));
       if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-handoff-failure-${width}.png`)});
       throw error;
     } finally {await page.close();}

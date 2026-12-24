@@ -1,5 +1,24 @@
 import assert from 'node:assert/strict';
 
+// A four-pixel colour difference can be perfectly smooth illustration detail.
+// Test the actual physical seam and its excess over its immediate neighbours.
+export function kaiRailBoundary(samples) {
+  const jump=(a,b)=>Math.max(...a.slice(0,3).map((value,index)=>Math.abs(value-b[index])));
+  const before=jump(samples[0],samples[1]);
+  const adjacent=jump(samples[1],samples[2]);
+  const after=jump(samples[2],samples[3]);
+  return {adjacent,excess:Math.max(0,adjacent-Math.max(before,after))};
+}
+const boundaryPasses=(edge,limit)=>edge.adjacent<=limit&&edge.excess<=4;
+
+// Actual CI Read crop at y153: the former four-pixel check saw a 19 RGB
+// difference, but the adjacent artwork transition is gradual. Conversely, a
+// 12-level separator remains detectable even when the underlying art slopes.
+const smooth=[[84,73,61],[78,68,57],[72,64,54],[68,60,51]];
+assert.ok(boundaryPasses(kaiRailBoundary(smooth),8),'smooth illustration survives seam detector');
+assert.ok(!boundaryPasses(kaiRailBoundary(smooth.map((p,i)=>i<2?p:p.map(v=>v-12))),8),'deliberately injected 12 RGB vertical step must fail');
+assert.ok(!boundaryPasses(kaiRailBoundary([[0,0,0],[0,0,0],[7,7,7],[7,7,7]]),8),'isolated 7 RGB line step must fail even below the adjacent cap');
+
 /* Check the actual shared rail, with a rendered image of its underlay. No art
  * is generated or injected in this check; the surrounding test owns its
  * bright/dark provider fixtures and captures complete app screenshots. */
@@ -107,12 +126,13 @@ export async function assertKaiRailMaterial(page, rail, label) {
       ctx.fillStyle=fg;ctx.fillRect(0,0,1,1);const color=Array.from(ctx.getImageData(0,0,1,1).data);
       return {color:color.slice(0,3),samples:values.map(v=>v.slice(0,3)),minContrast:Math.min(...values.map(v=>ratio(lum(v),lum(color))))};
     };
-    const edge=[],top=[],zones={upper:[],middle:[],lower:[]};
+    const edge=[],top=[],boundaries=[],zones={upper:[],middle:[],lower:[]};
     for(let y=.045;y<.9;y+=.025){
       const py=Math.floor(y*im.height),px=Math.floor(railWidth*sx);
       const left=ctx.getImageData(px-2,py,1,1).data,right=ctx.getImageData(px+2,py,1,1).data;
       const delta=Math.max(...[0,1,2].map(c=>Math.abs(left[c]-right[c])));
       edge.push(delta);if(y<=.30)top.push(delta);zones[y<.33?'upper':y<.66?'middle':'lower'].push(delta);
+      boundaries.push({y:py,x:px,pixels:[-2,-1,0,1].map(offset=>Array.from(ctx.getImageData(px+offset,py,1,1).data))});
     }
     const hidden=new Image();hidden.src='data:image/png;base64,'+unpainted;await hidden.decode();
     const under=document.createElement('canvas');under.width=hidden.width;under.height=hidden.height;
@@ -125,14 +145,27 @@ export async function assertKaiRailMaterial(page, rail, label) {
         paint.push({x,y,delta:Math.max(...[0,1,2].map(c=>Math.abs(a[c]-b[c])))});
       }
     }
+    for(const boundary of boundaries){
+      for(const x of [boundary.x-1,boundary.x]){
+        const a=ctx.getImageData(x,boundary.y,1,1).data,b=uc.getImageData(x,boundary.y,1,1).data;
+        paint.push({x,y:boundary.y,delta:Math.max(...[0,1,2].map(c=>Math.abs(a[c]-b[c])))});
+      }
+    }
     edge.sort((a,b)=>a-b);top.sort((a,b)=>a-b);
-    return {icon:calc(glyph),text:glyph.text?calc(glyph.text):null,paint,edge:{median:edge[Math.floor(edge.length*.5)],p90:edge[Math.floor(edge.length*.9)],topMedian:top[Math.floor(top.length*.5)],maxima:Object.fromEntries(Object.entries(zones).map(([z,values])=>[z,Math.max(...values)]))}};
+    return {icon:calc(glyph),text:glyph.text?calc(glyph.text):null,paint,boundaries,edge:{median:edge[Math.floor(edge.length*.5)],p90:edge[Math.floor(edge.length*.9)],topMedian:top[Math.floor(top.length*.5)],maxima:Object.fromEntries(Object.entries(zones).map(([z,values])=>[z,Math.max(...values)]))}};
   }, {png:png.toString('base64'),unpainted:unpainted.toString('base64'),glyph,railWidth:dimensions.rail[2]});
   assert.ok(pixels.edge.median<=12,label+' must blend through the former separator: '+JSON.stringify(pixels.edge));
   assert.ok(pixels.edge.topMedian<=12,label+' must also blend its upper hero through the rail edge: '+JSON.stringify(pixels.edge));
   assert.ok(pixels.paint.every(sample=>sample.delta<=2),label+' blank rail pixels must match the workspace without rail: '+JSON.stringify(pixels.paint));
-  const maxEdge=Math.max(...Object.values(pixels.edge.maxima));
-  assert.ok(maxEdge<=(label==='Music'?3:15),label+' no single upper/middle/lower tested edge may show a vertical stripe: '+JSON.stringify(pixels.edge));
+  const boundaryMetrics=pixels.boundaries.map(({y,pixels:colors})=>({y,...kaiRailBoundary(colors)}));
+  const failures=boundaryMetrics.filter(edge=>!boundaryPasses(edge,label==='Music'?3:8));
+  assert.deepEqual(failures,[],label+' no physical edge may show a sharp separator or vertical stripe');
+  if(label==='Music')assert.ok(Math.max(...Object.values(pixels.edge.maxima))<=3,label+' retains its flat four-pixel boundary check');
+  // Keep the summary concise; pixel witnesses are asserted above.
+  pixels.edge.adjacentMax=Math.max(...boundaryMetrics.map(edge=>edge.adjacent));
+  pixels.edge.excessMax=Math.max(...boundaryMetrics.map(edge=>edge.excess));
+  delete pixels.boundaries;
+  pixels.paint={count:pixels.paint.length,max:Math.max(...pixels.paint.map(sample=>sample.delta))};
   // WCAG non-text contrast; expanded normal-scale labels require 4.5:1.
   assert.ok(pixels.icon.minContrast>=3,label+' icon contrast '+JSON.stringify(pixels.icon));
   if(pixels.text)assert.ok(pixels.text.minContrast>=4.5,label+' text contrast '+JSON.stringify(pixels.text));

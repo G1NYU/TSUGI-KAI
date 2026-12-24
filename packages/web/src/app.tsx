@@ -770,7 +770,18 @@ function Session({
           signOut={signOut}
           changeServer={changeServer}
         >
-          <RouterProvider router={webRouter} />
+          {desktopKai ? (
+            <>
+              {/* The router publishes its first match after mounting. Until
+                  it renders real DOM, keep the same loading indicator. The
+                  sibling selector swaps it with the destination in one
+                  paint, even if React commits an empty router first. */}
+              <div data-ui="kai-router-entry" className="contents peer/kai-entry">
+                <RouterProvider router={webRouter} />
+              </div>
+              <LoadingOverlay className="hidden peer-empty/kai-entry:flex" />
+            </>
+          ) : <RouterProvider router={webRouter} />}
           {/* Inside a session, which its report is sent through. */}
           {shellHost() && <CrashReportDialog />}
         </SessionProvider>
