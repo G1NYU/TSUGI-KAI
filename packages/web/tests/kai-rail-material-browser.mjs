@@ -54,6 +54,24 @@ export async function assertKaiRailMaterial(page, rail, label) {
   assert.equal(css.border,'0px');
   assert.equal(css.shadow,'none');
   if(css.parent!==null)assert.equal(css.parent,'rgba(0, 0, 0, 0)','AIO parent must not hide the backdrop');
+  const search=rail.locator('[data-rail-primary="search"]:visible').first();
+  if(await search.count()) {
+    const paint=()=>search.evaluate(node=>{
+      const s=getComputedStyle(node),r=node.getBoundingClientRect();
+      return {fill:s.backgroundColor,image:s.backgroundImage,shadow:s.boxShadow,box:[r.x,r.y,r.width,r.height]};
+    });
+    const idle=await paint();
+    assert.equal(idle.fill,'rgba(0, 0, 0, 0)',label+' Search has no opaque tile');
+    assert.equal(idle.image,'none');assert.equal(idle.shadow,'none');assert.ok(idle.box[2]>=44&&idle.box[3]===44);
+    await search.hover();
+    assert.deepEqual(await paint(),idle,label+' Search stays unpainted on hover');
+    await page.mouse.down();
+    try {assert.deepEqual(await paint(),idle,label+' Search stays unpainted while pressed');}
+    finally {await page.mouse.move(await page.evaluate(()=>innerWidth-3),5);await page.mouse.up();}
+    await search.focus();
+    assert.deepEqual(await paint(),idle,label+' keyboard focus keeps the geometry and does not add a tile');
+    await search.evaluate(node=>node.blur());
+  }
   // Removing the Kai marker restores the pre-existing rail material; its
   // geometry, brand and media switcher remain identical. No new layout rules.
   await rail.evaluate(node=>node.removeAttribute('data-kai-rail'));

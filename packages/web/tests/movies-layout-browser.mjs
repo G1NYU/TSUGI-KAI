@@ -221,7 +221,14 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           const topShot=await page.screenshot({path:screenshotDir?join(screenshotDir,'kai-aio-home-dots-'+width+'.png'):undefined,animations:'disabled'});
           if(width>=1024)await assertKaiBackgroundSeam(page,topShot,(await sharedRail.boundingBox()).width,'AIO Home hero');
         }
-        if(width>=1024&&kaiHeroVisuals){await assertKaiRailMaterial(page,sharedRail,'AIO Home');await assertKaiRailLabel(page,sharedRail);}
+        if(width>=1024&&kaiHeroVisuals){
+          await assertKaiRailMaterial(page,sharedRail,'AIO Home');await assertKaiRailLabel(page,sharedRail);
+          const search=sharedRail.locator('[data-rail-primary="search"]');
+          await page.emulateMedia({reducedMotion:'no-preference'});
+          await search.hover();await page.mouse.down();
+          try {await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-kai-rail] [data-rail-primary="search"] > svg')).scale==='0.94');}
+          finally {await page.mouse.move(width-2,2);await page.mouse.up();await page.emulateMedia({reducedMotion:'reduce'});}
+        }
         if(kaiHeroVisuals) {
           const quick=home().locator('[data-ui="hero-quick-search"]');
           const trigger=quick.getByRole('button',{name:'Search titles',exact:true});

@@ -353,6 +353,27 @@
   height:44px;min-height:44px;max-height:44px;border-radius:9px;
 }
 
+/* Kai keeps the icon-only Search hitbox but removes its independent tile. */
+@media (forced-colors:none) {
+  :root[data-edition='kai'][data-host='desktop'] .tsugi-desktop-rail[data-kai-rail] :is(.tsugi-rail-local,.tsugi-rail-footer) > button[data-rail-primary='search'] {
+    background:transparent!important;box-shadow:none!important;color:var(--tsugi-muted);
+  }
+  :root[data-edition='kai'][data-host='desktop'] .tsugi-desktop-rail[data-kai-rail] :is(.tsugi-rail-local,.tsugi-rail-footer) > button[data-rail-primary='search']:is(:hover,:focus-visible) {
+    color:var(--tsugi-ink);
+  }
+  :root[data-edition='kai'][data-host='desktop'] .tsugi-desktop-rail[data-kai-rail] :is(.tsugi-rail-local,.tsugi-rail-footer) > button[data-rail-primary='search']:is([aria-current='page'],[aria-pressed='true']) {
+    color:var(--tsugi-accent)!important;
+  }
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root[data-edition='kai'][data-host='desktop'] .tsugi-desktop-rail[data-kai-rail] button[data-rail-primary='search'] > svg {
+    transition:scale var(--tsugi-feedback-release,180ms) var(--tsugi-feedback-ease);
+  }
+  :root[data-edition='kai'][data-host='desktop'] .tsugi-desktop-rail[data-kai-rail] button[data-rail-primary='search']:active:not(:disabled) > svg {
+    scale:.94;transition-duration:var(--tsugi-feedback-press,80ms);
+  }
+}
+
 /* Kai follows the original AIO desktop rail: the workspace atmosphere is one
  * continuous surface, rather than a separate strip in front of it. Even a
  * short fading veil creates a visible band and independent compositing
