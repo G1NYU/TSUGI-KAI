@@ -43,12 +43,17 @@ export async function assertKaiCardMotion(page, target, label, screenshotDir) {
     await page.waitForTimeout(120);
   }
   assert.ok(point,`${label} must expose an actual pointer target above fixed navigation`);
-  const away={x:Math.min(viewport.width-1,box.x+box.width+10),y:Math.min(viewport.height-1,box.y+box.height+10)};
-  if(away.x<=box.x+box.width&&away.y<=box.y+box.height)away.y=Math.max(0,box.y-10);
+  // Native title chrome is outside the scrollable shelves at every width.
+  // A point derived from the old card rectangle can land on the newly
+  // positioned card after late Home artwork loads or the compact dock moves.
+  const away={x:2,y:2};
+  const outside=()=>target.evaluate((el,p)=>!el.contains(document.elementFromPoint(p.x,p.y))&&!el.matches(':hover'),away);
   await page.mouse.move(away.x,away.y);
   await target.evaluate(el=>el.blur());
   await page.waitForTimeout(300);
+  assert.ok(await outside(),`${label} pointer must leave the card before sampling rest`);
   const base=await measure();
+  assert.equal(base.translate,'none',`${label} starts without lift`);
   const geometry=({width,height,top,left})=>({width,height,top,left});
   const capture=async state=>{
     if(!screenshotDir||viewport.width===1440)return; // full-width hero evidence already captured by route verifier
@@ -77,6 +82,11 @@ export async function assertKaiCardMotion(page, target, label, screenshotDir) {
     await page.mouse.move(away.x,away.y);
     await page.mouse.up();
     await target.evaluate(el=>el.blur());
+    // Mouseup can end implicit pointer capture. Move again after release
+    // and prove the pointer is outside the real target before checking CSS.
+    await page.mouse.move(away.x+1,away.y+1);
+    await page.mouse.move(away.x,away.y);
+    assert.ok(await outside(),`${label} released pointer must be outside card`);
     // Slow CI frames may delay the first paint of the exit transition. Poll
     // for the committed rest value, with a bounded 1s timeout.
     const deadline=Date.now()+1000;
