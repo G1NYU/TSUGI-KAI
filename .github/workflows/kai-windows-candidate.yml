@@ -1,14 +1,14 @@
-name: TSUGI Kai v1.0.0 Windows candidate
+name: TSUGI Kai v1.0.1 Windows candidate
 on:
   push:
-    branches: [research/kai-v1.0.0-candidate]
+    branches: [research/kai-v1.0.1-candidate]
 permissions:
   contents: read
 concurrency:
   group: kai-candidate-${{ github.ref }}
   cancel-in-progress: false
 env:
-  KAI_VERSION: '1.0.0'
+  KAI_VERSION: '1.0.1'
   TSUGI_EDITION: 'kai'
   TSUGI_READER_WEBVIEW_TRIAL: '1'
   TSUGI_MEDIA_PLANNER_PREVIEW: '1'
@@ -18,7 +18,7 @@ env:
 
 jobs:
   gate:
-    if: github.repository == 'G1NYU/TSUGI-KAI' && github.event.head_commit.message == 'Build TSUGI Kai v1.0.0 Windows candidate [package kai]'
+    if: github.repository == 'G1NYU/TSUGI-KAI' && github.event.head_commit.message == 'Build TSUGI Kai v1.0.1 Windows candidate [package kai]'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -52,6 +52,7 @@ jobs:
       - run: pnpm -F @aiostreams/web lint
       - run: pnpm -F @aiostreams/web typecheck
       - run: pnpm exec vitest run packages/web/tests --exclude '**/lnreader-worker-runtime.test.mjs' --exclude '**/watch-standard-resize-benchmark.test.mjs' --maxWorkers=4
+      - run: node --test packages/web/tests/watch-standard-resize-benchmark.test.mjs packages/web/tests/lnreader-worker-runtime.test.mjs
       - run: pnpm -F @aiostreams/web build:standalone
       - name: Verify the exact Kai renderer
         run: |
@@ -64,7 +65,7 @@ jobs:
           export TSUGI_READER_ORIGIN=http://127.0.0.1:4179
           export TSUGI_READER_PLAYWRIGHT="$RUNNER_TEMP/kai-browser/node_modules/playwright/index.mjs"
           export TSUGI_DESIGN_SCREENSHOTS="$RUNNER_TEMP/kai-release-previews"
-          export TSUGI_BROWSER_VERIFIERS=verifyKaiEdition,verifyKaiImportedWatchRows,verifyKaiAioCohesionBrowser,verifyKaiRetainedHubs,verifyKaiEditorialCalendar,verifyAioRefractBrowser,verifyMusicPlayerLayoutBrowser,verifyReaderHeroBrowser,verifyReaderDownloadsBrowser,verifyMusicSettingsDrawerDensityBrowser
+          export TSUGI_BROWSER_VERIFIERS=verifyKaiEdition,verifyKaiImportedWatchRows,verifyKaiAioCohesionBrowser,verifyKaiRetainedHubs,verifyKaiEditorialCalendar,verifyAioRefractBrowser,verifyMusicPlayerLayoutBrowser,verifyReaderHeroBrowser,verifyReaderDownloadsBrowser,verifyMusicSettingsDrawerDensityBrowser,verifyReaderSetupBrowser,verifyKaiAioWorkspaceHandoff,verifyKaiHeroVisualBrowser,verifyKaiVersionSelectorAio,verifyKaiVersionSelectorStock,verifyKaiItemActionsMenu,verifyKaiEpisodeBadgesBrowser,verifyKaiVaultGlassSearch,verifyKaiDockedScroll
           node packages/web/tests/reader-browser-smoke.mjs
       - uses: actions/upload-artifact@v7
         with:
@@ -288,7 +289,7 @@ jobs:
           "$zipHash  Tsugi-Kai-windows-x64.zip" | Add-Content -LiteralPath installer-output/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v7
         with:
-          name: kai-v1.0.0-verified-windows-x64
+          name: kai-v1.0.1-verified-windows-x64
           path: installer-output/
           if-no-files-found: error
           retention-days: 14

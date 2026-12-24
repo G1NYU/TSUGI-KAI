@@ -9,10 +9,10 @@ fn main() {
                 .set("ProductName", "TSUGI Kai")
                 .set("FileDescription", "TSUGI Kai — Media, Music & Reading")
                 .set("OriginalFilename", "Tsugi-Kai.exe")
-                .set("FileVersion", "1.0.0")
-                .set("ProductVersion", "1.0.0")
-                .set_version_info(winresource::VersionInfo::FILEVERSION, 0x0001000000000000)
-                .set_version_info(winresource::VersionInfo::PRODUCTVERSION, 0x0001000000000000)
+                .set("FileVersion", "1.0.1")
+                .set("ProductVersion", "1.0.1")
+                .set_version_info(winresource::VersionInfo::FILEVERSION, 0x0001000000010000)
+                .set_version_info(winresource::VersionInfo::PRODUCTVERSION, 0x0001000000010000)
                 .compile()
                 .expect("could not embed the Windows resources");
         }

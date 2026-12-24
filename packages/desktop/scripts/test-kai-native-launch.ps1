@@ -29,7 +29,7 @@ try {
     $exe = Join-Path $root 'current/Tsugi-Kai.exe'
     $data = Join-Path $root 'data'
     $info = Get-Content -LiteralPath (Join-Path $root 'BUILD-INFO.json') -Raw | ConvertFrom-Json
-    if ($info.repository -cne 'G1NYU/TSUGI-KAI' -or $info.commit -cne $env:GITHUB_SHA -or $info.releaseVersion -cne '1.0.0' -or $info.edition -cne 'kai') { throw 'Incorrect native-launch payload source/version.' }
+    if ($info.repository -cne 'G1NYU/TSUGI-KAI' -or $info.commit -cne $env:GITHUB_SHA -or $info.releaseVersion -cne '1.0.1' -or $info.edition -cne 'kai') { throw 'Incorrect native-launch payload source/version.' }
     if (!(Test-Path -LiteralPath (Join-Path $root '.portable') -PathType Leaf) -or (Test-Path -LiteralPath $data)) { throw 'Native launch must start with an empty isolated portable profile.' }
     if ((Get-Item -LiteralPath $exe).VersionInfo.ProductName -cne 'TSUGI Kai') { throw 'Incorrect native launch executable identity.' }
     [void][KaiLaunchProbe]::SetProcessDPIAware()
@@ -49,7 +49,7 @@ try {
     if (-not (Test-Path -LiteralPath $data -PathType Container)) { throw 'Kai did not create its own portable profile.' }
     $evidence = [ordered]@{
         sourceCommit = $env:GITHUB_SHA
-        edition = 'kai'; releaseVersion = '1.0.0'
+        edition = 'kai'; releaseVersion = '1.0.1'
         executable = 'Tsugi-Kai.exe'
         payloadSha256 = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
         title = $title; processId = $process.Id; launchMs = $launchMs
