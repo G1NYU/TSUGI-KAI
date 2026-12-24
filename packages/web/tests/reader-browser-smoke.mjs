@@ -1,3 +1,4 @@
+import { verifyReaderSetupBrowser } from './reader-setup-browser.mjs';
 import { verifyKaiRetainedHubs } from './kai-retained-hubs-browser.mjs';
 import { verifyKaiEdition, verifyKaiImportedWatchRows, verifyKaiEditorialCalendar } from './kai-edition-browser.mjs';
 import { verifyBakedArtworkFallbackBrowser } from './baked-artwork-fallback-browser.mjs';
@@ -541,6 +542,15 @@ readerSmoke: try {
         let data;
         let error = null;
         switch (a.kind) {
+          case 'prepare':
+            if (state.deferReadingSetup) {
+              state.finishReadingSetup = (success) => {
+                state.finishReadingSetup = null;
+                emit({ type: 'read-result', request: message.request, data: success ? {ready:true} : null, error: success ? null : 'Fixture setup failed' });
+              };
+              return;
+            }
+            data = {ready:true}; break;
           case 'engine-read': {
             const q = a.request, f = state.redoFixture;
             const engine = 'kotatsu-redo';
@@ -874,6 +884,7 @@ readerSmoke: try {
     ['verifyMusicAlbumDiscsBrowser', browser => verifyMusicAlbumDiscsBrowser({ browser, origin, installDesktopFixture })],
     ['verifyMusicTrackInformationBrowser', browser => verifyMusicTrackInformationBrowser({ browser, origin, installDesktopFixture })],
     ['verifyReaderSourceWebviewBrowser', browser => verifyReaderSourceWebviewBrowser({ browser, origin, installDesktopFixture })],
+    ['verifyReaderSetupBrowser', browser => verifyReaderSetupBrowser({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifyReaderHeroBrowser', browser => verifyReaderHeroBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
     ['verifyReaderResumeBrowser', browser => verifyReaderResumeBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
     ['verifyReaderReturnScrollBrowser', browser => verifyReaderReturnScrollBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
@@ -3623,9 +3634,9 @@ readerSmoke: try {
   const setup=page.locator('[data-page="read-setup"]');
   await setup.getByRole('heading',{name:'Mihon-compatible extensions',exact:true}).waitFor();
   await setup.getByText("Already use Mihon, Komikku or another Tachiyomi-compatible fork? Tsugi supports the same compatible extension repositories. After setup, add a trusted repository URL in Settings → Browse → Sources → Extension repositories, then install individual extensions from Extensions. Sources are not bundled, and compatibility varies by extension.",{exact:true}).waitFor();
-  const bannerWidth = await setup.locator(':scope > .yomi-banner').evaluate(el => el.getBoundingClientRect().width);
-  const cardWidth = await setup.locator(':scope > section:not(.yomi-banner)').evaluate(el => el.getBoundingClientRect().width);
-  assert.ok(Math.abs(bannerWidth - cardWidth) < 2, `Reader setup card and artwork banner must share a width: ${bannerWidth} vs ${cardWidth}`);
+  const setupArt = await setup.locator('[data-read-hero="setup"] > .tsugi-spotlight-backdrop').boundingBox();
+  const setupContent = await setup.locator('.tsugi-reading-content').boundingBox();
+  assert.ok(Math.abs(setupArt.x-setupContent.x)<2 && Math.abs(setupArt.x+setupArt.width-setupContent.x-setupContent.width)<2, 'Reader setup artwork fills the workspace width');
   await capture('13-reader-setup-compatibility');
   assert.deepEqual(errors, []);
   // No remaining case uses the main page or its state. End both the renderer

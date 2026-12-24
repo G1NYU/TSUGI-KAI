@@ -17,11 +17,10 @@ import React from 'react';
 import { toast } from 'sonner';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { MediaNavigation } from '@/components/shell/media-navigation';
 import { TsugiRail } from '@/components/shell/tsugi-rail';
 import { TsugiWorkspaceSettingsIcon, BrushDownload } from '@/components/tsugi-icons';
 import { useDesktopArea } from '@/lib/desktop-area';
-import { closeReadingChapter, prepareReading, readRequest, readImage, supportsSourceWebview, type ReadAction } from '@/lib/hosts/shell/reading';
+import { closeReadingChapter, readRequest, readImage, supportsSourceWebview, type ReadAction } from '@/lib/hosts/shell/reading';
 import { ChapterReader } from './chapter-reader';
 import { RedoBrowser, RedoReader, RedoRepositoryPane, useRedoWorkspace } from './redo-workspace';
 import { ReaderRepositoryOrigin, repositoryAddress } from './repository-origin';
@@ -1757,40 +1756,4 @@ function SourceMangaCover({ manga, imported, visible, fallbackEnabled, onHeroCov
   return <div ref={box} className="tsugi-manga-cover">{custom.url?<img key={custom.url} src={custom.url} alt="" decoding="async" data-cover-origin="custom" onLoad={()=>onHeroCover?.({url:custom.url!,provider:'custom',kind:'cover'})} onError={custom.failed}/>:jacket.url ? <img key={jacket.url} src={jacket.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" data-cover-origin="metadata" onLoad={()=>{jacket.loaded();onHeroCover?.({url:jacket.url!,provider:'catalogue',kind:'cover'});}} onError={jacket.failed}/> : useSource && url && !failed ? <img src={url} alt="" data-cover-origin="source" onLoad={({currentTarget})=>onHeroCover?.(currentTarget.naturalWidth>1&&currentTarget.naturalHeight>1?{url,provider:'source',kind:'cover'}:null)} onError={()=>setFailed(true)} /> : eligible && fallback ? <img src={fallback} alt="" referrerPolicy="no-referrer" data-cover-origin="metadata" onError={() => setFallback('')} /> : <span className="yomi-cover-fallback" aria-hidden="true"><FiBookOpen /><span>{manga.title}</span></span>}{meter}</div>;
 }
 
-/** One-time native setup without a console window or manual script. */
-export function ReadSetupPage({ openWelcome, onReady, openBooks, openLightNovels }: { openWelcome(): void; onReady(): void; openBooks?: () => void; openLightNovels?:() => void }) {
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState('');
-  async function setup() {
-    setBusy(true);
-    setError('');
-    try {
-      await prepareReading();
-      onReady();
-    } catch (error) {
-      setError(error instanceof Error ? error.message : t({ id: "Reading setup failed.", message: "Reading setup failed." }));
-      setBusy(false);
-    }
-  }
-  return <main data-page="read-setup" className="tsugi-read-root yomi-setup min-h-dvh px-6 pb-12 pt-12 sm:px-10 lg:px-[5vw]">
-    <MediaNavigation area="read" disabled={busy} />
-    <h1 className="my-9 text-4xl font-semibold tracking-tight"><Trans id="Read">Read</Trans></h1>
-    <YomiBanner eyebrow={t({ id: 'Your reading space', message: 'Your reading space' })} title={t({ id: 'A world between pages.', message: 'A world between pages.' })} description={t({ id: 'Set up manga reading or open your local book collection.', message: 'Set up manga reading or open your local book collection.' })} />
-    <section className="max-w-2xl space-y-4">
-      <h2 className="text-xl font-semibold"><Trans id="Set up reading">Set up reading</Trans></h2>
-      <p className="text-[--tsugi-muted]"><Trans id="Tsugi will download and verify its reading engine once. Internet access and a writable application folder are required. No separate Java or manga server installation is needed.">Tsugi will download and verify its reading engine once. Internet access and a writable application folder are required. No separate Java or manga server installation is needed.</Trans></p>
-      <div className="border-t border-[--tsugi-line] pt-4">
-        <h3 className="font-semibold"><Trans id="Mihon-compatible extensions">Mihon-compatible extensions</Trans></h3>
-        <p className="mt-2 text-sm leading-relaxed text-[--tsugi-muted]"><Trans id="Already use Mihon, Komikku or another Tachiyomi-compatible fork? Tsugi supports the same compatible extension repositories. After setup, add a trusted repository URL in Settings → Browse → Sources → Extension repositories, then install individual extensions from Extensions. Sources are not bundled, and compatibility varies by extension.">Already use Mihon, Komikku or another Tachiyomi-compatible fork? Tsugi supports the same compatible extension repositories. After setup, add a trusted repository URL in Settings → Browse → Sources → Extension repositories, then install individual extensions from Extensions. Sources are not bundled, and compatibility varies by extension.</Trans></p>
-      </div>
-      {busy && <p role="status" className="text-[--tsugi-muted]"><Trans id="Preparing reading engine… This may take a few minutes.">Preparing reading engine… This may take a few minutes.</Trans></p>}
-      {error && <p role="alert" className="tsugi-read-error">{error}</p>}
-      <div className="flex flex-wrap gap-3">
-        <button className="tsugi-read-action" disabled={busy} onClick={() => void setup()}>{busy ? t({ id: "Preparing…", message: "Preparing…" }) : error ? t({ id: "Retry setup", message: "Retry setup" }) : t({ id: "Set up reading", message: "Set up reading" })}</button>
-        {openLightNovels&&<button type="button" className="tsugi-read-action" disabled={busy} onClick={openLightNovels}><Trans id="Open Light Novels">Open Light Novels</Trans></button>}
-        {openBooks && <button className="tsugi-read-action" disabled={busy} onClick={openBooks}><Trans id="Open local books">Open local books</Trans></button>}
-        <button className="tsugi-read-action" disabled={busy} onClick={openWelcome}><Trans id="Back to all media">Back to all media</Trans></button>
-      </div>
-    </section>
-  </main>;
-}
+export { ReadSetupPage } from './read-setup-page';
