@@ -4,6 +4,7 @@ import type { JellyfinClient } from '@/lib/jellyfin/client';
 import { useSession } from '@/lib/jellyfin/session';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { usePageShown } from '@/lib/page-shown';
+import { kaiEdition } from '@/lib/edition';
 import { settings, useSetting, type ArtPage } from '@/lib/settings';
 import { imageAccept } from './reads';
 import { washArtwork } from './shrink';
@@ -162,7 +163,12 @@ export function artPageOf(pathname: string): ArtPage {
   return BROWSING.has(page) ? 'browse' : 'other';
 }
 
+/** These Kai shelves have their own cinematic artwork and theme-coloured fade. */
+export const hasEditorialBackdrop = (pathname: string) =>
+  kaiEdition && /^\/kai\/(anime|discover|drama)\/?$/.test(pathname);
+
 export const washShownOn = (pathname: string) =>
+  !hasEditorialBackdrop(pathname) &&
   settings.theme.artBackground.read().includes(artPageOf(pathname));
 
 export function washCopy(): HTMLElement | null {

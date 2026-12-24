@@ -32,3 +32,32 @@ export async function assertKaiBackgroundSeam(page, png, railRight, label) {
   console.log('PASS Kai background adjacent-pixel seam', label, JSON.stringify(metrics));
   return metrics;
 }
+
+/* The old AIO wash was leaking through below the editorial hero's opaque
+ * gradient. Compare actual pixels in the right content gutter, not colour
+ * tokens alone. The fixed shell is included in the capture. */
+export async function assertKaiEditorialBottomSeam(page, png, heroBottom, label) {
+  const metrics = await page.evaluate(async ({ image, heroBottom }) => {
+    const art = new Image();
+    art.src = 'data:image/png;base64,' + image;
+    await art.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = art.width;
+    canvas.height = art.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(art, 0, 0);
+    const scale = art.height / innerHeight;
+    const y = Math.round(heroBottom * scale);
+    const changes = [];
+    for (const inset of [8, 10, 12]) {
+      const x = art.width - Math.round(inset * art.width / innerWidth);
+      const a = ctx.getImageData(x, y - 2, 1, 1).data;
+      const b = ctx.getImageData(x, y + 2, 1, 1).data;
+      changes.push(Math.max(...[0, 1, 2].map(c => Math.abs(a[c] - b[c]))));
+    }
+    return { y, height: art.height, max: Math.max(...changes), changes };
+  }, { image: png.toString('base64'), heroBottom });
+  assert.ok(metrics.y >= 2 && metrics.y + 2 < metrics.height, label + ': hero bottom must be inside capture');
+  assert.ok(metrics.max <= 8, label + ': visible horizontal seam at hero bottom: ' + JSON.stringify(metrics));
+  console.log('PASS Kai editorial bottom fade', label, JSON.stringify(metrics));
+}

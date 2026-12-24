@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { assertKaiBackgroundSeam } from './kai-background-seam-browser.mjs';
+import { assertKaiBackgroundSeam, assertKaiEditorialBottomSeam } from './kai-background-seam-browser.mjs';
 import { installStremioFixture } from './stremio-addons-browser.mjs';
 import { chooseAnimeSection } from './anime-navigation-browser.mjs';
+import { assertKaiCardMotion } from './kai-card-motion-browser.mjs';
 
 export async function verifyKaiEdition({browser,origin,installDesktopFixture,screenshotDir}) {
   const artwork=await readFile(new URL('../public/design/anime/art-train.webp',import.meta.url));
+  const homeArtwork=await readFile(new URL('../public/design/anime/art-neon.webp',import.meta.url));
   for (const width of [2048,1440,440]) {
     const page=await browser.newPage({viewport:{width,height:width===2048?1124:900},locale:'en-GB',reducedMotion:'reduce'});
     try {
@@ -16,10 +18,13 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
         localStorage.setItem('tsugi-startup-area-v1','"auto"');
         localStorage.setItem('tsugi-streaming-destination-v1','"home"');
         localStorage.setItem('tsugi-sidebar-v1','expanded');
+        // Test the card itself, not the optional delayed AIO preview overlay.
+        localStorage.setItem('aiostreams-web-interface-card-previews','false');
         localStorage.setItem('aiostreams-web-servers',JSON.stringify([{base,name:'Fixture AIO',logo:null,lastUsed:Date.now()}]));
         localStorage.setItem('aiostreams-web-server',JSON.stringify(base));
         localStorage.setItem('jellyfin_credentials',JSON.stringify({Servers:[{Id:'fixture',ManualAddress:base,AccessToken:'fixture-token',UserId:'fixture-user',DateLastAccessed:Date.now(),LastConnectionMode:2}]}));
         localStorage.setItem('aiostreams-web-picked-user:'+base,JSON.stringify('fixture-user'));
+        localStorage.setItem('aiostreams-web-prefs:fixture-user',JSON.stringify({artBackground:'1',heroSeconds:'30'}));
         const host=window.aiostreamsApp,send=host.send.bind(host),f=window.__stremioFixture;
         f.profiles[0].watchSetup={tmdbConnected:false,accountProvider:null};
         host.send=message=>{
@@ -41,7 +46,10 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
           if(path.endsWith('/System/Info/Public'))return json({Id:'fixture',ServerName:'Fixture AIO',aiostreams:{features:{}}});
           if(path.endsWith('/UserItems/Resume'))return json({Items:[{Id:'episode-anime-4',Type:'Episode',Name:'Exact anime chapter',SeriesName:'Kai AIO anime resume',SeriesId:'series-anime-1',SeasonId:'season-anime-1',ParentIndexNumber:1,IndexNumber:4,ProviderIds:{MyAnimeList:'1234'},RunTimeTicks:1200000000,UserData:{PlaybackPositionTicks:420000000}}],TotalRecordCount:1});
 
-          if(path.includes('/Images/'))return route.fulfill({contentType:'image/webp',body:artwork});
+          if(path.includes('/Images/'))return route.fulfill({contentType:'image/webp',body:path.includes('movie-home-wash')?homeArtwork:artwork});
+          if(path.endsWith('/UserViews'))return json({Items:[{Id:'movie-catalog',Name:'Fixture movies',Type:'CollectionFolder',CollectionType:'movies'}],TotalRecordCount:1});
+          if(path.includes('/DisplayPreferences/'))return json({CustomPrefs:{saved:'1',artBackground:'1',heroSeconds:'30'}});
+          if(path.endsWith('/Items')&&url.searchParams.get('ParentId')==='movie-catalog')return json({Items:[{Id:'movie-home-wash',Name:'Distinct AIO home artwork',Type:'Movie',ImageTags:{Primary:'home-poster'},BackdropImageTags:['home-neon']}],TotalRecordCount:1});
           if(path.includes('/Views'))return json({Items:[],TotalRecordCount:0});
           if(path.endsWith('/Items')&&url.searchParams.get('Filters')==='IsPlayed')return json({Items:[{Id:'movie-taste-proof',Name:'Kai watched fixture',Type:'Movie',Genres:['Drama'],ImageTags:{Primary:'taste-fixture'},BackdropImageTags:['taste-fixture'],UserData:{Played:true,LastPlayedDate:'2026-12-24T11:00:00Z'},RunTimeTicks:1200000000}],TotalRecordCount:1});
           if(path.includes('/Items'))return json({Items:[],TotalRecordCount:0});
@@ -60,9 +68,16 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
       const rail=page.locator(width>=1024?'[data-ui="tsugi-desktop-rail"]:visible':'[data-ui="mobile-nav"]:visible').first();
       await rail.waitFor({timeout:20000});
       console.log('Rail',width,await rail.innerText(),await page.evaluate(()=>location.hash));
+      await assertKaiCardMotion(page,page.locator('[data-row=resume] [data-ui=wide-card] button[data-focus=own]:visible').first(),'home-resume',screenshotDir);
+      await assertKaiCardMotion(page,page.locator('[data-ui=home-rows] [data-ui=poster-card]:visible').first(),'home-poster',screenshotDir);
       assert.equal(await page.locator('[data-page="direct-watch"]').count(),0);
       assert.equal(await rail.locator('[data-name="streaming-hubs"]').count(),0);
       for(const [id,pane,content] of [['anime','anime','Kai anime fixture'],['discover','discover','Kai series fixture'],['asian-drama','drama','Drama KR']]){
+        // Start every editorial visit from a genuinely painted, unrelated AIO
+        // hero. Merely checking a page opened without a prior wash misses the bug.
+        await rail.locator('[data-name="home"]').click();
+        await page.locator('[data-ui="hero-title"]:visible').filter({hasText:'Distinct AIO home artwork'}).waitFor();
+        await page.waitForFunction(()=>document.documentElement.hasAttribute('data-art-wash')&&[...document.querySelectorAll('[data-ui="art-wash"] canvas')].some(node=>getComputedStyle(node).visibility==='visible'));
         let item=rail.locator('[data-name="'+id+'"]');
         if(width<1024 && id!=='discover'){await rail.getByRole('button',{name:'Account'}).click();item=page.locator('[data-ui="account-menu"] [data-name="'+id+'"]');}
         if(width<1024 && id==='discover')item=rail.getByRole('button',{name:'Discover'});
@@ -70,6 +85,16 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
         await item.click({timeout:10000});
         const active=page.locator('[data-kai-pane="'+pane+'"]:visible');
         await active.waitFor();
+        const backdrop=await page.evaluate(()=>{
+          const root=document.documentElement;
+          const background=document.querySelector('[data-ui="page-background"]');
+          const layer=background?.querySelector('[data-ui="art-wash"]');
+          const reference=document.createElement('span');
+          reference.style.backgroundColor='var(--tsugi-canvas)';root.append(reference);
+          const canvas=getComputedStyle(reference).backgroundColor;reference.remove();
+          return {root:root.hasAttribute('data-art-wash'),wash:layer&&getComputedStyle(layer).display,background:background&&getComputedStyle(background).backgroundColor,canvas};
+        });
+        assert.deepEqual(backdrop,{root:false,wash:'none',background:backdrop.canvas,canvas:backdrop.canvas},'editorial route must suppress only the unrelated AIO artwork and match its own hero fade');
         if(pane==='drama'){
           await active.getByLabel('TMDB v3 API key').waitFor();
           await active.getByLabel('TMDB v3 API key').fill('00000000000000000000000000000000');
@@ -102,7 +127,11 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
         await active.evaluate(async node=>{const imgs=[...node.querySelectorAll('img')].filter(el=>el.getBoundingClientRect().top<innerHeight);await Promise.race([Promise.all(imgs.map(el=>el.decode().catch(()=>{}))),new Promise(resolve=>setTimeout(resolve,1500))]);});
         const heroShot=await page.screenshot({path:screenshotDir?join(screenshotDir,'kai-'+pane+'-'+width+'.png'):undefined,animations:'disabled'});
         await assertKaiBackgroundSeam(page,heroShot,railEdge,'Kai '+pane+' '+width);
+        await assertKaiEditorialBottomSeam(page,heroShot,art.y+art.height,'Kai '+pane+' '+width);
+        console.log('PASS Kai editorial backdrop isolation',JSON.stringify({width,pane,backdrop}));
         console.log('PASS',width,pane,'visible',box);
+        const motionTarget=active.locator({anime:'.tsugi-anime-rank-card:visible',discover:'.tsugi-discover-tile-main:visible',drama:'.tsugi-drama-landscape:visible'}[pane]).first();
+        await assertKaiCardMotion(page,motionTarget,pane,screenshotDir);
         if(pane==='anime'){
           const resumed=active.locator('[data-ui="kai-anime-resume"]').getByRole('button',{name:/Kai AIO anime resume/});
           await resumed.waitFor();
@@ -153,6 +182,17 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
       const tasteShot=await page.screenshot({path:screenshotDir?join(screenshotDir,'kai-taste-'+width+'.png'):undefined,animations:'disabled'});
       await assertKaiBackgroundSeam(page,tasteShot,railEdge,'Kai Taste '+width);
       console.log('PASS',width,'AIO Taste history without native Watch history calls');
+      // The boundary is route-specific, not a persisted preference rewrite.
+      // A hard navigation must work even before any home wash has been painted.
+      await page.goto(origin+'/#/kai/anime');
+      await page.reload();
+      await page.locator('[data-kai-pane="anime"]:visible .tsugi-anime-hero').waitFor();
+      assert.equal(await page.locator('html').getAttribute('data-art-wash'),null);
+      assert.equal(await page.locator('[data-ui="art-wash"]').evaluate(node=>getComputedStyle(node).display),'none');
+      await page.evaluate(()=>location.hash='/');
+      await page.locator('[data-ui="hero-title"]:visible').filter({hasText:'Distinct AIO home artwork'}).waitFor();
+      await page.waitForFunction(()=>document.documentElement.hasAttribute('data-art-wash')&&[...document.querySelectorAll('[data-ui="art-wash"] canvas')].some(node=>getComputedStyle(node).visibility==='visible'));
+      console.log('PASS',width,'direct Kai editorial route stays isolated; the existing AIO artwork preference returns on Home');
     } catch (error) { console.log('Snapshot at failure',width,await page.evaluate(()=>({hash:location.hash,title:document.title,body:document.body.innerText.slice(0,2000),shell:document.querySelector('[data-ui=\x22shell\x22]')?.getAttribute('data-navigation')}))); if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-failure-'+width+'.png')}); throw error; } finally {await page.close();}
   }
 }
@@ -216,7 +256,8 @@ export async function verifyKaiImportedWatchRows({browser,origin,installDesktopF
 /** Actual Kai server identity, favourite action and retained release calendar. */
 export async function verifyKaiEditorialCalendar({browser,origin,installDesktopFixture,screenshotDir}) {
   const art=await readFile(new URL('../public/design/anime/art-train.webp',import.meta.url));
-  for(const width of [2560,440]){
+  const homeArtwork=await readFile(new URL('../public/design/anime/art-neon.webp',import.meta.url));
+  for(const width of [2560,2048,440]){
     const page=await browser.newPage({viewport:{width,height:width===2560?1440:900},locale:'en-GB',reducedMotion:'reduce'});
     const writes=[];
     const saved=new Set();
@@ -238,6 +279,7 @@ export async function verifyKaiEditorialCalendar({browser,origin,installDesktopF
         localStorage.setItem('aiostreams-web-server',JSON.stringify(base));
         localStorage.setItem('jellyfin_credentials',JSON.stringify({Servers:[{Id:'fixture',ManualAddress:base,AccessToken:'fixture-token',UserId:'fixture-user',DateLastAccessed:Date.now(),LastConnectionMode:2}]}));
         localStorage.setItem('aiostreams-web-picked-user:'+base,JSON.stringify('fixture-user'));
+        localStorage.setItem('aiostreams-web-prefs:fixture-user',JSON.stringify({artBackground:'1',heroSeconds:'30'}));
       }.toString()+')();'});
       await page.route('**/*',route=>{
         const url=new URL(route.request().url()),path=url.pathname,params=url.searchParams;
@@ -252,7 +294,10 @@ export async function verifyKaiEditorialCalendar({browser,origin,installDesktopF
             if(method==='POST')saved.add(id);if(method==='DELETE')saved.delete(id);
             return json({});
           }
-          if(path.includes('/Images/'))return route.fulfill({contentType:'image/webp',body:art,headers:{'access-control-allow-origin':'*'}});
+          if(path.includes('/Images/'))return route.fulfill({contentType:'image/webp',body:path.includes('movie-home-wash')?homeArtwork:art,headers:{'access-control-allow-origin':'*'}});
+          if(path.endsWith('/UserViews'))return json({Items:[{Id:'movie-catalog',Name:'Fixture movies',Type:'CollectionFolder',CollectionType:'movies'}],TotalRecordCount:1});
+          if(path.includes('/DisplayPreferences/'))return json({CustomPrefs:{saved:'1',artBackground:'1',heroSeconds:'30'}});
+          if(path.endsWith('/Items')&&params.get('ParentId')==='movie-catalog')return json({Items:[{Id:'movie-home-wash',Name:'Distinct AIO home artwork',Type:'Movie',ImageTags:{Primary:'home-poster'},BackdropImageTags:['home-neon']}],TotalRecordCount:1});
           if(path.endsWith('/Items')&&params.has('MinPremiereDate')){
             const items=[personal,future,later].filter(item=>item.PremiereDate>=params.get('MinPremiereDate')&&item.PremiereDate<=params.get('MaxPremiereDate'));return json({Items:items,TotalRecordCount:items.length});
           }
@@ -274,6 +319,8 @@ export async function verifyKaiEditorialCalendar({browser,origin,installDesktopF
       await page.goto(origin);
       const rail=page.locator(width>=1024?'[data-ui="tsugi-desktop-rail"]:visible':'[data-ui="mobile-nav"]:visible').first();
       await rail.waitFor({timeout:20000});
+      await page.locator('[data-ui="hero-title"]:visible').filter({hasText:'Distinct AIO home artwork'}).waitFor();
+      await page.waitForFunction(()=>document.documentElement.hasAttribute('data-art-wash')&&[...document.querySelectorAll('[data-ui="art-wash"] canvas')].some(node=>getComputedStyle(node).visibility==='visible'));
       if(width>=1024)await rail.locator('[data-name="calendar"]').click();
       else{
         const calendarButton=rail.locator('[data-name="calendar"]');
@@ -283,6 +330,7 @@ export async function verifyKaiEditorialCalendar({browser,origin,installDesktopF
       const heading=page.locator('[data-ui="kai-personal-calendar-title"]');
       const publicReleases=page.locator('[data-ui="kai-public-releases"]');
       await heading.waitFor();await publicReleases.waitFor();
+      await page.waitForFunction(()=>document.documentElement.hasAttribute('data-art-wash')&&[...document.querySelectorAll('[data-ui="art-wash"] canvas')].some(node=>getComputedStyle(node).visibility==='visible'));
       const entry=page.locator('[data-ui="kai-personal-releases"] a[data-ui="release-calendar-card"]:visible').filter({hasText:'My saved series'}).first();
       await entry.waitFor();
       assert.equal(await entry.getAttribute('href'),'#/item/series-calendar?season=season-calendar&episode=episode-calendar-1');
@@ -313,6 +361,26 @@ export async function verifyKaiEditorialCalendar({browser,origin,installDesktopF
       assert.equal(await publicReleases.locator('[data-ui="personal-airing-calendar"]').count(),0,'no native Watch calendar or permanent loading placeholder');
       const publicCard=publicReleases.locator('[data-ui="release-calendar-card"]').filter({hasText:'Public exact fixture'}).first();
       await publicCard.waitFor({timeout:25000});
+      const publicButton=publicCard.getByRole('button',{name:'View series: Public exact fixture',exact:true});
+      const cardMaterial=locator=>locator.evaluate(el=>{
+        const style=getComputedStyle(el),canvas=document.createElement('canvas');
+        canvas.width=canvas.height=1;
+        const ctx=canvas.getContext('2d');
+        ctx.fillStyle=style.backgroundColor;
+        ctx.fillRect(0,0,1,1);
+        const alpha=ctx.getImageData(0,0,1,1).data[3]/255;
+        const {height,width}=el.getBoundingClientRect();
+        return {alpha,background:style.backgroundColor,filter:style.backdropFilter,image:style.backgroundImage,height,width};
+      });
+      const publicMaterial=await cardMaterial(publicButton),personalMaterial=await cardMaterial(entry);
+      for(const material of [publicMaterial,personalMaterial]){
+        assert.ok(material.alpha>0.3&&material.alpha<0.7,JSON.stringify(material));
+        assert.equal(material.filter,'none','no per-card backdrop filter');
+        assert.equal(material.image,'none','no per-card grain or image layer');
+      }
+      assert.equal(publicMaterial.background,personalMaterial.background,'personal and public releases share material');
+      assert.ok(Math.abs(publicMaterial.height-personalMaterial.height)<1);
+      assert.ok(Math.abs(publicMaterial.width-personalMaterial.width)<1);
       await publicCard.scrollIntoViewIfNeeded();
       if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-release-calendar-public-'+width+'.png'),animations:'disabled'});
       await heading.scrollIntoViewIfNeeded();
@@ -323,13 +391,43 @@ export async function verifyKaiEditorialCalendar({browser,origin,installDesktopF
       await publicCard.getByRole('button',{name:'Remove from AIO favourites',exact:true}).click();
       await publicCard.getByRole('button',{name:'Save to AIO favourites',exact:true}).waitFor();
       assert.deepEqual(writes,[{id:exact.Id,method:'POST'},{id:exact.Id,method:'DELETE'}]);
-      await publicCard.getByRole('button',{name:'View series: Public exact fixture',exact:true}).click();
+      await publicButton.click();
       await page.waitForURL(/#\/item\/exact-series/);
       await page.goBack();await publicReleases.waitFor();
       const ambiguousCard=publicReleases.locator('[data-ui="release-calendar-card"]').filter({hasText:'Public ambiguous fixture'}).first();
       await ambiguousCard.getByRole('button',{name:'View series: Public ambiguous fixture',exact:true}).click();
       await page.waitForURL(/#\/search\?q=Public%20ambiguous%20fixture/);
       assert.ok(!await page.evaluate(()=>window.__stremioFixture.calls.some(c=>['stream','catalog','watch-history','meta','mal-anime-list'].includes(c.action?.kind))));
+      // Exercise visual states after the original pointer workflow. On
+      // compact screens keyboard focus can move the carousel's scroll snap.
+      await page.goBack();await publicReleases.waitFor();await publicButton.waitFor();
+      await publicButton.scrollIntoViewIfNeeded();
+      await publicButton.hover();
+      const hovered=await cardMaterial(publicButton);
+      assert.ok(hovered.alpha>publicMaterial.alpha&&hovered.alpha<1,JSON.stringify(hovered));
+      assert.equal(hovered.height,publicMaterial.height,'hover does not resize cards');
+      await page.mouse.move(0,0);
+      await publicButton.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      assert.ok(await publicButton.evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none'),'keyboard focus remains visible');
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-release-calendar-focus-'+width+'.png'),animations:'disabled'});
+      const cdp=await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'}]});
+      assert.equal((await cardMaterial(publicButton)).alpha,1,'opaque accessible reduced-transparency fallback');
+      assert.equal((await cardMaterial(entry)).alpha,1,'personal releases respect reduced transparency');
+      // Explicit Glass panels preference takes precedence over the OS
+      // transparency preference, just as on Kai search and stream selectors.
+      await page.evaluate(()=>document.documentElement.setAttribute('data-art-glass','frosted'));
+      assert.ok((await cardMaterial(publicButton)).alpha<1,'explicit glass preference retains translucency');
+      assert.ok((await cardMaterial(entry)).alpha<1,'explicit glass preference also applies to personal releases');
+      await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'forced-colors',value:'active'}]});
+      assert.equal((await cardMaterial(publicButton)).alpha,1,'opaque forced-colors fallback');
+      await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      await cdp.detach();
+      await page.evaluate(()=>document.documentElement.removeAttribute('data-art-glass'));
+      await publicButton.blur();
+      console.log('PASS',width,'shared Kai calendar glass:',{publicMaterial,personalMaterial,hovered});
       console.log('PASS',width,'Kai personal calendar exact episode ID precedes US/KR/JP/GB/public schedules; exact-only AIO save/remove; ambiguous title opens search; no native Watch writes.');
     }catch(error){if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-calendar-failure-'+width+'.png')});throw error;}
     finally{await page.close();}

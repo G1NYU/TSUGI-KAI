@@ -16,7 +16,16 @@ export function selectIndependentVerifiers(specification, registered) {
 // Never pass this browser to a second verifier. If Chromium dies, only its own
 // verifier should fail. Keep both errors when the verifier and cleanup fail.
 export async function withFreshVerifierBrowser(launch, operation) {
-  const browser = await launch();
+  let browser;
+  try { browser = await launch(); }
+  catch (error) {
+    // Chromium can crash in libdbus before opening any browser context on the
+    // hosted runner. Retry that exact startup crash once; no verifier has run.
+    if (!/browserType\.launch/.test(String(error)) || !/Received signal 11|SIGSEGV/.test(String(error))) throw error;
+    console.warn('Chromium startup crashed before the verifier; retrying fresh process once.');
+    try { browser = await launch(); }
+    catch (retry) { throw new AggregateError([error, retry], 'Chromium startup failed on both attempts'); }
+  }
   let result;
   try {
     result = await operation(browser);

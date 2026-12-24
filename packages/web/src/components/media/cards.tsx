@@ -18,6 +18,7 @@ import { CachedImage } from '@/components/cached-image';
 import { Anchor } from '@/components/anchor';
 import { CardContextMenu,type CardContextAction,type CardContextActions } from './card-context-menu';
 import { CachedPosterArtwork } from './cached-poster-artwork';
+import './kai-card-motion.css';
 
 type Sources = string | string[] | null;
 

@@ -76,6 +76,7 @@ import { PageStack } from './page-stack';
 import { ArtWash } from './art-wash';
 import {
   artPageOf,
+  hasEditorialBackdrop,
   setWashPaused,
   setWashVisible,
 } from '@/lib/artwork/background';
@@ -107,12 +108,13 @@ export function PageBackground({ router, serverActive = true }: { router: AnyRou
   });
   // The server router keeps its last route while another desktop workspace
   // is open. It must not continue to paint the shared page background there.
-  const shown = serverActive && pages.includes(artPageOf(pathname));
+  const editorialBackdrop = serverActive && hasEditorialBackdrop(pathname);
+  const shown = serverActive && !editorialBackdrop && pages.includes(artPageOf(pathname));
   const playing = !!usePlayback();
   React.useLayoutEffect(() => {
     setWashVisible(shown);
-    setWashPaused(playing || !serverActive);
-  }, [shown, playing, serverActive]);
+    setWashPaused(playing || !serverActive || editorialBackdrop);
+  }, [shown, playing, serverActive, editorialBackdrop]);
   React.useLayoutEffect(() => {
     const root = document.documentElement;
     if (serverActive && glass && surface !== 'solid') root.dataset.artGlass = surface;
@@ -127,6 +129,7 @@ export function PageBackground({ router, serverActive = true }: { router: AnyRou
     <div
       aria-hidden
       data-ui="page-background"
+      style={editorialBackdrop ? { backgroundColor: 'var(--tsugi-canvas, var(--background))' } : undefined}
       // The tallest the viewport gets: a browser's bars slide away mid-scroll before it grows to match.
       className="page-background pointer-events-none fixed inset-x-0 top-0 -z-10 h-screen bg-[--background]"
     >

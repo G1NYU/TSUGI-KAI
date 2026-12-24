@@ -585,6 +585,43 @@
 .tsugi-release-shelf [data-ui='media-row-nav']{position:absolute;inset-inline:-6px;inset-block-end:calc((var(--tsugi-release-card-height) - 36px)/2);height:36px;justify-content:space-between;pointer-events:none;z-index:3}
 .tsugi-release-shelf [data-ui='media-row-nav'] button{width:36px;height:36px;pointer-events:auto;background:var(--tsugi-surface);border:1px solid var(--tsugi-line);border-radius:50%;box-shadow:0 3px 10px #0005}
 .tsugi-release-shelf [data-ui='media-row-nav'] button:disabled{opacity:0;visibility:hidden;pointer-events:none}
+
+/* Kai release cards share the AIO atmosphere, including on hover/focus.
+ * A single translucent paint per card keeps dense schedules cheap to scroll.
+ * The dark theme canvas underpins the muted metadata; no live blur/grain. */
+:root[data-edition='kai'] :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) {
+  --kai-release-fill:color-mix(in srgb,var(--tsugi-canvas) 46%,transparent);
+  --kai-release-hover:color-mix(in srgb,var(--tsugi-surface) 62%,transparent);
+  --kai-release-rim:var(--aio-glass-rim);
+  --kai-release-detail-fill:color-mix(in srgb,var(--tsugi-canvas) 34%,transparent);
+}
+:root[data-edition='kai'] :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) .tsugi-release-card-open {
+  background:var(--kai-release-fill);
+  border-color:var(--kai-release-rim);
+}
+:root[data-edition='kai'] :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) .tsugi-release-card-open:is(:hover,:focus-visible) {
+  background:var(--kai-release-hover);
+}
+:root[data-edition='kai'] :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) .tsugi-release-card :is(.tsugi-release-network,.tsugi-release-view,.tsugi-release-queue:is(:hover,[aria-pressed='true'])) {
+  background:var(--kai-release-detail-fill);
+}
+@media (prefers-reduced-transparency:reduce) {
+  :root[data-edition='kai']:not([data-art-glass]) :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) {
+    --kai-release-fill:var(--tsugi-panel);
+    --kai-release-hover:var(--tsugi-row-hover,var(--tsugi-surface));
+    --kai-release-rim:var(--tsugi-line);
+    --kai-release-detail-fill:var(--tsugi-surface);
+  }
+}
+@media (forced-colors:active) {
+  :root[data-edition='kai'] :is([data-ui='kai-personal-releases'],[data-ui='kai-public-releases']) {
+    --kai-release-fill:Canvas;
+    --kai-release-hover:Canvas;
+    --kai-release-rim:ButtonText;
+    --kai-release-detail-fill:Canvas;
+  }
+}
+
 @media(min-width:761px) and (max-width:2499px){
   .tsugi-release-card{--release-action-size:30px}
   .tsugi-release-card-copy{gap:3px}

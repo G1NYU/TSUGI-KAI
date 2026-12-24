@@ -58,3 +58,19 @@ test('cleanup is awaited once and cannot replace the original assertion failure'
   await assert.rejects(withFreshVerifierBrowser(launch, async () => true), error => error === cleanup);
   assert.equal(closed, 2);
 });
+
+
+test('only a pre-verifier Chromium startup segfault gets one fresh launch retry', async () => {
+  const startup = new Error('browserType.launch: Target page closed\nReceived signal 11 SI_KERNEL');
+  let launches=0, operations=0, closes=0;
+  const launch=async()=>{if(++launches===1)throw startup;return {close:async()=>{closes++;}};};
+  await withFreshVerifierBrowser(launch,async()=>{operations++;});
+  assert.deepEqual({launches,operations,closes},{launches:2,operations:1,closes:1});
+  launches=0;
+  await assert.rejects(withFreshVerifierBrowser(async()=>{launches++;throw startup;},async()=>{operations++;}),error=>error instanceof AggregateError&&error.errors.length===2);
+  assert.equal(launches,2);assert.equal(operations,1);
+  // An operation reporting the same words is still a failure, never retried.
+  launches=0;
+  await assert.rejects(withFreshVerifierBrowser(async()=>{launches++;return {close:async()=>{}};},async()=>{throw startup;}),error=>error===startup);
+  assert.equal(launches,1);
+});
