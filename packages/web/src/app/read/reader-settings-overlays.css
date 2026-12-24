@@ -1,0 +1,282 @@
+/* Player Settings' material and row rhythm, scoped to Reader preference
+   dialogs and drawers rather than Reader's content and navigation. */
+:root[data-host='desktop'] dialog.tsugi-reader-preferences-modal.tsugi-settings-surface {
+  background:var(--tsugi-settings-canvas);
+  border:1px solid var(--tsugi-settings-rim);
+  border-radius:22px;
+  box-shadow:var(--tsugi-settings-lip),0 18px 56px #0005;
+  color:var(--tsugi-ink);
+  inline-size:min(550px,calc(100vw - 24px));
+  max-block-size:calc(100dvh - 32px);
+  padding:clamp(12px,2.4vw,18px);
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+.tsugi-reader-preferences-modal::backdrop { background:#0009; }
+:root[data-host='desktop'] .tsugi-reader-preferences-modal > .tsugi-reader-preferences-header {
+  align-items:center;
+  gap:12px;
+  border:0;
+  padding:0;
+  margin-block-end:10px;
+}
+:root[data-host='desktop'] .tsugi-reader-preferences-modal h2 {
+  margin:0;
+  min-inline-size:0;
+  font-size:clamp(18px,2.1vw,22px);
+  font-weight:700;
+  letter-spacing:-.025em;
+  line-height:1.13;
+}
+:root[data-host='desktop'] :is(dialog.tsugi-reader-preferences-modal.tsugi-settings-surface,.tsugi-chapter-settings-options,.rd-inspector) button.tsugi-reader-preferences-close {
+  border:1px solid var(--tsugi-settings-rim);
+  border-radius:50%;
+  background:color-mix(in srgb,var(--tsugi-ink) 4%,transparent);
+  color:var(--tsugi-muted);
+}
+:root[data-host='desktop'] :is(dialog.tsugi-reader-preferences-modal.tsugi-settings-surface,.tsugi-chapter-settings-options,.rd-inspector) button.tsugi-reader-preferences-close:is(:hover,:focus-visible):not(:disabled) {
+  background:var(--tsugi-row-hover);
+  color:var(--tsugi-ink);
+}
+.tsugi-reader-preferences-modal > [data-tsugi-search] + .tsugi-settings-section { margin-block-start:12px; }
+:root[data-host='desktop'] .tsugi-reader-preferences-modal .tsugi-reader-preferences-heading {
+  align-items:start;
+  margin-block-end:10px;
+}
+.tsugi-reader-preferences-heading > svg { margin-block-start:2px; }
+.tsugi-reader-preferences-heading h3 {
+  font-size:16px;
+  line-height:1.2;
+  font-weight:700;
+  margin:0;
+}
+.tsugi-reader-preferences-heading p {
+  margin:4px 0 0;
+  font-size:12px;
+  line-height:1.5;
+  color:var(--tsugi-muted);
+}
+.tsugi-reader-language-commands {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-block-end:8px;
+}
+.tsugi-reader-language-count {
+  color:var(--tsugi-muted);
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+  margin-inline-start:auto;
+}
+:root[data-host='desktop'] .tsugi-reader-language-panel > .yomi-source-language-options {
+  max-block-size:min(45dvh,28rem);
+  scrollbar-width:thin;
+  scroll-padding-block:6px;
+}
+:root[data-host='desktop'] .tsugi-reader-language-panel .tsugi-reader-language-option {
+  display:grid;
+  grid-template-columns:20px auto minmax(0,1fr);
+  align-items:center;
+  justify-content:stretch;
+  gap:10px;
+  padding:6px 8px;
+  min-block-size:44px;
+  font-size:13px;
+  background:transparent;
+  box-shadow:none;
+  border:0;
+  border-radius:8px;
+  cursor:pointer;
+}
+.tsugi-reader-language-option > input { margin:0; }
+:root[data-host='desktop'] :is(.tsugi-reader-language-option,.tsugi-reader-source-option):is(:hover,:focus-within):not(:has(input:disabled)) { background:var(--tsugi-row-hover); }
+.tsugi-reader-language-option:has(input:disabled) { cursor:default; }
+.tsugi-reader-preferences-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:8px;
+  margin-block-start:12px;
+}
+.tsugi-reader-preferences-actions > button,.tsugi-reader-language-commands > button { min-block-size:36px; }
+:root[data-host='desktop'] .tsugi-reader-preferences-modal .tsugi-reader-source-option {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:3px 8px;
+  padding:4px 0;
+  min-block-size:44px;
+  font-size:13px;
+  border-block-end:1px solid var(--tsugi-settings-rim);
+}
+:root[data-host='desktop'] .tsugi-reader-preferences-modal .tsugi-reader-source-option:last-child { border-block-end:0; }
+.tsugi-reader-source-choice {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  flex:1 1 100%;
+  gap:6px 12px;
+  min-inline-size:0;
+  min-block-size:40px;
+  cursor:pointer;
+}
+.tsugi-reader-source-choice:has(:disabled) { cursor:default; }
+.tsugi-reader-source-choice > span { flex:1 1 13ch; min-inline-size:0; }
+:root[data-host='desktop'] dialog.tsugi-reader-preferences-modal.tsugi-settings-surface .tsugi-reader-source-choice > select.tsugi-menu-select {
+  max-inline-size:min(100%,14rem);
+  min-block-size:44px;
+  text-overflow:ellipsis;
+}
+.tsugi-reader-source-review { margin-block-start:10px; }
+:root[data-host='desktop'] .yomi-chapter-reader .tsugi-chapter-settings-options.tsugi-settings-surface {
+  background:var(--tsugi-settings-canvas);
+  border:1px solid var(--tsugi-settings-rim);
+  box-shadow:var(--tsugi-settings-lip);
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  padding:14px;
+}
+:root[data-host='desktop'] :is(.tsugi-chapter-settings-options .tsugi-reader-settings-content,.rd-inspector.tsugi-settings-surface) {
+  --tsugi-settings-inset:12px;
+  min-inline-size:0;
+}
+:root[data-host='desktop'] .tsugi-chapter-settings-options .tsugi-reader-settings-content { gap:10px; }
+.tsugi-chapter-settings-options .tsugi-reader-settings-title h3 {
+  margin:0;
+  font-size:18px;
+  font-weight:700;
+  letter-spacing:-.02em;
+}
+.tsugi-chapter-settings-options .tsugi-reader-setting-group h4 {
+  font-size:14px;
+  font-weight:700;
+  line-height:1.25;
+}
+.tsugi-chapter-settings-options .tsugi-reader-setting-group h4 svg { inline-size:16px; block-size:16px; }
+.tsugi-chapter-settings-options .tsugi-reader-setting-scope > p { margin-block-start:4px; }
+:root[data-host='desktop'] .tsugi-chapter-settings-options .tsugi-reader-setting-toggle {
+  border-radius:8px;
+  padding-block:8px;
+}
+:root[data-host='desktop'] .tsugi-chapter-settings-options .tsugi-reader-choice { padding:3px; }
+:root[data-host='desktop'] .tsugi-chapter-settings-options .tsugi-reader-choice button {
+  min-block-size:34px;
+  border:0;
+  border-radius:6px;
+  white-space:normal;
+}
+:root[data-host='desktop'] .tsugi-chapter-settings-options .tsugi-reader-choice button[aria-pressed='true'] {
+  background:var(--tsugi-ink);
+  color:var(--tsugi-canvas);
+}
+:root[data-host='desktop'] .tsugi-chapter-settings-options .tsugi-reader-layout-options button {
+  background:var(--tsugi-settings-control);
+  border-radius:var(--tsugi-settings-control-radius);
+  border-color:var(--tsugi-settings-rim);
+}
+:root[data-host='desktop'] .tsugi-chapter-settings-options .tsugi-reader-layout-options button[aria-pressed='true'] {
+  border-color:var(--tsugi-accent);
+  background:var(--tsugi-wash);
+}
+:root[data-host='desktop'] .tsugi-chapter-settings-options .tsugi-reader-layout-options button:hover:not(:disabled,[aria-pressed='true']) {
+  background:var(--tsugi-row-hover);
+}
+:root[data-host='desktop'] .tsugi-reader-desk .rd-inspector.tsugi-settings-surface {
+  background:var(--tsugi-settings-canvas);
+}
+:root[data-host='desktop'] .tsugi-reader-desk .rd-inspector .tsugi-reader-desk-settings-header {
+  display:flex;
+  align-items:center;
+  padding:8px 12px;
+  min-block-size:52px;
+  gap:6px;
+}
+:root[data-host='desktop'] .tsugi-reader-desk .rd-inspector .tsugi-reader-desk-settings-header h2 {
+  flex:1;
+  min-inline-size:0;
+  margin:0;
+  padding:0;
+  min-block-size:0;
+  font-size:clamp(15px,1.3vw,18px);
+  font-weight:700;
+  line-height:1.15;
+  letter-spacing:-.025em;
+}
+:root[data-host='desktop'] .tsugi-reader-desk .rd-inspector .rd-settings-content {
+  overscroll-behavior:contain;
+  scroll-padding:6px 0;
+}
+:root[data-host='desktop'] .rd-inspector .rd-book-setting-panel:not(:last-child) { margin-block-end:10px; }
+:root[data-host='desktop'] .rd-inspector .tsugi-settings-section h3,
+:root[data-host='desktop'] .rd-inspector .rd-novel-setting-panel legend {
+  margin:0 0 8px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:14px;
+  font-weight:700;
+  padding:0;
+}
+.rd-novel-setting-panel legend > svg { display:inline-block; vertical-align:middle; margin-inline-end:7px; }
+/* The titled settings card is already the group boundary. Keep rules
+   between settings, not before the first control or after the group. */
+:root[data-host='desktop'] .rd-inspector .rd-novel-setting-panel fieldset { padding:0; border-block-end:0; }
+:root[data-host='desktop'] .rd-inspector .rd-novel-setting-panel legend + * { border-block-start:0; }
+.rd-inspector .rd-novel-setting-panel .tsugi-novel-setting-row > span { min-inline-size:0; overflow-wrap:anywhere; }
+.rd-inspector .rd-book-setting-panel > label {
+  display:flex;
+  min-block-size:42px;
+  gap:8px;
+  padding-block:4px;
+  align-items:center;
+  justify-content:space-between;
+}
+.rd-inspector .rd-book-setting-panel label > span:first-child { flex:1; min-inline-size:0; overflow-wrap:anywhere; }
+/* The reading inspector stays narrow even at desktop window widths. Match
+   Books defaults by giving native selects their own line in that narrow pane,
+   rather than clipping short values such as “Publisher default” behind dots. */
+.rd-inspector .rd-book-setting-panel { container:tsugi-book-inspector-panel / inline-size; }
+.rd-inspector .rd-book-setting-panel label > select { inline-size:55%; text-overflow:ellipsis; }
+@container tsugi-book-inspector-panel (max-width:22rem) {
+  .rd-inspector .rd-book-setting-panel > label:has(> select) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    justify-content:stretch;
+    gap:6px;
+  }
+  .rd-inspector .rd-book-setting-panel > label > select {
+    inline-size:100%;
+    max-inline-size:100%;
+  }
+}
+.rd-inspector .rd-book-setting-panel label > input[type='range'] { inline-size:32%; min-inline-size:0; }
+.rd-inspector .rd-book-setting-panel label > .tsugi-book-value { text-align:end; }
+.rd-inspector .rd-book-setting-panel :is(.rd-book-type-preview,.rd-book-swatches) { margin-block-end:8px; }
+:root[data-host='desktop'] .tsugi-reader-desk .rd-inspector .rd-settings-bottom button { min-block-size:36px; }
+@media (min-width:681px) {
+  :root[data-host='desktop'] .yomi-chapter-reader .tsugi-chapter-settings-options.tsugi-settings-surface {
+    border-radius:17px;
+  }
+}
+@media (max-width:680px) {
+  :root[data-host='desktop'] .yomi-chapter-reader .tsugi-chapter-settings-options.tsugi-settings-surface {
+    border-radius:17px 17px 0 0;
+    padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));
+  }
+}
+@media (pointer:coarse) {
+  :root[data-host='desktop'] :is(dialog.tsugi-reader-preferences-modal.tsugi-settings-surface,.tsugi-chapter-settings-options,.rd-inspector) button.tsugi-reader-preferences-close {
+    inline-size:44px; block-size:44px;
+    min-inline-size:44px; min-block-size:44px;
+  }
+  .tsugi-reader-language-commands > button,.tsugi-reader-preferences-actions > button { min-block-size:44px; }
+}
+@media (forced-colors:active) {
+  :root[data-host='desktop'] .tsugi-chapter-settings-options .tsugi-reader-choice button[aria-pressed='true'] { outline:2px solid Highlight; outline-offset:-2px; }
+}
+
+:root[data-host='desktop'] button.tsugi-reader-preferences-close[data-focus='own']:focus-visible {
+  outline:2px solid var(--tsugi-field-focus,var(--tsugi-accent));outline-offset:-2px;box-shadow:none;
+}

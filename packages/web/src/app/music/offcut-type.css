@@ -1,0 +1,2 @@
+/* OFFCUT shares the editorial display role with the rest of TSUGI. */
+:root {--offcut-reference-font:var(--tsugi-display,Inter,Arial,sans-serif);}

@@ -1,0 +1,191 @@
+/* Discover / an editorial record shop, not a marketing dashboard.
+   Impeccable Operate + Experience; Unslop by @heydamir, CC BY 4.0.
+   Feature the real cover, preserve all source-owned playback and catalogue actions. */
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace {
+  --discover-display:var(--offcut-reference-font);
+  --discover-rim:color-mix(in srgb,var(--tsugi-ink) 12%,transparent);
+  container-type:inline-size;
+  min-width:0;
+  gap:32px;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-source-status {
+  margin:0 0 -16px;
+  font-size:12px;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-source-status strong {
+  color:var(--tsugi-ink);
+  font-weight:600;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:'copy' 'controls';
+  align-items:center;
+  gap:16px 32px;
+  min-height:0;
+  padding:clamp(20px,3.2cqi,48px);
+  border:0;
+  border-radius:0;
+  overflow:clip;
+  background:transparent;
+  color:var(--tsugi-ink);
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature[data-artwork='true'] {
+  grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
+  grid-template-areas:'copy cover' 'controls cover';
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-backdrop {
+  z-index:0;
+  pointer-events:none;
+  object-position:70% 46%;
+  filter:blur(40px) saturate(1.05);
+  transform:scale(1.12);
+  opacity:.86;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace span.oto-feature-backdrop {display:none;}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature[data-artwork='false']::before {content:none;}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature::before {
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--tsugi-surface) 94%,transparent),color-mix(in srgb,var(--tsugi-surface) 80%,transparent) 44%,color-mix(in srgb,var(--tsugi-surface) 36%,transparent) 82%),linear-gradient(0deg,color-mix(in srgb,var(--tsugi-surface) 52%,transparent),transparent 65%);
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-copy {
+  grid-area:copy;
+  position:relative;
+  z-index:2;
+  width:100%;
+  max-width:680px;
+  margin:0;
+  padding:0;
+  min-width:0;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature .oto-overline {
+  color:var(--tsugi-muted);
+  margin:0 0 12px;
+  font-size:12px;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature .oto-overline::before {content:none;}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature h2 {
+  font-family:var(--discover-display);
+  font-weight:850;
+  font-stretch:normal;
+  font-optical-sizing:none;
+  font-synthesis:none;
+  font-size:clamp(30px,5.2cqi,64px);
+  line-height:1.13;
+  letter-spacing:-.032em;
+  max-width:18ch;
+  margin:0;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-description {
+  color:var(--tsugi-ink);
+  font-size:15px;
+  line-height:1.5;
+  margin:12px 0 0;
+  max-width:48ch;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-description:empty {display:none;}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-source {
+  color:var(--tsugi-muted);
+  font-size:12px;
+  line-height:1.5;
+  margin-top:12px;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-actions {gap:8px 12px;margin-top:24px;}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-actions > button {min-height:44px;}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-actions > .oto-primary {
+  background:var(--tsugi-accent);color:var(--tsugi-on-accent);border:1px solid transparent;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-actions > .oto-feature-secondary {
+  background:transparent;
+  color:var(--tsugi-ink);border:0;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-actions > .oto-primary:hover:not(:disabled) {
+  background:color-mix(in srgb,var(--tsugi-accent) 88%,var(--tsugi-ink));
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-actions > .oto-feature-secondary:hover:not(:disabled) {background:transparent;color:var(--tsugi-accent);}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-cover {
+  grid-area:cover;
+  position:relative;
+  z-index:2;
+  inset:auto;
+  justify-self:center;
+  width:min(100%,clamp(144px,25cqi,320px));
+  max-width:none;
+  margin:0;
+  border-radius:4px;
+  box-shadow:none;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-controls {
+  grid-area:controls;
+  position:relative;
+  z-index:2;
+  inset:auto;
+  justify-self:start;
+  color:var(--tsugi-muted);
+  gap:8px;
+  min-width:0;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-controls > span {font-size:12px;letter-spacing:normal;margin:0 4px 0 0;}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-controls button {
+  width:44px;height:44px;border-radius:8px;border:1px solid var(--discover-rim);
+  color:var(--tsugi-ink);background:color-mix(in srgb,var(--tsugi-surface) 72%,transparent);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-controls button:hover {background:var(--tsugi-panel);}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature:not(:has(.oto-feature-controls)) {
+  grid-template-rows:auto;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature[data-artwork='true']:not(:has(.oto-feature-controls)) {
+  grid-template-areas:'copy cover';
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature[data-artwork='false']:not(:has(.oto-feature-controls)) {
+  grid-template-areas:'copy';
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace h3 {
+  font-family:var(--discover-display);font-weight:650;font-stretch:normal;font-optical-sizing:none;
+  font-synthesis:none;font-size:clamp(23px,2.4cqi,32px);line-height:1.2;letter-spacing:-.024em;
+  overflow-wrap:anywhere;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-start-card h3 {
+  font-family:var(--tsugi-font);font-weight:600;font-size:16px;letter-spacing:normal;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-start-card {
+  background:transparent;border:0;border-radius:0;padding:0;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-start-card > svg {background:transparent;color:var(--tsugi-muted);}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-welcome-heading {margin-bottom:-16px;}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .tsugi-music-shelf {
+  grid-auto-columns:clamp(132px,16cqi,224px);gap:20px;padding:0 0 12px;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .tsugi-music-tile .tsugi-discovery-cover {border-radius:8px;}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .tsugi-discovery-note {padding:12px 0;background:none;border:0;border-bottom:1px solid var(--discover-rim);border-radius:0;}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .tsugi-music-charts > div:first-child p:first-child {
+  color:var(--tsugi-muted);font-size:12px;font-weight:500;letter-spacing:normal;text-transform:none;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .tsugi-music-charts :is(h3,.text-white) {color:var(--tsugi-ink);}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .tsugi-music-charts :is(p,a,[class*='text-white/']) {color:var(--tsugi-muted);}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .tsugi-music-charts :is(a,button):hover {color:var(--tsugi-ink);}
+@container(max-width:620px){
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature {padding:20px;gap:16px;}
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature[data-artwork='true'] {
+    grid-template-columns:minmax(0,1fr);grid-template-areas:'cover' 'copy' 'controls';
+  }
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature[data-artwork='true']:not(:has(.oto-feature-controls)) {grid-template-areas:'cover' 'copy';}
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-cover {width:min(100%,200px);}
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature h2 {max-width:100%;font-size:clamp(28px,6.6cqi,40px);}
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-description {max-width:100%;font-size:14px;}
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-actions {margin-top:16px;}
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature-controls {justify-self:center;}
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature::before {
+    background:linear-gradient(180deg,color-mix(in srgb,var(--tsugi-surface) 40%,transparent),color-mix(in srgb,var(--tsugi-surface) 88%,transparent) 55%,var(--tsugi-surface));
+  }
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-start-grid {grid-template-columns:minmax(0,1fr);}
+}
+@media(prefers-reduced-transparency:reduce){
+  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace :is(.oto-feature-controls button,.oto-feature-secondary) {
+    background:var(--tsugi-surface);-webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}

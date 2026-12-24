@@ -6,7 +6,6 @@ import {
   config as appConfig,
   settingsStore,
 } from '../../config/index.js';
-import { KEEP_ALIVE_MS } from './dispatcher.js';
 import { isBlockedAddress } from './url-safety.js';
 
 const DEFAULT_PORTS: Record<string, string> = {
@@ -124,7 +123,7 @@ let guarded = false;
 /** Not applied behind an outbound proxy, which reaches the target itself. */
 export function installPrivateAddressGuard(): void {
   guarded = true;
-  setGlobalDispatcher(new Agent({ connect, keepAliveTimeout: KEEP_ALIVE_MS }));
+  setGlobalDispatcher(new Agent({ connect }));
 }
 
 /**

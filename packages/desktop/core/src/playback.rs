@@ -1,9 +1,8 @@
 //! The page's player requests in mpv's terms, and mpv's reports in the page's.
-//! The page names no mpv command or property, so it can't reach scripts, or
-//! local files other than videos, through mpv.
+//! The page names no mpv command or property, so it can't reach local files
+//! or scripts through mpv.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
@@ -161,9 +160,18 @@ pub struct SubtitleLook {
     #[serde(default)]
     pub shadow_size: f64,
     pub font: Option<Font>,
-    /// The name libass knows the `subtitle-font` file by.
     #[serde(default)]
-    pub font_file: Option<String>,
+    pub font_name: Option<String>,
+    #[serde(default)]
+    pub font_file_id: Option<String>,
+    #[serde(default)]
+    pub shadow_color: Option<String>,
+    #[serde(default)]
+    pub spacing: Option<f64>,
+    #[serde(default)]
+    pub line_spacing: Option<f64>,
+    #[serde(default)]
+    pub margin_x: Option<f64>,
     pub back_color: String,
     #[serde(rename = "box")]
     pub boxed: bool,
@@ -293,43 +301,12 @@ fn is_web_url(s: &str) -> bool {
     url::Url::parse(s).is_ok_and(|u| matches!(u.scheme(), "http" | "https"))
 }
 
-const VIDEO_EXTENSIONS: &[&str] = &[
-    "3gp", "asf", "avi", "divx", "f4v", "flv", "m2ts", "m2v", "m4v", "mk3d", "mkv", "mov", "mp4",
-    "mpeg", "mpg", "mts", "ogm", "ogv", "rmvb", "ts", "vob", "webm", "wmv",
-];
-
-/// On Windows only a drive path counts, as opening a network path sends the user's credentials to its host.
-fn is_video_file(path: &str) -> bool {
-    let on_device = if cfg!(windows) {
-        let b = path.as_bytes();
-        b.len() > 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && matches!(b[2], b'\\' | b'/')
-    } else {
-        path.starts_with('/')
-    };
-    let path = Path::new(path);
-    on_device
-        && path
-            .extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|e| VIDEO_EXTENSIONS.iter().any(|v| e.eq_ignore_ascii_case(v)))
-        && path.is_file()
-}
-
-/// `local` says whether a path is one of the app's own downloads, the only other files the page may open.
+/// `local` says whether a path is one of the app's own downloads, the only files the page may open.
 pub fn check_url(url: &str, local: &dyn Fn(&str) -> bool) -> Result<(), String> {
     if is_web_url(url) || local(url) {
         Ok(())
     } else {
         Err("only http(s) urls and downloads play".into())
-    }
-}
-
-/// [`check_url`], with any video file on the device besides.
-pub fn check_video(url: &str, local: &dyn Fn(&str) -> bool) -> Result<(), String> {
-    if is_video_file(url) || check_url(url, local).is_ok() {
-        Ok(())
-    } else {
-        Err("only http(s) urls, downloads and video files play".into())
     }
 }
 
@@ -382,7 +359,7 @@ pub struct Loadfile {
 
 impl Loadfile {
     pub fn new(load: &Load, local: &dyn Fn(&str) -> bool) -> Result<Self, String> {
-        check_video(&load.url, local)?;
+        check_url(&load.url, local)?;
         let mut options = Vec::new();
         if load.start_ms > 0.0 {
             options.push(format!("start={}", seconds(load.start_ms)));
@@ -573,6 +550,16 @@ pub fn style(style: &Style, own_font: &str) -> Result<Vec<(&'static str, String)
             return Err(format!("{colour} is not a colour"));
         }
     }
+    if let Some(colour)=&s.shadow_color{if !is_colour(colour){return Err("Invalid subtitle shadow colour".into());}}
+    if s.font_name.as_ref().is_some_and(|name|name.len()>256||name.chars().count()>64||!name.chars().all(|c|c.is_alphanumeric()||matches!(c,' '|'_'|'-'|'.'))){
+        return Err("Invalid subtitle font name".into());
+    }
+    let spacing=s.spacing.unwrap_or(0.0);
+    let line_spacing=s.line_spacing.unwrap_or(0.0);
+    let margin_x=s.margin_x.unwrap_or(19.0);
+    if !(-2.0..=8.0).contains(&spacing)||!(0.0..=16.0).contains(&line_spacing)||!(0.0..=160.0).contains(&margin_x){
+        return Err("Invalid subtitle spacing".into());
+    }
     Ok(vec![
         ("keepaspect", flag(style.fit != Fit::Stretch)),
         (
@@ -585,13 +572,14 @@ pub fn style(style: &Style, own_font: &str) -> Result<Vec<(&'static str, String)
         ("sub-outline-color", s.outline_color.clone()),
         ("sub-outline-size", s.outline_size.to_string()),
         ("sub-shadow-offset", s.shadow_size.to_string()),
-        ("sub-shadow-color", s.outline_color.clone()),
+        ("sub-shadow-color", s.shadow_color.clone().unwrap_or_else(||s.outline_color.clone())),
+        ("sub-spacing",spacing.to_string()),
+        ("sub-line-spacing",line_spacing.to_string()),
+        ("sub-margin-x",margin_x.to_string()),
         (
             "sub-font",
-            s.font_file
-                .clone()
-                .or_else(|| s.font.map(|f| f.family().into()))
-                .unwrap_or_else(|| own_font.into()),
+            s.font_name.as_ref().filter(|name|!name.trim().is_empty()).cloned()
+                .unwrap_or_else(||s.font.map_or_else(|| own_font.into(), |f| f.family().into())),
         ),
         ("sub-back-color", s.back_color.clone()),
         (

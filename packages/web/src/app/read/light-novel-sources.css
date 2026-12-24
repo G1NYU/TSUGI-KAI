@@ -1,0 +1,305 @@
+.tsugi-lnreader-toolbar,.tsugi-lnreader-filters{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.tsugi-lnreader-toolbar>a{font-size:13px;color:var(--tsugi-muted);text-decoration:underline;text-underline-offset:.2em}
+.tsugi-lnreader-toolbar>a:hover{color:var(--tsugi-ink)}
+.tsugi-lnreader-filters{margin-block:16px 0}
+.tsugi-lnreader-filters .tsugi-reading-global{flex:1 1 200px;min-width:0}
+.tsugi-lnreader-filters select{min-width:0;max-width:100%;min-height:44px}
+.tsugi-lnreader-filters input{min-width:0;width:100%}
+.tsugi-lnreader-more{margin-block-start:12px}
+:root[data-host=desktop] .tsugi-lnreader-filters .tsugi-reading-global:focus-within{border-color:var(--tsugi-line)}
+.tsugi-lnreader-filters :is(input,select),.tsugi-lnreader-toolbar>.tsugi-read-action{min-height:44px}
+
+.tsugi-lnreader-repository,.tsugi-lnreader-browse{display:flex;align-items:end;gap:8px 12px;flex-wrap:wrap;margin-block:16px}
+.tsugi-lnreader-repository label{display:grid;gap:4px;flex:1 1 270px;min-width:0}
+.tsugi-lnreader-repository label :is(input,select){width:100%;min-width:0}
+.tsugi-lnreader-repository :is(input,select){min-height:44px}
+.tsugi-lnreader-browse{align-items:center}
+.tsugi-novel-workspace .tsugi-lnreader-browse>button[type=submit].tsugi-read-action{min-block-size:44px}
+:is(.tsugi-lnreader-browse,.tsugi-novel-source-filter){max-inline-size:36rem}
+.tsugi-lnreader-repository .tsugi-lnreader-saved-repos{flex-basis:100%}
+.tsugi-lnreader-saved-repos select{max-inline-size:420px}
+.tsugi-lnreader-repository a{font-size:13px;text-decoration:underline;align-self:center;color:var(--tsugi-muted)}
+.tsugi-lnreader-actions,.tsugi-lnreader-reading-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tsugi-novel-edition,.tsugi-lnreader-reading{display:grid;align-content:start;gap:16px;padding-block:12px}
+.tsugi-novel-edition h3,.tsugi-lnreader-copy h2{font-size:clamp(23px,3cqi,34px);line-height:1.15;font-weight:750;overflow-wrap:anywhere}
+.tsugi-lnreader-copy{width:100%;margin-inline:auto;padding-inline:calc(clamp(6px,3cqi,28px) + min(var(--novel-extra-inset, 0px), 6cqi));overflow-wrap:anywhere}
+.tsugi-lnreader-copy [data-paragraph]{scroll-margin-top:100px}
+.tsugi-novel-cover-button,.tsugi-novel-title-button{border-radius:4px;min-width:0;text-align:start}
+.tsugi-novel-cover-button{flex:none}
+.tsugi-novel-title-button:hover{text-decoration:underline;text-underline-offset:.2em}
+
+
+/* The same reading defaults in the shelf and in the active chapter. */
+.tsugi-novel-discovery.tsugi-novel-settings-view { max-width:1240px; }
+.tsugi-novel-preferences { display:grid; gap:24px; }
+.tsugi-novel-preferences > p { margin:0; font-size:13px; }
+.tsugi-novel-setting-controls { display:grid; gap:24px; min-inline-size:0; }
+.tsugi-novel-setting-rows { min-inline-size:0; padding:0; margin:0; border:0; border-block-end:1px solid var(--tsugi-line); }
+.tsugi-novel-setting-rows legend { inline-size:100%; padding:0 0 10px; color:var(--tsugi-ink); font-size:15px; font-weight:700; letter-spacing:-.01em; }
+.tsugi-novel-setting-rows > :first-of-type:not(legend) { border-block-start:1px solid var(--tsugi-line); }
+.tsugi-novel-paper-group { padding-block-end:12px; }
+.tsugi-novel-paper-group > .tsugi-novel-paper-choices { border:0; }
+.tsugi-novel-paper-choices {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr)); gap:8px;
+}
+.tsugi-novel-paper-choice {
+  position:relative; display:grid; gap:4px; align-content:start; min-width:0; padding:7px;
+  border:1px solid var(--tsugi-line); border-radius:8px; background:var(--tsugi-surface);
+  color:var(--tsugi-muted); font-size:12px; line-height:1.35; cursor:pointer;
+}
+.tsugi-novel-paper-choice:hover { background:var(--tsugi-row-hover); color:var(--tsugi-ink); }
+.tsugi-novel-paper-choice:has(input:checked) { border-color:var(--tsugi-accent); color:var(--tsugi-ink); }
+.tsugi-novel-paper-choice:has(input:focus-visible) { outline:2px solid var(--tsugi-focus,var(--tsugi-accent)); outline-offset:2px; }
+.tsugi-novel-paper-choice input { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:pointer; }
+.tsugi-novel-paper-sample {
+  display:grid; place-items:center; min-height:34px; min-width:0; border:1px solid var(--tsugi-line);
+  border-radius:4px; color:var(--tsugi-ink); background:var(--tsugi-canvas); font-family:Georgia,serif; font-size:18px;
+}
+.tsugi-novel-paper-choice[data-paper-choice='dark'] .tsugi-novel-paper-sample { color:#e8e6df; background:#15171b; }
+.tsugi-novel-paper-choice[data-paper-choice='warm'] .tsugi-novel-paper-sample { color:#f2e7db; background:#261b17; }
+.tsugi-novel-paper-choice[data-paper-choice='paper'] .tsugi-novel-paper-sample { color:#30291e; background:#f5efdc; }
+.tsugi-novel-paper-choice[data-paper-choice='light'] .tsugi-novel-paper-sample { color:#202020; background:#fff; }
+.tsugi-novel-paper-choice[data-paper-choice='mist'] .tsugi-novel-paper-sample { color:#29312f; background:#dfe6e2; }
+.tsugi-novel-setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(64px, 30%) minmax(40px, auto);
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding-block: 6px;
+  font-size: 13px;
+}
+.tsugi-novel-setting-row + .tsugi-novel-setting-row,
+.tsugi-novel-font-upload,.tsugi-novel-font-upload + .tsugi-novel-setting-row,.tsugi-novel-fine-type { border-block-start:1px solid var(--tsugi-line); }
+.tsugi-novel-setting-row select { grid-column:2 / -1; width:100%; min-width:0; text-overflow:ellipsis; }
+.tsugi-novel-font-upload { padding-block:12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; font-size:13px; }
+.tsugi-novel-font-meta { display:grid; gap:3px; min-inline-size:0; }
+.tsugi-novel-font-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.tsugi-novel-file-action { position:relative; cursor:pointer; }
+.tsugi-novel-file-action:has(input:disabled) { opacity:.55; cursor:default; }
+.tsugi-novel-file-action:has(input:focus-visible) { outline:2px solid var(--tsugi-focus,var(--tsugi-accent)); outline-offset:2px; }
+.tsugi-novel-font-upload small { font-size:12px; color:var(--tsugi-muted); }
+.tsugi-novel-font-upload p { flex-basis:100%; margin:0; }
+.tsugi-novel-fine-type summary { min-height:42px; align-content:center; cursor:pointer; color:var(--tsugi-muted); font-size:13px; }
+.tsugi-novel-fine-type summary:hover { color:var(--tsugi-ink); }
+.tsugi-novel-fine-type summary:focus-visible { outline-offset:-2px; }
+.tsugi-novel-fine-type summary + .tsugi-novel-setting-row { border-block-start:1px solid var(--tsugi-line); }
+.tsugi-novel-setting-row input[type='range'] { width: 100%; accent-color: var(--tsugi-accent); }
+.tsugi-novel-setting-row output { text-align: end; color: var(--tsugi-muted); font-variant-numeric: tabular-nums; }
+.tsugi-novel-setting-toggle { grid-template-columns: minmax(0, 1fr) auto; }
+.tsugi-novel-setting-toggle input { width: 18px; height: 18px; accent-color: var(--tsugi-accent); }
+.tsugi-novel-tool-hint { margin:0; padding-block:8px 12px; border-block-start:1px solid var(--tsugi-line); font-size:12px; color:var(--tsugi-muted); }
+.tsugi-novel-setting-preview { grid-row:2; min-width:0; }
+.tsugi-novel-setting-preview > header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; margin-block-end:10px; }
+.tsugi-novel-setting-preview h3 { margin:0; font-size:15px; font-weight:700; }
+.tsugi-novel-setting-preview > header small { color:var(--tsugi-muted); font-size:12px; }
+.tsugi-novel-setting-preview .tsugi-lnreader-copy { margin-inline:0; padding-block:clamp(16px,3cqi,30px); border:1px solid var(--tsugi-line); border-radius:10px; overflow-wrap:anywhere; }
+.tsugi-novel-setting-preview .tsugi-lnreader-copy[data-novel-paper='app'] { background:var(--tsugi-canvas); color:var(--tsugi-ink); }
+.tsugi-novel-setting-preview h4 { margin:0; font-family:inherit; font-size:1.2em; font-weight:650; line-height:1.2; text-wrap:balance; }
+.tsugi-novel-setting-preview .tsugi-lnreader-copy p:last-child { margin-block-end:0; }
+.tsugi-novel-reset { justify-self: start; }
+.tsugi-novel-reading-settings-button svg { width: 15px; height: 15px; }
+.tsugi-novel-settings-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 24px));
+  max-height: min(620px, calc(100dvh - 40px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  color: var(--tsugi-ink);
+  background: var(--tsugi-surface);
+  border: 1px solid var(--tsugi-border);
+  border-radius: 12px;
+}
+.tsugi-novel-settings-dialog::backdrop { background: #0007; }
+.tsugi-novel-settings-dialog > header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-block-end: 10px; }
+.tsugi-novel-settings-dialog > header h2 { margin:0; font-size:18px; font-weight:700; letter-spacing:-.02em; }
+.tsugi-novel-setting-scope { display:grid; gap:6px; padding-block:8px 14px; margin-block-end:16px; border-block-end:1px solid var(--tsugi-line); }
+.tsugi-novel-setting-scope > div { display:flex; flex-wrap:wrap; gap:6px; }
+.tsugi-novel-setting-scope button[aria-pressed='true'] { box-shadow:inset 0 0 0 1px var(--tsugi-accent); color:var(--tsugi-ink); }
+.tsugi-novel-setting-scope p { margin:0; font-size:12px; color:var(--tsugi-muted); }
+.tsugi-lnreader-copy[data-novel-font='serif'] { font-family: Georgia, ui-serif, serif; }
+.tsugi-lnreader-copy[data-novel-font='sans'] { font-family:system-ui,sans-serif; }
+.tsugi-lnreader-copy[data-novel-paper='paper'] { color:#30291e; background:#f5efdc; color-scheme:light; }
+.tsugi-lnreader-copy[data-novel-paper='dark'] { color:#e8e6df; background:#15171b; color-scheme:dark; }
+.tsugi-lnreader-copy[data-novel-paper='warm'] { color:#f2e7db; background:#261b17; color-scheme:dark; }
+.tsugi-lnreader-copy[data-novel-paper='light'] { color:#202020; background:#fff; color-scheme:light; }
+.tsugi-lnreader-copy[data-novel-paper='mist'] { color:#29312f; background:#dfe6e2; color-scheme:light; }
+.tsugi-lnreader-copy:not([data-novel-paper='app']) { padding-block:clamp(12px, 3cqi, 28px); border-radius:8px; }
+.tsugi-lnreader-copy p { margin-block:var(--novel-paragraph-gap, 1.1em); }
+.tsugi-lnreader-copy [data-paragraph],.tsugi-novel-setting-preview .tsugi-lnreader-copy p { text-indent:var(--novel-first-line,0); }
+/* The desktop reading scroller has an inset at the top. Align the sticky
+ * meter with its visible edge so a clipped line cannot paint above it. */
+:root[data-host='desktop'] .tsugi-books-content { --novel-progress-inset:28px; }
+@media (max-width:760px) {
+  :root[data-host='desktop'] .tsugi-books-content { --novel-progress-inset:20px; }
+}
+.tsugi-novel-reading-progress {
+  position:sticky; inset-block-start:calc(0px - var(--novel-progress-inset, 0px)); z-index:2;
+  display:flex; align-items:center; gap:10px; margin-block-end:-6px;
+  min-height:28px; padding-inline:8px; background:var(--tsugi-canvas); color:var(--tsugi-muted);
+  font-size:12px; font-variant-numeric:tabular-nums;
+}
+.tsugi-novel-reading-progress progress { display:block; min-inline-size:0; flex:1; height:5px; accent-color:var(--tsugi-accent); }
+.tsugi-novel-reading-progress span { min-inline-size:4ch; text-align:end; }
+
+
+.tsugi-lnreader-chapter-filter { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
+.tsugi-lnreader-chapter-filter .tsugi-reading-global { flex:1 1 190px; min-width:0; }
+.tsugi-lnreader-copy [data-novel-search-current] { outline:2px solid currentColor; outline-offset:4px; border-radius:2px; }
+.tsugi-novel-settings-dialog > header { position:sticky; top:-14px; margin-block-start:-14px; padding-block:14px 6px; background:var(--tsugi-surface); z-index:1; }
+.tsugi-lnreader-reading > .tsugi-lnreader-chapter-filter {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  padding: 8px;
+  background: var(--tsugi-canvas);
+  border-block-end: 1px solid var(--tsugi-line);
+}
+@container light-novels (min-width: 860px) {
+  .tsugi-novel-settings-view .tsugi-novel-preferences { grid-template-columns:minmax(0,1.15fr) minmax(280px,1fr); column-gap:clamp(24px,3cqi,42px); align-items:start; }
+  .tsugi-novel-settings-view .tsugi-novel-preferences > p { grid-column:1 / -1; }
+  .tsugi-novel-settings-view .tsugi-novel-setting-preview { grid-column:2; grid-row:2; position:sticky; inset-block-start:20px; }
+}
+@media (forced-colors:active) {
+  .tsugi-novel-paper-sample { forced-color-adjust:none; }
+  .tsugi-novel-paper-choice:has(input:checked) { outline:1px solid Highlight; }
+  .tsugi-novel-setting-scope button[aria-pressed='true'] { outline:1px solid Highlight; }
+}
+
+/* Light Novels uses the same workspace roles as Manga: source rows, a poster
+ * grid and a series page. Only the book jacket and text reader differ. */
+.tsugi-novel-destinations{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-block-end:20px}
+.tsugi-novel-destinations button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding-inline:12px}
+.tsugi-novel-destinations svg{width:15px;height:15px;flex:none}
+.tsugi-novel-view:has(>.tsugi-novel-workspace[data-screen='reader']:not([hidden])) > .tsugi-novel-header{display:none}
+.tsugi-novel-workspace{min-width:0}
+.tsugi-novel-workspace-heading{flex-wrap:wrap;gap:12px;margin-block-end:16px}
+.tsugi-novel-workspace-heading h2{flex:1;min-width:8ch;margin:0;font:700 clamp(23px,3.8cqi,34px)/1.15 var(--offcut-reference-font,var(--tsugi-font));letter-spacing:-.025em;overflow-wrap:anywhere}
+.tsugi-novel-workspace-heading h2:focus,.tsugi-novel-edition-title:focus{outline:none}
+.tsugi-novel-workspace-status{margin:0 0 12px;font-size:13px}
+.tsugi-novel-workspace-status[role='status']{color:var(--tsugi-muted)}
+.tsugi-novel-extension-section{margin-block:24px}
+.tsugi-novel-subheading{flex-wrap:wrap;gap:8px;margin-block:0 12px}
+.tsugi-novel-subheading h3{margin:0;font-size:18px;font-weight:650;line-height:1.35}
+.tsugi-novel-subheading span,.tsugi-novel-row-copy small{color:var(--tsugi-muted);font-size:12px}
+.tsugi-novel-publisher{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.tsugi-novel-source-rows,.tsugi-novel-covers-grid,.tsugi-novel-chapter-list{padding:0;list-style:none}
+.tsugi-novel-source-rows{display:grid;gap:6px;margin-block:12px}
+.tsugi-novel-source-link,.tsugi-novel-extension-row{display:flex;align-items:center;gap:12px;min-height:64px;width:100%;text-align:start;margin:0}
+.tsugi-novel-row-copy{display:grid;gap:2px;flex:1;min-width:0;overflow-wrap:anywhere}
+.tsugi-novel-row-copy strong{font-size:14px;font-weight:620}
+.tsugi-novel-source-icon{color:var(--tsugi-muted);width:18px;height:18px;flex:none}
+.tsugi-novel-secondary:not(:hover){color:var(--tsugi-muted)}
+.tsugi-novel-filters{margin-block:0 14px;min-width:0}
+.tsugi-novel-covers-grid{margin-block:16px}
+.tsugi-novel-covers-grid>li{min-width:0}
+.tsugi-novel-cover-card{width:100%;min-width:0}
+.tsugi-novel-cover-card .tsugi-novel-cover{display:grid;place-items:center;position:relative;width:100%;height:auto;aspect-ratio:2/3;border-radius:8px;background:var(--tsugi-panel);overflow:hidden}
+.tsugi-novel-cover-card .tsugi-novel-cover img,.tsugi-novel-series-hero>.tsugi-novel-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.tsugi-novel-cover-card small{display:block;width:100%;color:var(--tsugi-muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsugi-novel-cover-card:focus-visible,.tsugi-novel-source-link:focus-visible{outline:2px solid var(--tsugi-accent);outline-offset:3px}
+.tsugi-novel-pagination{margin-block-start:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.tsugi-novel-pagination>span{font-size:12px;color:var(--tsugi-muted);font-variant-numeric:tabular-nums}
+.tsugi-novel-workspace .tsugi-novel-edition{padding:0}
+.tsugi-novel-workspace .tsugi-novel-series-hero>.tsugi-novel-cover{position:relative;display:grid;place-items:center;align-self:start;width:100%;max-width:180px;height:auto;aspect-ratio:2/3;border-radius:8px;background:var(--tsugi-panel);overflow:hidden}
+:root[data-host=desktop] .yomi-workspace .tsugi-novel-series-hero{min-height:240px;background:var(--tsugi-surface);color:var(--tsugi-ink)}
+:root[data-host=desktop] .yomi-workspace .tsugi-novel-series-hero::after{content:none}
+:root[data-host=desktop] .yomi-workspace .tsugi-novel-series-hero .tsugi-novel-edition-title{max-width:28ch;margin:5px 0 0;font:750 clamp(26px,4.7cqi,50px)/1.12 var(--offcut-reference-font,var(--tsugi-font));letter-spacing:-.028em;overflow-wrap:anywhere}
+.tsugi-novel-edition-source,.tsugi-novel-chapter-status,.tsugi-lnreader-copy>.tsugi-novel-reader-book{font-size:13px;color:var(--tsugi-muted)}
+.tsugi-novel-edition-source{overflow-wrap:anywhere}
+.tsugi-novel-workspace .tsugi-novel-series-hero .tsugi-series-actions{flex-wrap:wrap;margin-block-start:18px}
+.tsugi-novel-workspace .yomi-series-body:not(:has(.tsugi-novel-synopsis)){grid-template-columns:minmax(0,1fr)}
+.tsugi-novel-synopsis p{white-space:pre-line;font-size:13px}
+.tsugi-novel-chapter-list{margin:0;display:grid;gap:4px}
+.tsugi-novel-chapter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:start;width:100%;min-height:44px;margin:0;padding:8px 12px;scroll-margin-block:96px;overflow-wrap:anywhere}
+.tsugi-novel-chapter-item{display:flex;align-items:center;min-width:0;gap:4px;padding-inline-end:4px;border-block-end:1px solid var(--tsugi-line)}
+.tsugi-novel-chapter-item:nth-child(even){background:var(--tsugi-row-alt)}
+.tsugi-novel-chapter-item:is(:hover,:focus-within){background:var(--tsugi-row-hover)}
+/* Paint the current location on the whole row, not just its open button. */
+.tsugi-novel-chapter-item[data-current-chapter='true']{position:relative;background:var(--tsugi-row-active)}
+.tsugi-novel-chapter-item[data-current-chapter='true']::before{content:'';position:absolute;inset-block:0;inset-inline-start:0;inline-size:2px;background:var(--tsugi-accent);pointer-events:none}
+.tsugi-novel-chapter-check{flex:none;margin-inline-start:var(--reader-chapter-check-inset,8px);accent-color:var(--tsugi-accent)}
+.tsugi-novel-chapter-check:focus-visible{outline:2px solid var(--tsugi-accent);outline-offset:3px}
+.tsugi-novel-batch-progress{display:grid;gap:6px;overflow-wrap:anywhere}
+.tsugi-novel-batch-progress progress{width:min(100%,240px);height:8px;accent-color:var(--tsugi-accent)}
+.tsugi-novel-batch-progress summary{cursor:pointer;width:fit-content}
+.tsugi-novel-batch-progress ul{margin-block:5px 0;padding-inline-start:18px}
+.tsugi-novel-chapter-item[data-current-chapter='true'] .reader-chapter-main bdi{font-weight:650}
+.tsugi-novel-chapter-item .tsugi-novel-chapter-row,
+:root[data-host='desktop'] .yomi-workspace .tsugi-series-chapters .tsugi-novel-chapter-item .tsugi-novel-chapter-row{flex:1;min-width:0;width:auto;border:0;background:transparent}
+.tsugi-novel-chapter-actions{display:flex;align-items:center;gap:2px;flex:none}
+.tsugi-novel-chapter-actions .tsugi-reader-icon{width:34px;height:36px;border-radius:6px}
+.tsugi-novel-chapter-actions svg{width:16px;height:16px}
+.tsugi-novel-chapter-actions .tsugi-reader-icon:disabled:not([data-downloaded]){opacity:.42;cursor:default}
+.tsugi-novel-chapter-actions .tsugi-reader-icon[data-downloaded]{color:var(--tsugi-muted);opacity:1;cursor:default}
+.tsugi-novel-download-row .tsugi-lnreader-actions{justify-content:flex-end}
+.tsugi-novel-chapter-status{display:flex;align-items:center;white-space:nowrap;gap:5px;flex:none;font-size:11px}
+.tsugi-novel-chapter-status svg{width:15px;height:15px}
+.tsugi-novel-workspace .tsugi-lnreader-reading{max-inline-size:1080px;margin-inline:auto;min-width:0;padding-block-start:0}
+.tsugi-lnreader-reading-tools>button{min-height:40px}
+.tsugi-lnreader-copy>.tsugi-novel-reader-book{margin:0 0 5px;color:inherit;opacity:.78}
+.tsugi-novel-resume-card .tsugi-novel-cover{width:52px;height:auto;aspect-ratio:2/3;min-width:0;border-radius:5px;overflow:hidden}
+@container light-novels (max-width:560px){
+  .tsugi-novel-destinations{gap:4px 6px}
+  .tsugi-novel-destinations button{padding-inline:8px}
+  :root[data-host=desktop] .yomi-workspace .tsugi-novel-series-hero{grid-template-columns:74px minmax(0,1fr);padding:13px;gap:12px;min-height:0;align-items:start}
+  .tsugi-novel-workspace .tsugi-novel-series-hero .tsugi-series-actions{gap:6px;margin-block-start:10px}
+  .tsugi-novel-extension-row{flex-wrap:wrap;min-height:56px}
+  .tsugi-novel-extension-row .tsugi-lnreader-actions{margin-inline-start:auto}
+  .tsugi-novel-download-row{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start}
+  .tsugi-novel-download-row .tsugi-lnreader-actions{grid-column:2;justify-content:flex-start;margin-inline-start:0;gap:4px 6px}
+  .tsugi-novel-chapter-status{white-space:normal}
+  .tsugi-novel-chapter-row{gap:7px}
+}
+.tsugi-novel-catalogue-view{max-width:none}
+.tsugi-novel-catalogue-view>form{max-inline-size:720px}
+.tsugi-novel-catalogue-card{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.tsugi-novel-catalogue-card>div{min-width:0;width:100%}
+.tsugi-novel-catalogue-card .tsugi-novel-cover{display:grid;place-items:center;position:relative;width:100%;height:auto;aspect-ratio:2/3;border-radius:8px;background:var(--tsugi-panel);overflow:hidden}
+.tsugi-novel-catalogue-card .tsugi-novel-cover img{object-fit:contain}
+.tsugi-novel-catalogue-card .tsugi-novel-result-title{margin-block-start:8px}
+.tsugi-novel-catalogue-card h4{font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.tsugi-novel-catalogue-card p{font-size:11px;overflow-wrap:anywhere}
+.tsugi-novel-catalogue-card>.tsugi-read-action{margin-block-start:auto}
+@container light-novels (max-width:380px){
+  .tsugi-novel-workspace[data-screen='source'] .tsugi-novel-workspace-heading{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px}
+  .tsugi-novel-workspace[data-screen='source'] .tsugi-novel-workspace-heading h2{min-width:0;font-size:clamp(16px,5.4cqi,22px)}
+  .tsugi-novel-workspace[data-screen='source'] .tsugi-novel-workspace-heading>.tsugi-read-action{padding-inline:8px}
+  .tsugi-lnreader-browse.tsugi-novel-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+  .tsugi-lnreader-browse>button+button{grid-column:1/-1;justify-self:start}
+  .tsugi-novel-extension-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto}
+  .tsugi-novel-extension-row:has(.tsugi-lnreader-actions){grid-template-columns:18px minmax(0,1fr);row-gap:6px}
+  .tsugi-novel-extension-row .tsugi-lnreader-actions{grid-column:2;justify-self:start;margin:0}
+}
+@container light-novels (max-width:380px){
+  :root[data-host=desktop] .yomi-workspace .tsugi-novel-series-hero[data-long-title]{grid-template-columns:58px minmax(0,1fr)}
+  :root[data-host=desktop] .yomi-workspace .tsugi-novel-series-hero[data-long-title] .tsugi-novel-edition-title{font-size:clamp(21px,6.7cqi,26px);line-height:1.13}
+  .tsugi-lnreader-reading-tools{gap:6px}
+  .tsugi-lnreader-reading-tools>.tsugi-novel-compact-tool{inline-size:36px;flex:0 0 36px;min-width:36px;padding-inline:0;justify-content:center}
+  .tsugi-lnreader-reading-tools>.tsugi-novel-compact-tool>span{display:none}
+  .tsugi-lnreader-reading-tools>.tsugi-novel-compact-tool svg{flex:none}
+  :root[data-host=desktop] .tsugi-books-content .tsugi-novel-catalogue-view>form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+}
+
+/* Live Light Novel typography from the Desk, and the same controls on the shelf. */
+.tsugi-lnreader-copy[data-novel-paper=custom]{background:var(--novel-custom-paper);color:var(--novel-custom-ink)}
+.tsugi-lnreader-copy[data-novel-dropcap=true] :is([data-ui=novel-annotation-body]>p:first-child,h4+p)::first-letter{
+  float:inline-start;font-size:2.7em;font-weight:600;line-height:.95;margin-inline-end:.09em;margin-block-start:.1em;
+}
+.tsugi-novel-custom-theme,.tsugi-novel-custom-color-pickers{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.tsugi-novel-custom-theme{margin-block-start:10px}
+.tsugi-novel-custom-color-pickers label{display:flex;align-items:center;gap:6px;padding-block:4px}
+.tsugi-novel-custom-color-pickers input[type=color]{inline-size:42px;block-size:34px;border:1px solid var(--tsugi-line);border-radius:6px;background:var(--tsugi-panel);padding:3px}
+.tsugi-reader-desk .tsugi-novel-setting-controls{gap:16px}
+.tsugi-reader-desk .tsugi-novel-setting-rows legend{font-size:12px;font-weight:500}
+.tsugi-reader-desk .tsugi-novel-paper-choices{grid-template-columns:repeat(auto-fit,minmax(45px,1fr));gap:5px}
+.tsugi-reader-desk .tsugi-novel-paper-choice{padding:4px;font-size:9px;text-align:center;border-radius:6px}
+.tsugi-reader-desk .tsugi-novel-paper-sample{min-height:31px}
+.tsugi-reader-desk .tsugi-novel-setting-row{gap:5px;min-height:38px;font-size:12px}
+.tsugi-reader-desk .tsugi-novel-setting-row select{min-height:34px;padding:4px 5px}
+.tsugi-reader-desk .tsugi-novel-font-upload{font-size:12px}
+.tsugi-reader-desk .tsugi-novel-font-upload small{font-size:11px}

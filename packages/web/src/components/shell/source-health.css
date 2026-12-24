@@ -1,0 +1,78 @@
+.tsugi-source-health-inline {
+  display: inline-flex;
+  flex: none;
+  max-width: 100%;
+  color: var(--tsugi-muted, currentColor);
+}
+.tsugi-source-health-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .35rem;
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.tsugi-source-health-dot {
+  width: .44rem;
+  height: .44rem;
+  flex: none;
+  align-self: center;
+  border-radius: 50%;
+  background: var(--tsugi-muted, #9a9da0);
+}
+.tsugi-source-health-label[data-health="online"] .tsugi-source-health-dot { background: #54bf89; }
+.tsugi-source-health-label:is([data-health="offline"], [data-health="failed"]) .tsugi-source-health-dot { background: #f37478; }
+.tsugi-source-health-label:is([data-health="limited"], [data-health="checking"]) .tsugi-source-health-dot { background: #ddad6c; }
+.tsugi-source-health-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+}
+.tsugi-source-health-check svg { width: .9rem; height: .9rem; }
+.tsugi-source-health-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: .75rem;
+  width: 100%;
+  min-height: 44px;
+  text-align: start;
+  border-bottom: 1px solid var(--tsugi-line);
+}
+.tsugi-source-health-toggle > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--tsugi-muted);
+}
+.tsugi-source-health-toggle[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.tsugi-source-health-toggle:hover > svg { color: var(--tsugi-ink); }
+.tsugi-source-health-toggle:focus-visible { outline: 2px solid var(--tsugi-focus); outline-offset: 3px; }
+.tsugi-source-health-panel:not([hidden]) { display: grid; gap: .75rem; }
+.tsugi-source-health-summary-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .2rem .75rem;
+  padding: .55rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.tsugi-source-health-summary-title { font-weight: 550; overflow-wrap: anywhere; }
+.tsugi-source-health-operations {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .7rem;
+  font-size: .75rem;
+  color: var(--tsugi-muted, currentColor);
+}
+
+/* Keep the actual disclosure immediate so repeated clicks and focus stay
+ * responsive. Only the small directional cue moves. */
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-host='desktop'] .tsugi-source-health-toggle:not(:focus-visible)>svg {
+    transition:transform 140ms var(--tsugi-feedback-ease,ease-out);
+  }
+}
+.tsugi-source-health-operations time { font-variant-numeric:tabular-nums; }

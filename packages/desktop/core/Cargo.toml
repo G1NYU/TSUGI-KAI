@@ -6,14 +6,32 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# Research branch only. Normal and release builds retain the existing transport.
+resident-music-experiment = []
+# Research only; normal and release playback remain unchanged.
+direct-music-experiment = []
+
 [dependencies]
 aiostreams-container = { git = "https://github.com/AIOStreams/media", rev = "bf653d98b829417f3e62163b3a8fca10eeb623ce" }
 aiostreams-thumbs = { git = "https://github.com/AIOStreams/media", rev = "bf653d98b829417f3e62163b3a8fca10eeb623ce" }
 aiostreams-upscale = { git = "https://github.com/AIOStreams/media", rev = "bf653d98b829417f3e62163b3a8fca10eeb623ce" }
-host = { git = "https://github.com/AIOStreams/engine", tag = "v1.2.12" }
 libloading.workspace = true
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 url = "2"
+time = "0.3"
 ureq = "3.4"
+roxmltree = "0.20"
+getrandom = "0.4"
+base64 = "0.22"
+percent-encoding = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_NetworkManagement_WindowsFirewall", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_Threading"] }
+sha2 = "0.10"
+ttf-parser = "=0.25.1"
+flate2 = "1"
+crc32fast = "1"
+zip = { version = "8.6", default-features = false, features = ["deflate"] }

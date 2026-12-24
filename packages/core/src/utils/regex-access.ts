@@ -7,7 +7,6 @@ import {
   denyMessage,
   isUnrestricted,
   allowedUrls,
-  type AllowlistSource,
   type FetchResult,
   type SyncOverride,
   type UrlPartition,
@@ -95,7 +94,7 @@ export class RegexAccess {
 
   /** Takes that source's complete set, not a delta. */
   public static setSourcePatterns(
-    source: Exclude<AllowlistSource, 'settings'>,
+    source: 'templates' | 'community',
     patterns: string[]
   ): void {
     this._sourcePatterns.set(source, patterns);
@@ -103,7 +102,7 @@ export class RegexAccess {
   }
 
   public static setSourceUrls(
-    source: Exclude<AllowlistSource, 'settings'>,
+    source: 'templates' | 'community',
     urls: string[]
   ): void {
     this.service.setSource(source, urls);

@@ -4,43 +4,44 @@ import React from 'react';
 import { toast } from 'sonner';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
-import { tvLayout } from '@/lib/device';
-import type { AppUpdates } from '@/lib/hosts';
-import { applyLabel, updateStatus } from '@/lib/hosts/shell/updates';
+import { currentHost } from '@/lib/hosts';
+import { useRestoreFocus } from '@/lib/input';
+import {
+  applyLabel,
+  applyUpdate,
+  updateStatus,
+  useUpdateState,
+} from '@/lib/hosts/shell';
 
 /** Offered once a run; Settings keeps offering them. */
 const offered = new Set<string>();
 
-export function UpdatePrompt({ updates }: { updates: AppUpdates }) {
-  const update = updates.useStatus();
+export function UpdatePrompt() {
+  const update = useUpdateState();
   const ready = update?.state === 'ready' ? update : null;
   const [asking, setAsking] = React.useState<string | null>(null);
+  const restoreFocus = useRestoreFocus(!!asking);
   React.useEffect(() => {
     if (!ready || offered.has(ready.version ?? '')) return;
     offered.add(ready.version ?? '');
-    const text = updateStatus(ready, updates);
+    const text = updateStatus(ready);
     // A remote can't reach a toast.
-    if (tvLayout()) {
+    if (currentHost().tv) {
       setAsking(text);
       return;
     }
     toast.custom(
-      (id) => (
-        <UpdateCard
-          updates={updates}
-          text={text}
-          onLater={() => toast.dismiss(id)}
-        />
-      ),
+      (id) => <UpdateCard text={text} onLater={() => toast.dismiss(id)} />,
       { duration: Infinity }
     );
-  }, [ready, updates]);
+  }, [ready]);
   return (
     <Modal
       data-ui="dialog"
       data-name="update"
       open={!!asking}
       onOpenChange={(open) => !open && setAsking(null)}
+      onCloseAutoFocus={restoreFocus}
       title={t`Update ready`}
       description={asking}
       contentClass="max-w-md"
@@ -59,25 +60,17 @@ export function UpdatePrompt({ updates }: { updates: AppUpdates }) {
           autoFocus
           onClick={() => {
             setAsking(null);
-            updates.apply();
+            applyUpdate();
           }}
         >
-          {applyLabel(updates)}
+          {applyLabel()}
         </Button>
       </div>
     </Modal>
   );
 }
 
-function UpdateCard({
-  updates,
-  text,
-  onLater,
-}: {
-  updates: AppUpdates;
-  text: string;
-  onLater(): void;
-}) {
+function UpdateCard({ text, onLater }: { text: string; onLater(): void }) {
   return (
     <div data-ui="update-toast" className="w-full space-y-3">
       <div>
@@ -101,9 +94,9 @@ function UpdateCard({
           size="sm"
           intent="white"
           className="rounded-full"
-          onClick={updates.apply}
+          onClick={applyUpdate}
         >
-          {applyLabel(updates)}
+          {applyLabel()}
         </Button>
       </div>
     </div>

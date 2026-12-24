@@ -55,6 +55,11 @@ pub struct Updater {
 impl Updater {
     /// Nothing to update in a build Velopack did not pack, such as `cargo run`.
     pub fn start(emit: impl Fn(Outbound) + Send + 'static) -> Option<Updater> {
+        // Neither TSUGI distribution format follows the upstream update feed.
+        if cfg!(windows) || crate::tsugi_package_root().is_some() {
+            log::info!("upstream updates off: TSUGI Kai package");
+            return None;
+        }
         let installed = match auto_locate_app_manifest(LocationContext::FromCurrentExe) {
             Ok(locator) => locator.get_manifest_channel(),
             Err(e) => {

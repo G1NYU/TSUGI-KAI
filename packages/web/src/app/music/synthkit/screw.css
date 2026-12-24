@@ -1,0 +1,20 @@
+/* SynthKit: Screw. Import after synthkit.css. */
+/* ---------- Screw: one head in its own material ---------- */
+.sk-screwpart{position:relative;width:var(--_W);height:var(--_H);padding:0}
+.sk-screw[data-at=c]{left:50%;top:50%;translate:-50% -50%;width:min(calc(var(--_U) * .16),100%)}
+/* large: a taller head, so its shadow falls a little further */
+.sk-screw[data-size=large]{width:min(calc(var(--_U) * .24),100%);
+  box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * 100%),transparent),
+    inset calc(var(--_lx) * 1.4px) calc(var(--_ly) * 1.4px) 1.5px rgba(0,0,0,.22),
+    0 0 0 .5px color-mix(in oklab,var(--sk-core),#000 60%),
+    calc(var(--_sx) * 2px) calc(var(--_sy) * 2px) 2.5px rgba(0,0,0,calc(var(--sk-cast) * 1.6))}
+.sk-screw[data-drive]::before,.sk-screw[data-drive=cross]::after{content:"";position:absolute;left:50%;top:50%;width:64%;height:12%;translate:-50% -50%;border-radius:1px;
+  background:color-mix(in oklab,var(--sk-core),#000 55%);box-shadow:calc(var(--_sx) * .5px) calc(var(--_sy) * .5px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .6 * 100%),transparent)}
+.sk-screw[data-drive=cross]::after{rotate:90deg;box-shadow:calc(var(--_sy) * .5px) calc(var(--_sx) * -.5px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .6 * 100%),transparent)}
+.sk-screw[data-drive=slot]::before{rotate:-30deg}
+/* hex: a six-sided socket, its lit far wall a sliver on the shadow side under the dark */
+.sk-screw[data-drive=hex]::before,.sk-screw[data-drive=hex]::after{content:"";position:absolute;left:50%;top:50%;width:46%;height:46%;translate:-50% -50%;border-radius:0;box-shadow:none;
+  clip-path:polygon(25% 6.7%,75% 6.7%,100% 50%,75% 93.3%,25% 93.3%,0 50%);rotate:0deg}
+.sk-screw[data-drive=hex]::before{background:color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * 70%),transparent);translate:calc(-50% + var(--_sx) * .6px) calc(-50% + var(--_sy) * .6px)}
+.sk-screw[data-drive=hex]::after{background:color-mix(in oklab,var(--sk-core),#000 60%)}
+

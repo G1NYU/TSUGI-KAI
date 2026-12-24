@@ -1,0 +1,140 @@
+/*
+ * TSUGI / ambient working surfaces
+ *
+ * The approved rail, artwork heroes and player controls do not acquire a new
+ * material. One quiet, theme-bound light field carries the atmosphere down
+ * through each browsing workspace. No live backdrop filter or full-size
+ * animation is needed; the hero keeps its existing artwork transition.
+ */
+:root[data-host='desktop'] {
+  --tsugi-workspace-light-strength: 13%;
+  --tsugi-workspace-neutral-strength: 5%;
+  /* A working surface is a tactile but opaque material. Only existing panels
+     use this light lip, never flat navigation, bare text or circular icons. */
+  --tsugi-working-face: linear-gradient(160deg,
+    color-mix(in srgb,var(--tsugi-ink) 4%,var(--tsugi-surface)),
+    color-mix(in srgb,var(--tsugi-canvas) 12%,var(--tsugi-surface)));
+  --tsugi-working-lip: inset 0 1px 0 color-mix(in srgb,var(--tsugi-ink) 7%,transparent);
+  --tsugi-working-depth: 0 6px 20px rgb(0 0 0 / 12%);
+}
+:root[data-host='desktop'][data-tsugi-theme='moss'] {
+  --tsugi-workspace-light-strength: 8%;
+  --tsugi-workspace-neutral-strength: 3%;
+}
+/* Dead black is a deliberate absolute-black base, and imported studios have
+ * their own artwork and palette. Do not recolour either. */
+:root[data-host='desktop']:is([data-tsugi-theme='dune'],[data-tsugi-eclipse='on']) {
+  --tsugi-workspace-light-strength: 0%;
+  --tsugi-workspace-neutral-strength: 0%;
+}
+:root[data-host='desktop'] :is(.tsugi-direct-watch,.tsugi-oto,.tsugi-vault-root,.tsugi-read-root,.tsugi-app-settings-dialog .tsugi-intro-content) {
+  --tsugi-ambient-field:
+    linear-gradient(to bottom,var(--tsugi-canvas) 0%,transparent 112px),
+    radial-gradient(ellipse 75vw 96vh at 91% 76vh,
+      color-mix(in srgb,var(--tsugi-workspace-art-light,var(--tsugi-accent)) var(--tsugi-workspace-light-strength),transparent),transparent 82%),
+    radial-gradient(ellipse 80vw 72vh at 15% 23vh,
+      color-mix(in srgb,var(--tsugi-ink) var(--tsugi-workspace-neutral-strength),transparent),transparent 88%);
+}
+:root[data-host='desktop'] .tsugi-direct-watch[data-watch-layout='rail']:not([data-watch-playing],[data-trailer-cover]),
+:root[data-host='desktop'] .tsugi-oto[data-page='music'],
+:root[data-host='desktop'] .tsugi-vault-root.kura-page,
+:root[data-host='desktop'] .tsugi-read-root.yomi-workspace:not([data-read-view='book-reader']) {
+  background-image:var(--tsugi-ambient-field)!important;
+  background-repeat:no-repeat!important;
+}
+/* Watch already has cinematic artwork-to-canvas fades on its media heroes.
+ * Preserve that established paint there rather than placing a second light
+ * underneath an opaque, independently fading hero. Taste blends separately. */
+:root[data-host='desktop'] .tsugi-direct-watch:has(>div:not([hidden])>.tsugi-watch-hub[data-watch-pane]:is([data-watch-pane='home'],[data-watch-pane='discover'],[data-watch-pane='anime'],[data-watch-pane='asian-drama']),>div:not([hidden])>.tsugi-watch-hub>.tsugi-watch-content:not([hidden])>.tsugi-watch-detail) {
+  --tsugi-workspace-light-strength:0%;
+  --tsugi-workspace-neutral-strength:0%;
+}
+/* Do not create a rectangular opaque strip in the middle of the scene. The
+ * right-hand inspector and the browse body now look like one workspace. */
+:root[data-host='desktop'] .kura-page .tsugi-vault-workspace .tsugi-dashboard-right {
+  background:transparent;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-music-detail {
+  background-image:var(--tsugi-ambient-field);
+}
+:root[data-host='desktop'] .tsugi-global-settings.tsugi-world-setup.tsugi-app-settings-dialog .tsugi-intro-content {
+  background-image:var(--tsugi-ambient-field);
+}
+/* Existing raised surfaces only: the calendar has real card boundaries;
+ * the settings blueprint has its own existing material, so retain its
+ * shape and tokenised treatment, just give the working panel depth. */
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-release-card-open:not(:hover,:focus-visible) {
+  background:var(--tsugi-working-face);
+  box-shadow:var(--tsugi-working-lip);
+}
+:root[data-host='desktop'] .tsugi-app-settings-dialog.tsugi-settings-surface .tsugi-intro-content > section {
+  box-shadow:var(--tsugi-settings-lip),var(--tsugi-working-depth);
+}
+/* These are already raised working sections. Preserve their dimensions and
+ * the existing flat menu and icons, adding only a restrained surface light. */
+:root[data-host='desktop'] .tsugi-settings-surface .tsugi-settings-section {
+  box-shadow:var(--tsugi-settings-lip),var(--tsugi-working-depth);
+}
+:root[data-host='desktop'] .yomi-workspace .yomi-library-links > button:not(:hover,:focus-visible) {
+  background:var(--tsugi-working-face);
+  box-shadow:var(--tsugi-working-lip),var(--tsugi-working-depth);
+}
+/* Vault: Motrix-like instrument hierarchy, a single quiet surface rather
+ * than four separate cards or a series of divider rules. */
+:root[data-host='desktop'] .kura-page .tsugi-dashboard-center .tsugi-dashboard-metrics {
+  padding:12px clamp(12px,1.8vw,22px);
+  gap:12px clamp(12px,1.8vw,24px);
+  border-radius:var(--kura-radius);
+  background:var(--tsugi-working-face);
+  box-shadow:var(--tsugi-working-lip),var(--tsugi-working-depth);
+}
+:root[data-host='desktop'] .kura-page .tsugi-dashboard-metrics > div {
+  padding:4px 0;
+  min-height:84px;
+  border:0;
+  background:none;
+  align-items:flex-start;
+  justify-content:center;
+  gap:5px;
+  min-width:0;
+}
+:root[data-host='desktop'] .kura-page .tsugi-dashboard-metrics strong:not(.tsugi-dashboard-status-value) {
+  font-size:clamp(20px,2.1vw,34px);
+  line-height:1.15;
+  letter-spacing:-.025em;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+}
+:root[data-host='desktop'] .kura-page .tsugi-dashboard-metrics strong.tsugi-dashboard-status-value {
+  font-size:clamp(14px,1.2vw,17px);
+  line-height:1.25;
+}
+@media(max-width:760px) {
+  :root[data-host='desktop'] .kura-page .tsugi-dashboard-center .tsugi-dashboard-metrics {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    padding:12px;
+    gap:10px 12px;
+  }
+  :root[data-host='desktop'] .kura-page .tsugi-dashboard-metrics > div { min-height:70px; }
+  :root[data-host='desktop'] .kura-page .tsugi-dashboard-metrics strong:not(.tsugi-dashboard-status-value) { font-size:clamp(19px,4.2vw,25px); }
+}
+@media(forced-colors:active) {
+  :root[data-host='desktop'] {
+    --tsugi-workspace-light-strength:0%;
+    --tsugi-workspace-neutral-strength:0%;
+    --tsugi-working-face:Canvas;
+    --tsugi-working-lip:0 0 transparent;
+    --tsugi-working-depth:0 0 transparent;
+  }
+  :root[data-host='desktop'] .kura-page .tsugi-dashboard-center .tsugi-dashboard-metrics {
+    outline:1px solid CanvasText;
+    outline-offset:-1px;
+  }
+}
+/* The artwork mask already fades out; let the hero base join that same
+ * workspace rather than ending on an opaque horizontal edge. */
+@media (forced-colors:none) {
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-taste-desk .tsugi-taste-hero[data-taste-bleed] {
+    background:linear-gradient(to bottom,var(--tsugi-canvas) 72%,transparent);
+  }
+}

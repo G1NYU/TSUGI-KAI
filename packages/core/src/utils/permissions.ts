@@ -12,7 +12,6 @@ export const Permission = {
   Proxy: 'proxy',
   Service: 'service',
   Sabnzbd: 'sabnzbd',
-  Qbittorrent: 'qbittorrent',
   Webdav: 'webdav',
   CreateConfig: 'createConfig',
 } as const;

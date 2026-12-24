@@ -1,5 +1,6 @@
-import { Option, UserData } from '../db/index.js';
+﻿import { Option, UserData } from '../db/index.js';
 import { appConfig, constants } from '../utils/index.js';
+import { StremThruPreset } from './stremthru.js';
 import { TorznabPreset } from './torznab.js';
 
 export class KnabenPreset extends TorznabPreset {
@@ -37,7 +38,7 @@ export class KnabenPreset extends TorznabPreset {
         type: 'multi-select',
         required: false,
         showInSimpleMode: false,
-        options: this.torrentServices.map((service) => ({
+        options: StremThruPreset.supportedServices.map((service) => ({
           value: service,
           label: constants.SERVICE_DETAILS[service].name,
         })),
@@ -59,7 +60,6 @@ export class KnabenPreset extends TorznabPreset {
         ],
         default: [],
       },
-      this.torrentLookupOption,
       {
         id: 'useMultipleInstances',
         name: 'Use Multiple Instances',
@@ -80,7 +80,7 @@ export class KnabenPreset extends TorznabPreset {
         appConfig.builtins.knaben.defaultTimeout ??
         appConfig.presets.defaultTimeout,
       USER_AGENT: appConfig.http.defaultUserAgent,
-      SUPPORTED_SERVICES: this.torrentServices,
+      SUPPORTED_SERVICES: StremThruPreset.supportedServices,
       DESCRIPTION:
         'An addon to get debrid results from Knaben, an indexer proxy for several indexers, including The Pirate Bay, 1337x, RARBG, YTS, Nyaa.si and more.',
       OPTIONS: options,
@@ -96,10 +96,7 @@ export class KnabenPreset extends TorznabPreset {
     options: Record<string, any>
   ): string {
     return `${appConfig.bootstrap.internalUrl}/builtins/knaben/${this.base64EncodeJSON(
-      {
-        ...this.getBaseConfig(userData, services),
-        torrentLookup: options.torrentLookup,
-      },
+      this.getBaseConfig(userData, services),
       'urlSafe'
     )}/manifest.json`;
   }

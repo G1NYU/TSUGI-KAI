@@ -50,17 +50,6 @@ export function drawnArtwork(url: string): Drawn | undefined {
   return entry;
 }
 
-/** Artwork a plain image has shown, which a card drawn again shows at once. */
-const shownPlain = new Set<string>();
-
-export const wasShown = (url: string): boolean =>
-  shownPlain.has(artworkKey(url));
-
-export function markShown(url: string) {
-  if (shownPlain.size >= ADDRESSES_KEPT) shownPlain.clear();
-  shownPlain.add(artworkKey(url));
-}
-
 // Addresses left out of the cache are revoked once no card shows them.
 const shown = new Map<string, number>();
 const dropped = new Map<string, Worker>();

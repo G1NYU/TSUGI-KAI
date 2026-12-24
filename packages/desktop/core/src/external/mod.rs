@@ -293,6 +293,11 @@ impl External {
         });
     }
 
+    #[cfg(windows)]
+    pub fn idle_for_update(&self) -> bool {
+        self.session.lock().is_ok_and(|session| !session.as_ref().is_some_and(|s| s.backend.running()))
+    }
+
     pub fn close(&self) {
         if let Ok(mut session) = self.session.lock()
             && let Some(s) = session.take()

@@ -76,7 +76,6 @@ export async function publicInfo(req: Request) {
       features: FEATURES,
       // Not Branding's CustomCss, which stock clients apply too.
       css: appConfig.branding.appCustomCss || null,
-      community: appConfig.community.url,
       reports:
         appConfig.appReports.accept === 'off'
           ? null

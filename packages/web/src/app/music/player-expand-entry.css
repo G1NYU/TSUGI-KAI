@@ -1,0 +1,33 @@
+.oto-mini-expand {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 40px;
+  inline-size: 40px;
+  min-inline-size: 40px;
+  padding: 0;
+  color: var(--tsugi-ink);
+  border:0;
+  border-radius:var(--tsugi-radius-control,8px);
+  background:transparent;
+  box-shadow:none;
+}
+.oto-mini-expand > svg { inline-size: 15px; block-size: 15px; flex: none; }
+.oto-mini-expand:is(:hover,:focus-visible) { background:var(--tsugi-row-hover); }
+.oto-mini-expand:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+@media (max-width: 600px) {
+  .oto-mini-expand { min-block-size: 44px; inline-size:44px; min-inline-size: 44px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .oto-mini-expand { transition:background-color 140ms ease, scale 140ms cubic-bezier(.22,1,.36,1); }
+  .oto-mini-expand:active { scale:.96; }
+}
+@media (pointer: coarse) {
+  .oto-mini-expand { min-block-size: 44px; inline-size:44px; min-inline-size: 44px; }
+}
+@media (forced-colors: active) {
+  .oto-mini-expand { border: 1px solid ButtonText; }
+  .oto-mini-expand:focus-visible { outline-color: Highlight; }
+}

@@ -1,0 +1,43 @@
+// Register during project configuration, before Gradle resolves requested tasks.
+// Do not modify the pinned upstream checkout or attach tasks to buildSrc.
+gradle.beforeProject { project ->
+    if (project.path == ':' && project.name == 'kotatsu-parsers') {
+        project.pluginManager.withPlugin('org.jetbrains.kotlin.jvm') {
+            def descriptor = project.providers.gradleProperty('tsugiRedoDescriptorSource')
+            def staged = project.layout.buildDirectory.dir('tsugi-redo-descriptors/kotlin')
+            def stage = project.tasks.register('tsugiRedoDescriptorSources', Sync) {
+                from(descriptor.map { project.file(it) })
+                into(staged)
+                doFirst {
+                    if (!project.file(descriptor.get()).isFile()) {
+                        throw new GradleException('Missing Redo descriptor source')
+                    }
+                }
+            }
+            project.extensions.getByName('kotlin').sourceSets.getByName('main').kotlin.srcDir(staged)
+            project.tasks.configureEach { task ->
+                if (task.name == 'compileKotlin' || task.name == 'kspKotlin') task.dependsOn(stage)
+            }
+        }
+        project.pluginManager.withPlugin('java-library') {
+            def libraryJar = project.tasks.named('jar', Jar)
+            def destination = project.providers.gradleProperty('tsugiRedoRuntimeDir')
+            project.tasks.register('tsugiRedoJvmRuntime', Sync) {
+                dependsOn(libraryJar)
+                into(destination.map { project.file(it) })
+                from(libraryJar.flatMap { it.archiveFile })
+                // The upstream jar includes contract.output. Resolve only
+                // external runtime artifacts; fail rather than omit a non-JAR.
+                from({
+                    project.configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.collect { artifact ->
+                        if (!artifact.file.isFile() || !artifact.file.name.endsWith('.jar')) {
+                            throw new GradleException('Redo desktop runtime requires JVM JAR dependencies.')
+                        }
+                        artifact.file
+                    }
+                })
+                duplicatesStrategy = DuplicatesStrategy.FAIL
+            }
+        }
+    }
+}

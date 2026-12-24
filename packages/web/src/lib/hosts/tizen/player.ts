@@ -6,7 +6,7 @@ import {
   type EmbeddedSubtitles,
 } from '@/lib/subtitles/embedded';
 import type { FileSubtitle } from '@/lib/subtitles/file-subtitle';
-import { subtitleHeight, subtitleScale } from '@/lib/subtitles/style';
+import { subtitleHeight } from '@/lib/subtitles/style';
 import type { PictureSurface, SubtitleLayer } from '@/lib/subtitles/surface';
 import { ownTrackLabel } from '@/lib/playback/controller';
 import {
@@ -113,7 +113,6 @@ export const avPlayEngine: EngineFactory = (emit) => {
   let videoSize: { width: number; height: number } | null = null;
   let object: HTMLObjectElement | null = null;
   let liftHeight = subtitleHeight();
-  let sizeScale = subtitleScale();
   let layer: SubtitleLayer | null = null;
   let assFailed = false;
   let embedded: EmbeddedSubtitles | null = null;
@@ -283,7 +282,7 @@ export const avPlayEngine: EngineFactory = (emit) => {
         server: subtitles,
       },
       surface,
-      { delayMs, height: liftHeight, scale: sizeScale },
+      { delayMs, height: liftHeight },
       {
         assFailed,
         onAssFail() {
@@ -518,11 +517,9 @@ export const avPlayEngine: EngineFactory = (emit) => {
       showText();
       layer?.setDelay(ms);
     },
-    setStyle({ subtitleStyle, height }) {
+    setStyle({ height }) {
       liftHeight = height;
-      sizeScale = subtitleScale(subtitleStyle);
       layer?.setHeight(height);
-      layer?.setScale(sizeScale);
     },
     // Always beneath the page, which shows it where it draws nothing.
     setFrame(next) {

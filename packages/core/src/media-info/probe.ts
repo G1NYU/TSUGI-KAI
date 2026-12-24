@@ -24,38 +24,6 @@ export interface OpenedFile extends FileReader {
   name?: string;
 }
 
-/** A probed file, under each key of its release. */
-export interface Probed {
-  file: string;
-  releaseKeys: string[];
-  releaseFiles: number;
-  size: number | null;
-  title?: string;
-}
-
-async function keep(
-  record: MediaInfoRecord,
-  probed: Probed
-): Promise<ProbeOutcome> {
-  if (!appConfig.mediaInfo.storeProbes) {
-    await MediaInfoRepository.markProbed(probed.releaseKeys, probed.file);
-    return 'sent';
-  }
-  await MediaInfoRepository.upsert(
-    probed.releaseKeys.map((releaseKey) => ({
-      releaseKey,
-      file: probed.file,
-      origin: LOCAL_ORIGIN,
-      releaseFiles: probed.releaseFiles,
-      size: probed.size,
-      info: record,
-      version: MEDIA_INFO_VERSION,
-      title: probed.title,
-    }))
-  );
-  return 'stored';
-}
-
 export interface ProbeTarget {
   /**
    * Every key the release is known by, best first. With none, the result is
@@ -73,7 +41,7 @@ export interface ProbeTarget {
   dedupeKey?: string;
   delayMs?: number;
   open(signal: AbortSignal): Promise<OpenedFile>;
-  onProbed?(record: MediaInfoRecord, probed: Probed): Promise<void>;
+  onStored?(record: MediaInfoRecord, file: string): Promise<void>;
 }
 
 export type ProbeStage = 'waiting' | 'queued' | 'opening' | 'probing';
@@ -241,10 +209,6 @@ class MediaInfoProber extends EventEmitter {
     });
   }
 
-  settled(dedupeKey: string): Promise<unknown> {
-    return this.live.get(dedupeKey)?.settled ?? Promise.resolve();
-  }
-
   cancel(id: string): boolean {
     const job = this.jobs.get(id);
     if (!job) return false;
@@ -346,7 +310,6 @@ class MediaInfoProber extends EventEmitter {
     let outcome: ProbeOutcome = 'failed';
     let error: string | undefined;
     let record: MediaInfoRecord | undefined;
-    let probed: Probed | undefined;
     try {
       const reader = await untilAborted(
         job.target.open(abort.signal),
@@ -361,14 +324,21 @@ class MediaInfoProber extends EventEmitter {
       if (!record) {
         outcome = 'empty';
       } else if (job.target.releaseKeys.length && job.file) {
-        probed = {
-          file: job.file,
-          releaseKeys: job.target.releaseKeys,
-          releaseFiles: job.target.releaseFiles,
-          size: reader.size,
-          title: job.target.title,
-        };
-        outcome = await keep(record, probed);
+        const info = record;
+        const file = job.file;
+        await MediaInfoRepository.upsert(
+          job.target.releaseKeys.map((releaseKey) => ({
+            releaseKey,
+            file,
+            origin: LOCAL_ORIGIN,
+            releaseFiles: job.target.releaseFiles,
+            size: reader.size,
+            info,
+            version: MEDIA_INFO_VERSION,
+            title: job.target.title,
+          }))
+        );
+        outcome = 'stored';
       } else {
         outcome = 'applied';
       }
@@ -389,8 +359,8 @@ class MediaInfoProber extends EventEmitter {
       clearTimeout(timeout);
     }
     await this.finish(job, outcome, error, record);
-    if (record && probed) {
-      void job.target.onProbed?.(record, probed).catch(() => undefined);
+    if (record && outcome === 'stored' && job.file) {
+      void job.target.onStored?.(record, job.file).catch(() => undefined);
     }
   }
 

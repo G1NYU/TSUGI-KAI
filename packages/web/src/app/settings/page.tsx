@@ -1,3 +1,4 @@
+import './hub-settings-blueprint.css';
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -19,7 +20,6 @@ import {
   LuSmartphone,
   LuPalette,
   LuPanelsTopLeft,
-  LuSearch,
   LuTv,
   LuUser,
   LuVolume2,
@@ -28,22 +28,20 @@ import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@aiostreams/ui/tabs';
 import { Card } from '@aiostreams/ui/card';
 import { Button } from '@aiostreams/ui/button';
-import { TextInput } from '@aiostreams/ui/text-input';
+import { CompactSearch } from '@/components/shell/search-controls';
 import { Select } from '@aiostreams/ui/select';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
 import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
-import { touchScreen, tvLayout } from '@/lib/device';
-import { currentHost, type Host } from '@/lib/hosts';
-import { pickOnFocus } from '@/lib/input';
+import { currentHost } from '@/lib/hosts';
+import { shellHost } from '@/lib/hosts/shell';
 import { navigate, to } from '@/lib/paths';
 import { pageOpening } from '@/lib/page-open';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
-import { useLatest } from '@/hooks/use-latest';
 import { BackButton } from '@/components/back-button';
-import { FIT_WINDOW, PAGE_TOP, PageBody } from '@/components/shell/page';
+import { PageBody } from '@/components/shell/page';
 import { useSession } from '@/lib/jellyfin/session';
 import type { AiostreamsUser, WebActivity } from '@/lib/jellyfin/types';
 import { SettingsLayer, useLayer } from '@/lib/settings';
@@ -54,19 +52,20 @@ import {
   searchWords,
   SettingsPageHeader,
   SettingsSearch,
+  LocalWatchSettings,
   type Holds,
 } from './_components/settings-card';
 import { PlaybackSection } from './playback';
 import { PlayerSection } from './player';
 import { AudioSection } from './audio';
-import { SubtitlesSection } from './subtitles';
+import { SubtitlesSection, WatchSubtitleScope } from './subtitles';
 import { InterfaceSection } from './interface';
 import { BrowsingSection } from './browsing';
 import { ThemeSection } from './theme';
 import { CacheSection } from './cache';
 import { DownloadsSection } from './downloads';
 import { AccountSection } from './account';
-import { AppSection, AppSettingsSection } from './apps';
+import { AppSection, DesktopSection, AndroidSection } from './apps';
 import { AboutSection } from './about';
 
 type Group = 'watching' | 'look' | 'app';
@@ -87,10 +86,7 @@ const groupLabel = (group: Group) =>
 
 function sections(): Section[] {
   const host = currentHost();
-  const options = host.playerOptions ?? [];
-  const picture =
-    options.includes('hardware-decoding') ||
-    (!host.player && canPlayWithWebGpu());
+  const picture = !!shellHost() || (!host.player && canPlayWithWebGpu());
   return [
     {
       id: 'playback',
@@ -115,9 +111,7 @@ function sections(): Section[] {
     {
       id: 'audio',
       label: t`Audio`,
-      description: options.includes('audio-channels')
-        ? t`Language and output`
-        : t`Language`,
+      description: shellHost() ? t`Language and output` : t`Language`,
       icon: LuVolume2,
       group: 'watching' as const,
       holds: ['server', 'device'],
@@ -160,7 +154,7 @@ function sections(): Section[] {
       Content: ThemeSection,
     },
     // A touch screen has no keys to set, and a remote too few to move around.
-    ...(host.tv || touchScreen()
+    ...(host.tv || matchMedia('(pointer: coarse)').matches
       ? []
       : [
           {
@@ -200,7 +194,45 @@ function sections(): Section[] {
       group: 'app' as const,
       Content: CacheSection,
     },
-    ...appSection(host),
+    ...(host.name === 'desktop'
+      ? [
+          {
+            id: 'desktop',
+            label: t`Desktop app`,
+            description: t`Updates, Discord and troubleshooting`,
+            icon: LuMonitor,
+            group: 'app' as const,
+            holds: ['device'] as Holds[],
+            Content: DesktopSection,
+          },
+        ]
+      : []),
+    ...(host.name === 'android-app'
+      ? [
+          {
+            id: 'android',
+            label: t`Android app`,
+            description: t`Updates and troubleshooting`,
+            icon: host.tv ? LuTv : LuSmartphone,
+            group: 'app' as const,
+            holds: ['device'] as Holds[],
+            Content: AndroidSection,
+          },
+        ]
+      : []),
+    ...(host.settings
+      ? [
+          {
+            id: 'app',
+            label: host.settings.label,
+            description: host.settings.description,
+            icon: LuAppWindow,
+            group: 'app' as const,
+            holds: ['device'] as Holds[],
+            Content: AppSection,
+          },
+        ]
+      : []),
     {
       id: 'about',
       label: t`About`,
@@ -208,43 +240,6 @@ function sections(): Section[] {
       icon: LuInfo,
       group: 'app' as const,
       Content: AboutSection,
-    },
-  ];
-}
-
-function appSection(host: Host): Section[] {
-  const holds: Holds[] = ['device'];
-  if (host.settings)
-    return [
-      {
-        id: 'app',
-        label: host.settings.label,
-        description: host.settings.description,
-        icon: LuAppWindow,
-        group: 'app',
-        holds,
-        Content: AppSettingsSection,
-      },
-    ];
-  const { renderer, updates, discord, openLogs, diagnostics } = host;
-  if (
-    !host.app ||
-    !(renderer?.choose || updates || discord || openLogs || diagnostics)
-  )
-    return [];
-  return [
-    {
-      id: 'app',
-      label: host.app.label,
-      description: host.updates
-        ? host.discord
-          ? t`Updates, Discord and troubleshooting`
-          : t`Updates and troubleshooting`
-        : t`Troubleshooting`,
-      icon: host.tv ? LuTv : touchScreen() ? LuSmartphone : LuMonitor,
-      group: 'app',
-      holds,
-      Content: AppSection,
     },
   ];
 }
@@ -264,77 +259,21 @@ const SectionContent = React.memo(function SectionContent({
   return <section.Content />;
 });
 
-/** Memoised, so focus moving along the tabs leaves the panels alone. */
-const SectionPanels = React.memo(function SectionPanels({
-  all,
-  shown,
-}: {
-  all: Section[];
-  shown: string;
-}) {
-  return all.map((s) => (
-    <TabsContent
-      key={s.id}
-      value={s.id}
-      // Kept mounted, as Radix reads a panel's computed style each time it comes or goes.
-      forceMount
-      hidden={s.id !== shown}
-      tabIndex={-1}
-      data-ui="settings-panel"
-      data-name={s.id}
-      className="over-art space-y-6 duration-300 animate-in fade-in-0 slide-in-from-bottom-2"
-    >
-      {s.id === shown && (
-        <>
-          <SettingsPageHeader
-            title={s.label}
-            description={s.description}
-            icon={s.icon}
-          />
-          <s.Content />
-        </>
-      )}
-    </TabsContent>
-  ));
-});
-
-/** Memoised, so focus moving along the tabs renders only the tabs it changes. */
-const SettingsTab = React.memo(function SettingsTab({
-  section: s,
-  start,
-  ownFocus,
-  onFocusTab,
-  onBlurTab,
-  onPickTab,
+/** Memoised, so focus moving along the tabs leaves the open section alone. */
+const SectionPanel = React.memo(function SectionPanel({
+  section,
 }: {
   section: Section;
-  start: boolean;
-  ownFocus: boolean;
-  onFocusTab(id: string): void;
-  onBlurTab(): void;
-  onPickTab(id: string): void;
 }) {
-  const picking = pickOnFocus(() => onPickTab(s.id));
   return (
-    <TabsTrigger
-      value={s.id}
-      data-ui="settings-tab"
-      data-name={s.id}
-      data-nav-start={start || undefined}
-      data-focus={ownFocus ? 'own' : undefined}
-      className="over-art group"
-      onFocus={() => {
-        onFocusTab(s.id);
-        picking.onFocus();
-      }}
-      onBlur={(e) => {
-        onBlurTab();
-        picking.onBlur(e);
-      }}
-    >
-      <s.icon className="me-3 text-xl transition-transform duration-200 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
-      {s.label}
-    </TabsTrigger>
+    <>
+      <SettingsPageHeader
+        title={section.label}
+        description={section.description}
+        icon={section.icon}
+      />
+      <section.Content />
+    </>
   );
 });
 
@@ -346,16 +285,15 @@ function SearchField({
   onChange(value: string): void;
 }) {
   return (
-    <TextInput
+    <CompactSearch
       type="search"
       autoComplete="off"
       enterKeyHint="search"
       aria-label={t`Search settings`}
       placeholder={t`Search settings`}
-      leftIcon={<LuSearch className="text-lg" />}
       data-ui="settings-search"
       value={value}
-      onValueChange={onChange}
+      onChange={event=>onChange(event.currentTarget.value)}
     />
   );
 }
@@ -404,7 +342,7 @@ function SearchResults({
             key={s.id}
             data-ui="settings-panel"
             data-name={s.id}
-            className="over-art space-y-6"
+            className="space-y-6"
           >
             <SettingsPageHeader
               title={s.label}
@@ -428,16 +366,16 @@ function SearchResults({
   );
 }
 
-function DonateButton({ onClick }: { onClick(): void }) {
+function DonateButton({ onClick, align = 'center' }: { onClick(): void; align?: 'start' | 'index' | 'center' }) {
   return (
-    <div className="flex basis-full justify-center py-1">
+    <div className={cn('flex basis-full pt-1', align === 'center' ? 'justify-center' : 'justify-start', align === 'index' && 'px-2')}>
       <Button
         data-ui="settings-donate"
         size="sm"
         intent="gray-outline"
         className="rounded-full"
         leftIcon={<LuHeart />}
-        onClick={onClick}
+        onClick={currentHost().name === 'desktop' ? () => window.open('https://paypal.com/paypalme/giiinyu', '_blank', 'noopener,noreferrer') : onClick}
       >
         <Trans>Donate</Trans>
       </Button>
@@ -453,6 +391,7 @@ interface SettingsProps {
   whoseField: React.ReactNode;
   onQuery(query: string): void;
   onDonate(): void;
+  onPick?(id: string): void;
 }
 
 function NarrowSettings({
@@ -464,17 +403,18 @@ function NarrowSettings({
   whoseField,
   onQuery,
   onDonate,
+  onPick,
 }: SettingsProps & { picked: Section | undefined }) {
   // Latched, or a class added on a later render plays the entrance then.
   const [slidIn] = React.useState(pageOpening);
   if (picked)
     return (
-      <PageBody>
+      <PageBody className="tsugi-settings-surface tsugi-hub-settings">
         <div
           data-ui="settings-panel"
           data-name={picked.id}
           className={cn(
-            'over-art space-y-6',
+            'space-y-6',
             !slidIn &&
               'duration-300 animate-in fade-in-0 slide-in-from-bottom-2'
           )}
@@ -483,14 +423,14 @@ function NarrowSettings({
             title={picked.label}
             description={picked.description}
             icon={picked.icon}
-            leading={<BackButton fallback={to.settings(undefined, who)} />}
+            leading={onPick ? <Button intent="gray-outline" onClick={()=>onPick('')}><Trans>Back</Trans></Button> : <BackButton fallback={to.settings(undefined, who)} />}
           />
           <SectionContent section={picked} />
         </div>
       </PageBody>
     );
   return (
-    <PageBody>
+    <PageBody className="tsugi-settings-surface tsugi-hub-settings">
       <h1 data-ui="page-title" className="text-3xl font-bold">
         <Trans>Settings</Trans>
       </h1>
@@ -508,7 +448,7 @@ function NarrowSettings({
               <Card
                 data-ui="settings-tab-group"
                 data-name={group}
-                className="over-art divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
+                className="divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
               >
                 {items.map((s) => (
                   <button
@@ -516,9 +456,9 @@ function NarrowSettings({
                     type="button"
                     data-ui="settings-tab"
                     data-name={s.id}
-                    className="over-art flex w-full items-center gap-3 p-3 text-start transition-colors active:bg-gray-900 focus-visible:!-outline-offset-2 [@media(hover:hover)]:hover:bg-gray-900"
+                    className="flex w-full items-center gap-3 p-3 text-start transition-colors active:bg-gray-900 focus-visible:!-outline-offset-2 [@media(hover:hover)]:hover:bg-gray-900"
                     onClick={() =>
-                      navigate(to.settings(s.id, who), { over: true })
+                      onPick ? onPick(s.id) : navigate(to.settings(s.id, who), { over: true })
                     }
                   >
                     <s.icon className="flex-none text-xl text-[--muted]" />
@@ -534,18 +474,12 @@ function NarrowSettings({
               </Card>
             </div>
           ))}
-          <DonateButton onClick={onDonate} />
+          <DonateButton onClick={onDonate} align={currentHost().name === 'desktop' ? 'start' : 'center'} />
         </div>
       )}
     </PageBody>
   );
 }
-
-const WIDE_PAGE = cn(
-  'relative z-[1] flex flex-col gap-6 px-4 pb-6 lg:ps-0 lg:pe-10',
-  PAGE_TOP,
-  FIT_WINDOW
-);
 
 function WideSettings({
   all,
@@ -556,67 +490,78 @@ function WideSettings({
   whoseField,
   onQuery,
   onDonate,
+  onPick,
 }: SettingsProps & { active: Section }) {
-  // With no marker sliding, the tabs keep the usual focus mark.
+  // The settings index scrolls independently, so its selected state stays static.
   const still = useReducedMotion();
   // Built in the background, so a key can cut short a section still building.
   const shown = React.useDeferredValue(active.id);
-  const [focused, setFocused] = React.useState<string | null>(null);
-  // A pick is marked at once, as the section shown follows later.
-  const [picked, setPicked] = React.useState({ id: active.id, over: shown });
+  const desktop = currentHost().name === 'desktop';
   const searching = words.length > 0;
-  const open = (id: string) => {
-    setPicked({ id, over: shown });
-    onQuery('');
-    navigate(to.settings(id, who), { replace: true });
-  };
-  const pickTab = useLatest((id: string) => {
-    // Results stay up while focus passes the tabs to reach them.
-    if (!searching) open(id);
-  });
-  const onPickTab = React.useCallback(
-    (id: string) => pickTab.current(id),
-    [pickTab]
-  );
-  const onBlurTab = React.useCallback(() => setFocused(null), []);
-  const pane = React.useRef<HTMLDivElement>(null);
+  const layoutRef = React.useRef<HTMLDivElement>(null);
+  const indexRef = React.useRef<HTMLDivElement>(null);
+  // Match the visible settings groups, not the Donate action beneath them.
+  // The account cards may grow naturally when translated or more profiles exist.
   React.useLayoutEffect(() => {
-    pane.current?.scrollTo(0, 0);
-  }, [shown]);
+    const layout = layoutRef.current, index = indexRef.current;
+    if (!desktop || !layout || !index) return;
+    const groups = Array.from(index.querySelectorAll<HTMLElement>('[data-ui="settings-tab-group"]'));
+    const last = groups.at(-1), list = index.querySelector<HTMLElement>('[data-ui="settings-tabs"]');
+    if (!last || !list) return;
+    const measure = () => {
+      const bottom = Math.min(last.getBoundingClientRect().bottom, list.getBoundingClientRect().bottom);
+      layout.style.setProperty('--aio-settings-group-height', Math.max(0, bottom - index.getBoundingClientRect().top) + 'px');
+    };
+    const observer = new ResizeObserver(measure);
+    [index, list, ...groups].forEach(node => observer.observe(node));
+    measure();
+    return () => { observer.disconnect(); layout.style.removeProperty('--aio-settings-group-height'); };
+  }, [desktop, all.length]);
+  const open = (id: string) => {
+    onQuery('');
+    if(onPick) onPick(id);
+    else navigate(to.settings(id, who), { replace: true });
+  };
 
   return (
-    <div className={WIDE_PAGE}>
-      <h1 data-ui="page-title" className="text-3xl font-bold">
-        <Trans>Settings</Trans>
-      </h1>
+    <PageBody className="tsugi-settings-surface tsugi-hub-settings">
+      {desktop ? (
+        <header className="tsugi-aio-settings-header">
+          <h1 data-ui="page-title" className="text-3xl font-bold"><Trans>Settings</Trans></h1>
+          <SearchField value={query} onChange={onQuery} />
+        </header>
+      ) : (
+        <h1 data-ui="page-title" className="text-3xl font-bold"><Trans>Settings</Trans></h1>
+      )}
       <Tabs
-        value={searching ? '' : shown}
+        ref={layoutRef}
+        data-ui="settings-layout"
+        value={searching ? '' : active.id}
         onValueChange={open}
         activationMode="manual"
-        orientation="vertical"
-        marked={
-          focused ??
-          (picked.over === shown && !searching ? picked.id : undefined)
-        }
+        animated={false}
         variant="pill"
-        className="grid min-h-0 w-full flex-1 grid-cols-[240px,1fr] grid-rows-[minmax(0,1fr)] gap-6"
+        className="grid w-full grid-cols-[240px,minmax(0,1fr)] gap-6"
         triggerClass={cn(
           'h-9 w-full justify-start rounded-lg border-0 px-3 text-base',
           'data-[state=active]:bg-[--subtle] data-[state=active]:text-white dark:hover:text-white',
           'transition duration-200 hover:bg-white/[0.03] focus-visible:ring-0 focus-visible:ring-offset-0',
+          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--ring]',
           'motion-reduce:[[data-tv]_&]:focus-visible:bg-white/20'
         )}
-        // The sliding marker carries the focus mark, so the two move together.
-        indicatorClass="group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[--ring] [[data-tv]_&]:group-focus-visible:bg-white/20 [[data-tv]_&]:group-focus-visible:outline-none [html[data-pointer-focus]_&]:!outline-none"
         listClass="block h-fit w-full space-y-3"
       >
-        <div className="flex min-h-0 flex-col gap-3">
+        <div
+          ref={indexRef}
+          data-sticky
+          data-ui="settings-index"
+          className="sticky top-6 z-[1] flex max-h-[calc(100vh-3rem)] flex-col gap-3 self-start"
+        >
           {whoseField}
-          <SearchField value={query} onChange={onQuery} />
+          {!desktop && <SearchField value={query} onChange={onQuery} />}
           <TabsList
             data-ui="settings-tabs"
             data-nav-enter="[role=tab][data-state=active]"
-            loop={false}
             className="min-h-0 overflow-y-auto"
           >
             {grouped(all).map(([group, items]) => (
@@ -624,36 +569,56 @@ function WideSettings({
                 key={group}
                 data-ui="settings-tab-group"
                 data-name={group}
-                className="over-art border border-white/10 bg-gray-950/70 p-2"
+                className="border border-white/10 bg-gray-950/70 p-2"
               >
                 <p className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[--muted]">
                   {groupLabel(group)}
                 </p>
                 {items.map((s) => (
-                  <SettingsTab
+                  <TabsTrigger
                     key={s.id}
-                    section={s}
-                    start={!searching && s.id === active.id}
-                    ownFocus={!still || tvLayout()}
-                    onFocusTab={setFocused}
-                    onBlurTab={onBlurTab}
-                    onPickTab={onPickTab}
-                  />
+                    value={s.id}
+                    data-ui="settings-tab"
+                    data-name={s.id}
+                    data-nav-start={
+                      (!searching && s.id === active.id) || undefined
+                    }
+                    data-focus={still && !currentHost().tv ? undefined : 'own'}
+                    className="group"
+                    onFocus={() => {
+                      // Results stay up while focus passes the tabs to reach them.
+                      if (!searching) open(s.id);
+                    }}
+                  >
+                    <s.icon className="me-3 text-xl transition-transform duration-200 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+                    {s.label}
+                  </TabsTrigger>
                 ))}
               </Card>
             ))}
-            <DonateButton onClick={onDonate} />
+            <DonateButton onClick={onDonate} align={desktop ? 'index' : 'center'} />
           </TabsList>
         </div>
-        <div ref={pane} className="min-w-0 overflow-y-auto">
+        <div data-ui="settings-content" className="min-w-0">
           {searching ? (
             <SearchResults all={all} words={words} />
           ) : (
-            <SectionPanels all={all} shown={shown} />
+            all.map((s) => (
+              <TabsContent
+                key={s.id}
+                value={s.id}
+                tabIndex={-1}
+                data-ui="settings-panel"
+                data-name={s.id}
+                className="space-y-6 duration-300 animate-in fade-in-0 slide-in-from-bottom-2"
+              >
+                {s.id === shown && <SectionPanel section={s} />}
+              </TabsContent>
+            ))
           )}
         </div>
       </Tabs>
-    </div>
+    </PageBody>
   );
 }
 
@@ -766,7 +731,7 @@ export function SettingsPage({ tab, who }: { tab: string; who: string }) {
   return (
     <SettingsLayer value={layer}>
       {whose.target && !layer ? (
-        <PageBody>
+        <PageBody className="tsugi-settings-surface tsugi-hub-settings">
           <LoadingSpinner />
         </PageBody>
       ) : wide ? (
@@ -777,4 +742,28 @@ export function SettingsPage({ tab, who }: { tab: string; who: string }) {
       <DonationModal open={donation.isOpen} onOpenChange={donation.toggle} />
     </SettingsLayer>
   );
+}
+
+const watchPlaybackSections = ['playback','player','audio','subtitles','interface','theme','shortcuts'] as const;
+export type WatchPlaybackSection = typeof watchPlaybackSections[number];
+export function isWatchPlaybackSection(value: string): value is WatchPlaybackSection {
+  return (watchPlaybackSections as readonly string[]).includes(value);
+}
+
+/** Watch already supplies the settings navigation. Render the selected section
+ * directly and retain the same searchable cards without a second navigator. */
+export function WatchPlaybackSettings({section,subtitleScope}: {section: WatchPlaybackSection;subtitleScope?:React.ContextType<typeof WatchSubtitleScope>}){
+  const all=React.useMemo(()=>sections().filter(s=>isWatchPlaybackSection(s.id)),[]);
+  const [query,setQuery]=React.useState('');
+  const words=React.useDeferredValue(React.useMemo(()=>searchWords(query),[query]));
+  const donation=useDisclosure(false);
+  const picked=all.find(s=>s.id===section)??all[0];
+  return <LocalWatchSettings.Provider value={true}><WatchSubtitleScope.Provider value={subtitleScope}>
+    <div data-ui="settings-content" className="min-w-0 space-y-6">
+      <div className="tsugi-watch-settings-search"><SearchField value={query} onChange={setQuery}/></div>
+      {words.length?<SearchResults all={all} words={words}/>:<div data-ui="settings-panel" data-name={picked.id} className="space-y-6"><SectionPanel section={picked}/></div>}
+      <DonateButton onClick={donation.open} align="start"/>
+    </div>
+    <DonationModal open={donation.isOpen} onOpenChange={donation.toggle}/>
+  </WatchSubtitleScope.Provider></LocalWatchSettings.Provider>;
 }

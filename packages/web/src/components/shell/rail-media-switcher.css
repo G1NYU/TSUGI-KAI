@@ -1,0 +1,354 @@
+/* Soft Touch: one recessed track and a travelling, flat selection.
+   Keep the existing vertical/horizontal geometry and SelectionGlide handoff. */
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill'] {
+  --tsugi-media-dock-end-inset: 6px;
+  --tsugi-media-dock-skin: color-mix(in srgb,var(--tsugi-surface) 70%,var(--tsugi-panel));
+  --tsugi-pill-finish: none;
+  --tsugi-media-dock-selection: color-mix(in srgb,var(--tsugi-ink) 8%,var(--tsugi-media-dock-skin));
+  padding-block:var(--tsugi-media-dock-end-inset);
+  border-radius:16px;
+  background:var(--tsugi-media-dock-skin);
+  box-shadow:inset 2px 3px 5px #0007,inset -2px -2px 5px #ffffff07,0 1px 0 #ffffff08;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='true'] .tsugi-rail-media[data-selection-glide='pill'] {
+  border-radius:18px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill'] > button {
+  border-radius:12px;
+  padding-block-end:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill'] > button:hover:not(:disabled) {
+  color:var(--tsugi-ink);
+  background:color-mix(in srgb,var(--tsugi-ink) 7%,transparent);
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill'] > button[aria-current='page'] {
+  background:var(--tsugi-media-dock-selection);
+  box-shadow:none;
+  color:var(--tsugi-accent);
+}
+@media (forced-colors:none) {
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill'] > button[aria-current='page'] > svg {
+    color:color-mix(in srgb,var(--tsugi-accent) 70%,var(--tsugi-ink));
+    filter:drop-shadow(0 0 4px color-mix(in srgb,var(--tsugi-accent) 60%,transparent));
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill']:has(> .tsugi-selection-glide[data-ready]:not([hidden])) > button[aria-current='page'] {
+    background:transparent;
+    box-shadow:none;
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill']:has(> .tsugi-selection-glide[data-ready]:not([hidden])) > button[aria-current='page']:hover:not(:disabled) {
+    color:var(--tsugi-accent);
+    background:color-mix(in srgb,var(--tsugi-ink) 4%,transparent);
+  }
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill'] > .tsugi-selection-glide {
+  border-radius:11px;
+  background:var(--tsugi-media-dock-selection);
+  box-shadow:none;
+}
+@media (forced-colors:active) {
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill'] > .tsugi-selection-glide { display:none; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill'] > button[aria-current='page'],
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media[data-selection-glide='pill'] > button[aria-current='page']:hover:not(:disabled) {
+    background:Highlight;
+    color:HighlightText;
+  }
+}
+
+/* Keep the media dock on the same baseline in every hub. Scroll the
+   workspace links independently, including in compact desktop windows.
+   Very short windows still keep a single scrollable rail. */
+@media (min-height:640px) and (min-width:761px),(min-height:600px) and (max-width:760px) {
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body:has(.tsugi-rail-media[data-selection-glide='pill']) {
+    overflow:hidden;
+    scrollbar-gutter:auto;
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body:has(.tsugi-rail-media[data-selection-glide='pill']) > .tsugi-rail-workspace {
+    flex:1 1 auto;
+    overflow-x:hidden;
+    overflow-y:auto;
+    padding:3px 0;
+    scroll-padding-block:3px;
+  }
+}
+
+/* Keep artwork, account avatars and the wordmark at their native sizes. */
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui] button :is(svg[data-tsugi-icon],.tsugi-release-shortcut-icon),
+:root[data-host='desktop'] .tsugi-watch-settings-nav button svg[data-tsugi-icon] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+}
+
+/* Direct width and layout transitions avoid interpolating an inherited custom
+   property on every descendant every frame. All edges share one easing.
+   Motion reference: https://codepen.io/azrikahar/pen/YzWeqJE */
+:root[data-host='desktop'] {
+  --tsugi-rail-slide-duration:300ms;
+  --tsugi-rail-slide-ease:ease-in-out;
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-host='desktop'] .tsugi-desktop-rail,
+  :root[data-host='desktop'] .UI-AppLayoutSidebar__root:has(> .tsugi-desktop-rail) { transition:width var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease); }
+  :root[data-host='desktop'] :is(.tsugi-music-root,.tsugi-vault-root),
+  :root[data-host='desktop'] .UI-AppLayout__root.with-sidebar:has(> .UI-AppLayoutSidebar__root > .tsugi-desktop-rail) > .UI-AppLayout__root { transition:padding-inline-start var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease); }
+  :root[data-host='desktop'] :is(.tsugi-read-workspace,.tsugi-watch-hub[data-watch-layout='rail']) { transition:grid-template-columns var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease); }
+  :root[data-host='desktop'] .tsugi-workspace-titlebar { transition:padding-left var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease); }
+  :root[data-host='desktop'] .tsugi-workspace-titlebar::before,
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-workspace-titlebar::before,
+  :root[data-host='desktop'] .tsugi-oto .tsugi-music-detail,
+  :root[data-host='desktop'] .oto-workspace-backdrop,
+  :root[data-host='desktop'] .tsugi-oto > .tsugi-listening-dock { transition:left var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease); }
+  :root[data-host='desktop'] .tsugi-oto .oto-mini-player.tsugi-mini-player[data-player-material='glass'] { transition:left var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease),inline-size var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease); }
+  :root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-ui='server-home'] > [data-ui='hero'] {transition:margin-inline-start var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease),width var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease);}
+  :root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-ui='hero-content'] {transition:inset-inline-start var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease);}
+  :root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-ui='hero-backdrops'] [data-ui='backdrop-frame'] {transition:max-width var(--tsugi-rail-slide-duration) var(--tsugi-rail-slide-ease);}
+}
+
+/* One responsive width contract for Watch (including direct Watch), Music,
+ * Reader, Vault and the signed-in server/AIO layout. Only a deliberate
+ * collapse/expand changes the edge, never a cross-hub navigation. */
+:root[data-host='desktop'] {
+  --tsugi-rail-expanded:270px;
+  --tsugi-rail-collapsed:72px;
+}
+@media (max-width:1300px) and (min-width:761px) {
+  :root[data-host='desktop'] { --tsugi-rail-expanded:232px; }
+}
+@media (max-width:760px) {
+  :root[data-host='desktop'] {
+    --tsugi-rail-expanded:min(221px,52vw);
+    --tsugi-rail-collapsed:58px;
+  }
+}
+:root[data-host='desktop'] :is(
+  .tsugi-music-root:has(> .tsugi-desktop-rail),
+  .tsugi-read-workspace:has(> .tsugi-desktop-rail),
+  .tsugi-vault-root:has(.tsugi-desktop-rail),
+  .tsugi-video-shell:has(.tsugi-desktop-rail),
+  .tsugi-direct-watch[data-watch-layout='rail']
+) {
+  --tsugi-rail-width:var(--tsugi-rail-collapsed);
+}
+:root[data-host='desktop'] :is(
+  .tsugi-music-root:has(> .tsugi-desktop-rail[data-rail-open='true']),
+  .tsugi-read-workspace:has(> .tsugi-desktop-rail[data-rail-open='true']),
+  .tsugi-vault-root:has(.kura-rail.tsugi-desktop-rail[data-rail-open='true']),
+  .tsugi-video-shell:has(.tsugi-server-rail.tsugi-desktop-rail[data-rail-open='true']),
+  .tsugi-direct-watch:has(.tsugi-watch-shared-rail[data-rail-open='true'])
+) {
+  --tsugi-rail-width:var(--tsugi-rail-expanded);
+}
+
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-header > .tsugi-rail-brand {
+  justify-content:center;
+  text-align:center;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-brand-copy {
+  justify-items:center;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-signature {
+  justify-content:center;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='true']:not(.tsugi-watch-shared-rail) {
+  padding-inline:12px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false']:not(.tsugi-watch-shared-rail) {
+  padding-block-start:calc(var(--tsugi-window-strip) + 8px);
+  padding-inline:11px 12px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false']:not(.tsugi-watch-shared-rail) .tsugi-rail-body {
+  padding-inline:0;
+  scrollbar-gutter:auto;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false'] .tsugi-rail-signature .tsugi-brand-wordmark {
+  width:40px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false'] :is(
+  .tsugi-rail-context,.tsugi-rail-label,.oto-rail-collection-links,
+  .oto-rail-collection-copy,.oto-rail-album-toggle > span,
+  [data-rail-primary='search'] > :is(span,kbd),
+  .kura-rail-add > span,.kura-rail-add + .tsugi-rail-local > button > small
+) { display:none; }
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false'] :is(.tsugi-rail-local,.tsugi-rail-footer) > button > span:not(.tsugi-reading-unread-dot,.kura-connection-dot,.sr-only,[data-rail-icon]) {
+  position:absolute;
+  inline-size:1px;
+  block-size:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false'] .tsugi-rail-body :is(.tsugi-rail-local,.tsugi-rail-footer) > button:not(.tsugi-rail-toggle),
+:root[data-host='desktop'] .tsugi-oto .tsugi-desktop-rail[data-expanded='false'] .tsugi-rail-body .tsugi-rail-local > button:not([data-rail-primary='search']) {
+  position:relative;justify-content:center;justify-self:center;gap:0;min-width:0;
+  width:100%;height:44px;min-height:44px;padding:0;margin-inline:auto;font-size:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false'] .tsugi-rail-body [data-ui='watch-hub-navigation'] > button {
+  width:var(--tsugi-rail-tile-width);
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false'] [data-ui='watch-hub-navigation'] > .tsugi-rail-label:not(:first-child) {
+  display:block;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false'] :is(.oto-rail-collections > button,.oto-rail-album-toggle,.kura-rail-add) {
+  justify-content:center;gap:0;padding-inline:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false'] .tsugi-rail-media[data-selection-glide='pill'] {
+  display:grid;grid-template-columns:1fr;justify-items:center;gap:4px;padding-inline:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false'] .tsugi-rail-media[data-selection-glide='pill'] > button {
+  height:40px;min-height:40px;width:40px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-footer {
+  display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:center;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-body .tsugi-rail-footer > button.tsugi-rail-global {
+  height:40px;min-height:40px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-footer > .tsugi-rail-toggle {
+  display:grid;place-content:center;place-items:center;justify-self:center;flex:none;width:32px;height:32px;min-height:32px;
+  margin:0;padding:0;background:transparent;border:0;box-shadow:none;border-radius:8px;
+  color:var(--tsugi-muted);-webkit-app-region:no-drag;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-footer > .tsugi-rail-toggle:is(:hover,:focus-visible) {
+  color:var(--tsugi-ink);background:transparent;
+}
+@media (forced-colors:none) {
+  :root[data-host='desktop'] .tsugi-rail-footer > .tsugi-rail-toggle:not(:hover,:focus-visible) > svg {opacity:.85}
+}
+.tsugi-rail-tip {
+  position:fixed;z-index:90;pointer-events:none;background:var(--tsugi-panel);
+  color:var(--tsugi-ink);box-shadow:0 5px 25px #0007;border-radius:7px;padding:6px 12px;font-size:14px;
+}
+@media(max-width:760px) {
+  :root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false']:not(.tsugi-watch-shared-rail) {padding-inline:4px 5px;}
+  :root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='true'] .tsugi-rail-context {display:block;}
+  :root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='true'] [data-rail-primary='search'] > kbd {display:none;}
+  :root[data-host='desktop'] .tsugi-oto .tsugi-desktop-rail[data-area='music'][data-expanded='true'] .tsugi-rail-local > button:not([data-rail-primary='search']) {
+    justify-content:flex-start;gap:8px;padding-inline:8px;font-size:13px;
+  }
+  :root[data-host='desktop'] .tsugi-oto .tsugi-desktop-rail[data-area='music'][data-expanded='true'] .tsugi-rail-workspace .tsugi-rail-label {margin:8px;font-size:11px;}
+  :root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='true'] .tsugi-rail-media[data-selection-glide='pill'] {
+    grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding-inline:0;
+  }
+}
+
+/* The compact mouse rail can use 40px tiles. A touch rail needs four full,
+ * non-overlapping 44px targets even when forced colors hides the glide. */
+@media (pointer:coarse) {
+  :root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='false'] .tsugi-rail-media[data-selection-glide='pill'] > button {
+    inline-size:44px;
+    block-size:44px;
+    min-inline-size:44px;
+    min-block-size:44px;
+  }
+}
+
+/* The rail's width is the only expansion animation. Let its existing dock
+   reflow without transforming individual controls or forcing undersized cells. */
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-media[data-selection-glide='pill'] {
+  grid-template-columns:1fr;
+  justify-items:center;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-bottom {
+  container:tsugi-rail-bottom / inline-size;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-media[data-selection-glide='pill'] > button {
+  max-inline-size:40px;
+}
+@container tsugi-rail-bottom (min-width:170px) {
+  :root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-media[data-selection-glide='pill'] {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail[data-expanded] .tsugi-rail-media[data-selection-glide='pill'] > button {
+    max-inline-size:none;
+  }
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='true'] :is(.tsugi-rail-local,.tsugi-rail-footer) > button > span:not(.tsugi-reading-unread-dot,.kura-connection-dot,.sr-only,[data-rail-icon]) {
+  min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+:root[data-host='desktop'] .tsugi-desktop-rail[data-expanded='true'] :is(.tsugi-rail-context,.tsugi-rail-label) {
+  min-inline-size:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+:root[data-host='desktop'] .tsugi-rail-media > button[aria-busy='true'] {cursor:progress;color:var(--tsugi-ink)}
+
+/* Approved optical refinement only: preserve the shapes, flat navigation,
+ * established media-switcher skin, selection glide, wordmark and click boxes.
+ * Scope to the shared rails; never restyle player/hero or settings-page icons. */
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-expanded] :is(.tsugi-rail-local,.tsugi-rail-footer,.tsugi-rail-media) > button > :is(svg,.tsugi-release-shortcut-icon),
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-expanded] :is(.tsugi-rail-local,.tsugi-rail-footer) > button > [data-rail-icon] > svg {
+  inline-size:23px;block-size:23px;width:23px;height:23px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-expanded] :is(.tsugi-rail-local,.tsugi-rail-footer,.tsugi-rail-media) > button svg[stroke='currentColor'] {
+  stroke-width:2.05;
+}
+
+/* Expanded navigation uses one baseline grid: header, primary action,
+ * section heading and the first row pair share positions across workspaces.
+ * The collapsed rail, dock skin, account controls and nested collection links
+ * retain their existing specialized layouts. */
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] {
+  --tsugi-rail-row-height:44px;
+  --tsugi-rail-row-gap:6px;
+  --tsugi-rail-row-inset:12px;
+  padding-block-start:calc(var(--tsugi-window-strip) + 20px);
+  gap:12px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-header {
+  padding-block:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-header > .tsugi-rail-brand {
+  height:48px;min-height:48px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-body {
+  padding-block-start:0;padding-inline:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-workspace {
+  padding-block-start:3px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-workspace .tsugi-rail-local {
+  gap:var(--tsugi-rail-row-gap);padding:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-workspace .tsugi-rail-label {
+  margin:0;padding:16px var(--tsugi-rail-row-inset) 4px;
+  font-size:12px;line-height:16px;font-weight:500;letter-spacing:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-workspace .tsugi-rail-label:first-of-type {
+  padding-block-start:8px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-workspace :is([data-rail-primary='search'],.kura-rail-add) {
+  height:48px;min-height:48px;max-height:48px;box-sizing:border-box;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-workspace :is(.tsugi-watch-rail-search,.kura-rail-add) {
+  margin-block:0 var(--tsugi-rail-row-gap);
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-workspace .tsugi-rail-local > button:not([data-rail-primary]) {
+  height:var(--tsugi-rail-row-height);min-height:var(--tsugi-rail-row-height);
+  padding:0 var(--tsugi-rail-row-inset);gap:12px;
+  justify-content:flex-start;align-items:center;font-size:14px;line-height:1.3;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] .tsugi-rail-workspace .tsugi-rail-local > button[data-rail-primary='search'] {
+  padding:0 var(--tsugi-rail-row-inset);gap:12px;font-size:14px;
+  font-weight:400;line-height:1.35;border-radius:9px;color:var(--tsugi-ink);
+}
+@media(max-width:760px) {
+  :root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-rail-open][data-expanded='true'] {
+    padding-block-start:calc(var(--tsugi-window-strip) + 8px);gap:8px;
+  }
+}
+
+/* Below the split-scroll height, every rail scrolls as one column. Do not
+ * reserve a native scrollbar gutter in only some hubs: it steals 10px from
+ * their controls and shifts the visible edges during a hub switch. */
+@media (min-width:761px) and (max-height:639px) {
+  :root[data-host='desktop'] .tsugi-desktop-rail[data-ui] .tsugi-rail-body {
+    scrollbar-width:none;scrollbar-gutter:auto;
+  }
+}
+
+/* The Watch search tile is the shared primary search affordance, not a flat
+ * navigation item. Keep its silhouette, text and icon consistent in each hub. */
+:root[data-host='desktop'] .tsugi-desktop-rail[data-ui][data-area][data-expanded='false'] .tsugi-rail-body .tsugi-rail-local > button[data-rail-primary='search'] {
+  height:44px;min-height:44px;max-height:44px;border-radius:9px;
+}

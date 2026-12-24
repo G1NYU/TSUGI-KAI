@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Template } from '@aiostreams/core';
+import { Template, type CommunityItemPublic } from '@aiostreams/core';
 import {
   SearchIcon,
   AlertTriangleIcon,
@@ -8,6 +8,7 @@ import {
   HeartIcon,
   ScrollText,
   Share2Icon,
+  UserIcon,
   PuzzleIcon,
   CloudIcon,
   CloudOffIcon,
@@ -21,7 +22,6 @@ import { Drawer } from '@aiostreams/ui/drawer';
 import { cn } from '@aiostreams/ui/core/styling';
 import MarkdownLite from '../../markdown-lite';
 import { TemplateValidation } from '@/lib/templates/types';
-import type { CommunityListing } from '@/lib/community';
 import { templateRequirements } from '@/lib/templates/summary';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { TemplateValidationModal } from '../validation-modal';
@@ -49,17 +49,28 @@ interface TemplateBrowseStepProps {
   initialExpandedTemplate?: Template;
   /** Fired once the detail panel has been opened, so the caller can forget it. */
   onInitialExpandedConsumed?: () => void;
-  communityItems?: Record<string, CommunityListing>;
-  /** Opens the community site's submit page with an imported template JSON. */
+  communityItems?: Record<string, CommunityItemPublic>;
+  onLike?: (id: string) => void;
+  likeDisabledReason?: string;
+  /** Opens the list of the user's own shared templates. */
+  onMineOpen?: () => void;
+  /** Shares an imported template JSON verbatim with the community. */
   onShare?: (t: Template) => void;
-  submitUrl?: string;
+  /** Shown on a disabled share button when sharing is on but unavailable to this user. */
+  shareDisabledReason?: string;
 }
 
 /**
  * Source is the only badge that carries a real meaning — community templates
  * are written by strangers — so it is the only one that gets a colour.
  */
-export function SourceBadge({ template }: { template: Template }) {
+export function SourceBadge({
+  template,
+  community,
+}: {
+  template: Template;
+  community?: CommunityItemPublic;
+}) {
   const source = template.metadata.source;
   const label =
     source === 'builtin'
@@ -68,7 +79,9 @@ export function SourceBadge({ template }: { template: Template }) {
         ? 'From this instance'
         : source === 'external'
           ? 'Imported'
-          : 'Community';
+          : community?.federated
+            ? `From ${community.origin}`
+            : 'Community';
 
   return (
     <span
@@ -88,7 +101,9 @@ interface TemplateCardProps {
   template: Template;
   validation: TemplateValidation | undefined;
   onOpenDetail: (t: Template) => void;
-  community?: CommunityListing;
+  community?: CommunityItemPublic;
+  onLike?: (id: string) => void;
+  likeDisabledReason?: string;
 }
 
 function TemplateCard({
@@ -96,6 +111,8 @@ function TemplateCard({
   validation,
   onOpenDetail,
   community,
+  onLike,
+  likeDisabledReason,
 }: TemplateCardProps) {
   const hasWarnings = (validation?.warnings.length ?? 0) > 0;
   const hasErrors = (validation?.errors.length ?? 0) > 0;
@@ -136,7 +153,7 @@ function TemplateCard({
                 )}
               />
             )}
-            <SourceBadge template={template} />
+            <SourceBadge template={template} community={community} />
           </div>
         </div>
 
@@ -178,20 +195,34 @@ function TemplateCard({
       </button>
 
       {community && (
-        <div className="mt-3 pt-2.5 border-t border-gray-800/80 flex items-center gap-3 text-xs text-gray-500">
-          <span className="flex items-center gap-1">
-            <HeartIcon className="w-3.5 h-3.5" />
-            {community.likes}
-          </span>
-          <a
-            href={community.page}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="ml-auto hover:text-gray-300 hover:underline"
+        <div className="mt-3 pt-2.5 border-t border-gray-800/80 flex">
+          <Tooltip
+            trigger={
+              <span>
+                <button
+                  type="button"
+                  disabled={!onLike || community.federated}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onLike?.(community.id);
+                  }}
+                  className={cn(
+                    'flex items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors',
+                    !onLike || community.federated
+                      ? 'border-gray-800 text-gray-500 cursor-not-allowed'
+                      : 'border-gray-700 text-gray-400 hover:border-pink-500/40 hover:text-pink-300'
+                  )}
+                >
+                  <HeartIcon className="w-3.5 h-3.5" />
+                  {community.likes}
+                </button>
+              </span>
+            }
           >
-            On the community site
-          </a>
+            {community.federated
+              ? 'Likes only work for templates published on this instance'
+              : (likeDisabledReason ?? 'Like this template')}
+          </Tooltip>
         </div>
       )}
     </GlowCard>
@@ -209,6 +240,8 @@ function TemplateDetail({
   onLoadTemplate,
   onDeleteRequest,
   onShare,
+  shareDisabledReason,
+  community,
   onClose,
 }: {
   template: Template;
@@ -217,6 +250,8 @@ function TemplateDetail({
   onLoadTemplate: (t: Template) => void;
   onDeleteRequest: (t: Template) => void;
   onShare?: (t: Template) => void;
+  shareDisabledReason?: string;
+  community?: CommunityItemPublic;
   onClose: () => void;
 }) {
   const [showValidation, setShowValidation] = useState(false);
@@ -239,7 +274,7 @@ function TemplateDetail({
     <div className="flex flex-col gap-5 h-full min-h-0">
       <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
-          <SourceBadge template={template} />
+          <SourceBadge template={template} community={community} />
           <span className="text-xs text-gray-500">
             v{template.metadata.version || '1.0.0'} · by{' '}
             {template.metadata.author}
@@ -387,17 +422,22 @@ function TemplateDetail({
             >
               Delete this imported template
             </Tooltip>
-            {onShare && (
+            {(onShare || shareDisabledReason) && (
               <Tooltip
                 trigger={
-                  <IconButton
-                    icon={<Share2Icon className="w-4 h-4" />}
-                    intent="gray-outline"
-                    onClick={() => onShare(template)}
-                  />
+                  <span>
+                    <IconButton
+                      icon={<Share2Icon className="w-4 h-4" />}
+                      intent="gray-outline"
+                      disabled={!onShare}
+                      onClick={() => onShare?.(template)}
+                    />
+                  </span>
                 }
               >
-                Share this JSON on the community site
+                {onShare
+                  ? 'Share this JSON with the community (updates your existing submission of the same name)'
+                  : shareDisabledReason}
               </Tooltip>
             )}
           </>
@@ -505,8 +545,11 @@ export function TemplateBrowseStep({
   initialExpandedTemplate,
   onInitialExpandedConsumed,
   communityItems,
+  onLike,
+  likeDisabledReason,
+  onMineOpen,
   onShare,
-  submitUrl,
+  shareDisabledReason,
 }: TemplateBrowseStepProps) {
   const [detailTemplate, setDetailTemplate] = useState<Template | null>(null);
   const isDesktop = useMediaQuery('(min-width: 640px)');
@@ -593,6 +636,8 @@ export function TemplateBrowseStep({
               validation={templateValidations[template.metadata.id]}
               onOpenDetail={setDetailTemplate}
               community={communityItems?.[template.metadata.id]}
+              onLike={onLike}
+              likeDisabledReason={likeDisabledReason}
             />
           ))
         )}
@@ -604,16 +649,20 @@ export function TemplateBrowseStep({
             ? `${totalTemplateCount} setup${totalTemplateCount === 1 ? '' : 's'}`
             : `${filteredTemplates.length} of ${totalTemplateCount}`}
         </span>
-        <div className="flex items-center gap-3">
-          {submitUrl && (
-            <a
-              href={submitUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-gray-500 hover:text-gray-300 hover:underline"
+        <div className="flex gap-2">
+          {onMineOpen && (
+            <Tooltip
+              trigger={
+                <IconButton
+                  intent="gray-outline"
+                  size="sm"
+                  icon={<UserIcon className="w-4 h-4" />}
+                  onClick={onMineOpen}
+                />
+              }
             >
-              Share yours on the community site
-            </a>
+              My shared templates
+            </Tooltip>
           )}
           <Tooltip
             trigger={
@@ -651,6 +700,8 @@ export function TemplateBrowseStep({
             }}
             onDeleteRequest={onDeleteRequest}
             onShare={onShare}
+            shareDisabledReason={shareDisabledReason}
+            community={communityItems?.[detailTemplate.metadata.id]}
             onClose={() => setDetailTemplate(null)}
           />
         )}

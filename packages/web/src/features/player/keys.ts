@@ -1,6 +1,5 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
-import { tvLayout } from '@/lib/device';
 import {
   CHAPTER_SNAP_MS,
   chapterAt,
@@ -15,7 +14,7 @@ import {
   type ActionId,
 } from '@/lib/input';
 import { useLatest } from '@/hooks/use-latest';
-import { toggleStats, type PlayerController } from '@/lib/playback/controller';
+import type { PlayerController } from '@/lib/playback/controller';
 import { canUpscale } from '@/lib/playback/player-choice';
 import { pickUpscaling, upscalingOn } from '@/lib/playback/upscaling';
 import { settings } from '@/lib/settings';
@@ -41,12 +40,6 @@ const RESTART_CHAPTER_MS = 3000;
 /** `quiet` leaves the controls hidden. */
 type Outcome = boolean | void | 'quiet';
 
-const CONTROL =
-  '[data-ui=player-button], [data-ui=player-middle-button], [data-ui=seek-bar]';
-
-const shownControl = (el: HTMLElement) =>
-  !el.matches(':disabled') && el.getClientRects().length > 0;
-
 interface PlayerKeys {
   player: PlayerController;
   /** The controls, which Back leaves before it leaves the player. */
@@ -55,9 +48,8 @@ interface PlayerKeys {
   ready: boolean;
   /** A live stream, which Select doesn't pause while the controls are hidden. */
   live?: boolean;
+  /** Whether the controls show, which Back hides first on a TV. */
   visible(): boolean;
-  /** Up from a wake alone, which `hide` puts away. */
-  woken(): boolean;
   wake(): void;
   stir?: () => void;
   glancing(): boolean;
@@ -81,28 +73,11 @@ interface PlayerKeys {
 /** The player's shortcuts, each of which also shows the controls. */
 export function usePlayerKeys(keys: PlayerKeys): void {
   const latest = useLatest(keys);
-  const { subtitle, loaded } = keys.player.state;
+  const { subtitle } = keys.player.state;
   const lastSubtitle = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (subtitle) lastSubtitle.current = subtitle;
   }, [subtitle]);
-  const lastControl = React.useRef<HTMLElement | null>(null);
-  React.useEffect(() => {
-    if (!loaded) lastControl.current = null;
-  }, [loaded]);
-  React.useEffect(() => {
-    const note = (e: FocusEvent) => {
-      const el = e.target;
-      if (
-        el instanceof HTMLElement &&
-        el.matches(CONTROL) &&
-        latest.current.root.current?.contains(el)
-      )
-        lastControl.current = el;
-    };
-    document.addEventListener('focusin', note);
-    return () => document.removeEventListener('focusin', note);
-  }, [latest]);
 
   React.useEffect(() => {
     const k = () => latest.current;
@@ -186,29 +161,27 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       step(sign);
       return 'quiet';
     };
-    // In the TV layout Up and Down change channel or bring the controls back, as a remote has its own volume keys.
+    // A remote's own volume keys set a TV's volume, so Up and Down change channel or bring the controls back.
     const upDown = (sign: number): Outcome => {
-      if (!tvLayout()) return nudgeVolume(sign);
+      if (!currentHost().tv) return nudgeVolume(sign);
       // Down moves down the list, to the next channel.
       if (!k().visible() && k().zap?.step) return zapStep(-sign);
       focusControls();
     };
-    /** The skip button while it shows, else the control used last, else play. */
+    /** The skip button while it shows, else play. */
     const focusControls = () => {
       const root = k().root.current;
-      const last = lastControl.current;
       const target =
         root?.querySelector<HTMLElement>('[data-ui=skip-segment] button') ??
-        (last && root?.contains(last) && shownControl(last) ? last : null) ??
         [
           ...(root?.querySelectorAll<HTMLElement>('[data-name=play]') ?? []),
-        ].find(shownControl);
+        ].find((el) => el.getClientRects().length);
       if (target) focusOn(target);
     };
 
-    const quietly = (act: () => void): Outcome => {
+    const playKey = (toggle: () => void): Outcome => {
       const quiet = !k().visible();
-      act();
+      toggle();
       if (quiet) return 'quiet';
     };
     const skip = (sign: number, repeat: boolean): Outcome => {
@@ -224,29 +197,27 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       'player.controls': () => {
         if (keyboardFocus()) return false;
         if (k().endScrub(true)) return;
-        const { skipSegment } = k();
         if (
-          skipSegment &&
           k().root.current?.querySelector(
             '[data-ui=skip-segment][data-visible]'
           )
         )
-          return quietly(skipSegment);
+          return call(k().skipSegment);
         // Play then takes the next press.
         if (k().visible() || (k().live && !player().state.paused))
           return focusControls();
-        return quietly(() => k().togglePlay());
+        return playKey(() => k().togglePlay());
       },
       'player.playPause': () =>
-        quietly(() => {
+        playKey(() => {
           if (!k().endScrub(true)) k().togglePlay();
         }),
       'player.play': () =>
-        quietly(() => {
+        playKey(() => {
           if (!k().endScrub(true) && player().state.paused) k().togglePlay();
         }),
       'player.pause': () =>
-        quietly(() => {
+        playKey(() => {
           if (!player().state.paused) k().togglePlay();
         }),
       'player.stop': () => k().onBack(),
@@ -264,10 +235,7 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       },
       'player.previousChapter': () => chapterStep(-1),
       'player.nextChapter': () => chapterStep(1),
-      'player.skipSegment': () => {
-        const { skipSegment } = k();
-        return skipSegment ? quietly(skipSegment) : false;
-      },
+      'player.skipSegment': () => call(k().skipSegment),
       'player.previous': () => call(k().onPrevious),
       'player.next': () => call(k().onNext),
       'player.volumeUp': () => upDown(1),
@@ -312,7 +280,7 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       'player.stats': () => {
         const { stats } = player();
         if (!stats) return false;
-        toggleStats(stats);
+        stats.show(stats.page ? null : stats.pages[0].id);
       },
       'player.upscaling': () => {
         if (!canUpscale()) return false;
@@ -340,15 +308,13 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       )
     );
     stops.push(
-      onAction('back', (input) => {
+      onAction('back', () => {
         if (k().endScrub(false)) return;
         const el = keyboardFocus();
         if (el && k().root.current?.contains(el)) {
           el.blur();
           k().hide();
-        }
-        // Off a TV, a keyboard's Escape leaves at once: the controls come up with every move of the mouse.
-        else if ((tvLayout() || input !== 'Escape') && k().woken()) k().hide();
+        } else if (currentHost().tv && k().visible()) k().hide();
         else if (!currentHost().back?.()) k().onBack();
       })
     );

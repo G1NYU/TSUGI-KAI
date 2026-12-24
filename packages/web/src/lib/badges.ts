@@ -6,7 +6,6 @@ import {
   type VersionField,
   type VersionText,
 } from './versions';
-import { readPackLinks } from './packs';
 
 export interface Badge {
   label: string;
@@ -143,7 +142,9 @@ export function readBadgeSettings(raw: string | undefined): BadgeSettings {
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (!isObject(parsed)) return { links: [], badges: [] };
     return {
-      links: readPackLinks(parsed.links),
+      links: Array.isArray(parsed.links)
+        ? parsed.links.map(link).filter((l): l is string => !!l)
+        : [],
       badges: Array.isArray(parsed.badges) ? all(parsed.badges, ownBadge) : [],
     };
   } catch {

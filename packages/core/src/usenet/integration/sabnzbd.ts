@@ -13,11 +13,14 @@ import { appConfig } from '../../utils/index.js';
 import { addUsenetNzb, removeForArr } from './library.js';
 import { baseName, stripNzbExt, stripReleaseExt } from './naming.js';
 import { getUsenetProviders, getUsenetLiveStats } from './dashboard/index.js';
-import { isCensusLive, censusAgeMs, censusProgress } from './standing.js';
+import {
+  isCensusShadowLive,
+  censusShadowAgeMs,
+  censusShadowProgress,
+} from './census-shadow.js';
 import { arrConfigured } from '../../arr/index.js';
-import { sanitizeShareName } from '../../shares/index.js';
-import { completedJobPath } from './share-provider.js';
-import { advertisedCategories } from './arr-bridge.js';
+import { completedJobPath, sanitizeShareName } from './share-provider.js';
+import { advertisedCategories } from './categories.js';
 import { nzoIdFor, hashFromNzoId } from './sabnzbd-ids.js';
 
 const logger = createLogger('usenet/sabnzbd');
@@ -96,7 +99,7 @@ function pendingCensus(entry: UsenetLibraryEntry): boolean {
     !appConfig.usenet.arrWaitForCensus ||
     entry.origin !== 'sabnzbd' ||
     (entry.status !== 'available' && entry.status !== 'degraded') ||
-    !isCensusLive(entry.nzbHash)
+    !isCensusShadowLive(entry.nzbHash)
   ) {
     return false;
   }
@@ -104,7 +107,7 @@ function pendingCensus(entry: UsenetLibraryEntry): boolean {
   // timeout instead of the full census. Without one "condemn later" has no
   // later, so the hold lasts as long as the audit does.
   if (!arrConfigured()) return true;
-  const age = censusAgeMs(entry.nzbHash) ?? 0;
+  const age = censusShadowAgeMs(entry.nzbHash) ?? 0;
   return age < appConfig.usenet.arrCensusHoldTimeout * 1000;
 }
 
@@ -112,9 +115,9 @@ function sabStatusFor(entry: UsenetLibraryEntry): SabnzbdStatus {
   return pendingCensus(entry) ? 'Downloading' : sabStatus(entry.status);
 }
 
-async function queuePercentage(entry: UsenetLibraryEntry): Promise<number> {
+function queuePercentage(entry: UsenetLibraryEntry): number {
   if (!pendingCensus(entry)) return Math.round(entry.progress * 100);
-  const progress = await censusProgress(entry.nzbHash);
+  const progress = censusShadowProgress(entry.nzbHash);
   if (!progress || progress.total === 0) return 0;
   return Math.min(99, Math.floor((100 * progress.sampled) / progress.total));
 }
@@ -142,11 +145,14 @@ async function storageFor(entry: UsenetLibraryEntry): Promise<string> {
 }
 
 function completedUnix(entry: UsenetLibraryEntry): number {
-  return toUnix(entry.completedAt ?? entry.lastUsedAt);
+  return entry.completedAt
+    ? Math.floor(entry.completedAt / 1000)
+    : toUnix(entry.lastUsedAt);
 }
 
 const toMb = (bytes: number): string => (bytes / 1_000_000).toFixed(2);
-const toUnix = (ms: number): number => Math.floor(ms / 1000);
+const toUnix = (iso: string): number =>
+  Math.floor(new Date(iso).getTime() / 1000);
 const humanSize = (bytes: number): string => formatBytes(bytes, 1000);
 
 function csv(value: string | undefined): string[] {
@@ -166,13 +172,13 @@ function entryName(entry: UsenetLibraryEntry): string {
 }
 
 /** A `mode=queue` slot (active imports projected as in-flight downloads). */
-async function queueSlot(entry: UsenetLibraryEntry, index: number) {
+function queueSlot(entry: UsenetLibraryEntry, index: number) {
   const mb = entry.bytesTotal;
-  const percentage = await queuePercentage(entry);
+  const percentage = queuePercentage(entry);
   const mbLeft = Math.max(0, Math.round(mb * (1 - percentage / 100)));
   const ageDays = Math.max(
     0,
-    Math.floor((Date.now() - entry.addedAt) / DAY_MS)
+    Math.floor((Date.now() - new Date(entry.addedAt).getTime()) / DAY_MS)
   );
   return {
     status: sabStatusFor(entry),
@@ -332,9 +338,7 @@ async function buildQueue(
   params: Record<string, string>
 ): Promise<SabnzbdResult> {
   const { entries, total, start } = await listEntries('active', params);
-  const slots = await Promise.all(
-    entries.map((e, i) => queueSlot(e, start + i))
-  );
+  const slots = entries.map((e, i) => queueSlot(e, start + i));
   const mb = entries.reduce((n, e) => n + e.bytesTotal, 0);
   const mbLeft = entries.reduce(
     (n, e) => n + Math.max(0, e.bytesTotal - e.bytesDone),

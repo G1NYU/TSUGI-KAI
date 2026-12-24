@@ -1,16 +1,10 @@
 import { t } from '@lingui/core/macro';
-import type { AppPlayer, PageMessage, ShellBridge } from '@/bridge';
+import type { FloatingAction } from '@/lib/music/floating-player';
+import type { DlnaStatus } from './music-dlna';
 import type { HostEvent } from '@/lib/downloads/types';
 import type { LicenseList } from '@/lib/licenses';
-import type { PlayerFeature } from '@/lib/playback/controller';
 import type { TimeRange } from '@/lib/playback/playhead';
 import type { Span } from '@/lib/subtitles/align';
-import type {
-  FileChoice,
-  Network,
-  StreamStats,
-  TorrentHealth,
-} from '@/lib/streams';
 import { createLive, useLive } from '@/lib/live-value';
 
 /** A track as the app's player lists it; `url` is where an added one came from. */
@@ -33,11 +27,48 @@ export type VideoOutput = 'mpv' | 'system' | 'compatibility';
 
 /** `external` marks what the player in its own window sends. */
 export type ShellMessage =
+  | { type: 'read-result'; request: string; data: unknown; error: string | null }
+  | { type: 'backup-result'; request: string; data: unknown; error: string | null }
+  | { type: 'tsugi-release-result'; request: string; data: unknown; error: string | null }
+  | { type: 'tsugi-update-progress'; request: string; bytesDownloaded: number; totalBytes: number; speed: number; phase: 'downloading' | 'verifying-hash' }
+  | { type: 'tsugi-update-result'; request: string; data: unknown; error: string | null }
+  | { type: 'subtitle-font-result'; request: string; data: unknown; error: string | null }
+  | { type: 'reader-pocket-result'; request: string; data: unknown; error: string | null }
+  | { type: 'torbox-result'; request: string; data: unknown; error: string | null }
+  | { type: 'stremio-result'; request: string; data: unknown; error: string | null }
+  | { type: 'refract-status-changed'; profileId: number; data: unknown; error: string | null }
+  | { type: 'music-brainz-catalogue-result'; request: string; data: unknown; error: string | null }
+  | { type: 'music-brainz-album-result'; request: string; data: unknown; error: string | null }
+  | { type: 'music-network-result'; request: string; data: unknown; error: string | null }
+  | { type: 'music-dlna-result'; request: string; data: DlnaStatus | null; error: string | null }
+  | { type: 'deezer-metadata-result'; request: string; data: unknown; error: string | null }
+  | { type: 'soundcloud-search-result'; request: string; tracks: unknown[]; complete: boolean; error: string | null }
   | {
       type: 'youtube-resolved';
       request: string;
       url: string | null;
       originalLanguage?: string;
+    }
+  | { type: 'music-audio-gapless-transition'; request: string; epoch: number }
+  | { type: 'music-audio-crossfade-ready'; request: string; url: string; seconds: number; epoch: number }
+  | { type: 'music-audio-meter'; request: string; level: number }
+  | { type: 'music-audio-format'; request: string; codec: string | null; sampleRate: number | null; bitrate: number | null; channels: number | null }
+  | { type: 'music-browser-meter'; request: string; level: number | null }
+  | { type: 'music-audio-dsp'; request: string; error: string | null }
+  | { type: 'music-audio-outputs'; request: string; devices: { id: string; label: string }[]; error: string | null }
+  | {
+      type: 'music-audio-state';
+      request: string;
+      status: 'loading' | 'playing' | 'paused' | 'ended' | 'stopped' | 'output-unavailable' | 'error';
+      position: number;
+      duration: number;
+      error: string | null;
+    }
+  | {
+      type: 'youtube-music-result';
+      request: string;
+      data: unknown;
+      error: string | null;
     }
   | {
       type: 'player-state';
@@ -57,14 +88,8 @@ export type ShellMessage =
       fullscreen?: boolean;
       passthrough?: boolean;
       external?: boolean;
-      /** From a player whose subtitles the page draws. */
-      videoWidth?: number;
-      videoHeight?: number;
-      frameRate?: number;
     }
   | { type: 'player-tracks'; tracks: AppTrack[]; external?: boolean }
-  /** A line of the subtitle picked from the player's tracks, which a player that draws none hands over as it shows. */
-  | { type: 'player-subtitle-text'; text: string; durationMs: number }
   /** When lines of the file's subtitle asked for with `player-subtitle-lines` show. */
   | { type: 'player-subtitle-lines'; track: string; lines: Span[] }
   /** Answers `player-subtitle-index`: each of the file's own subtitles' lines by track, or null without an index. */
@@ -107,6 +132,10 @@ export type ShellMessage =
     }
   | { type: 'fullscreen'; value: boolean }
   | { type: 'pip'; value: boolean }
+  | { type: 'music-floating'; value: boolean }
+  | { type: 'music-floating-command'; epoch: number; command: FloatingAction }
+  | { type: 'music-desktop-preferences'; preferences: MusicDesktopPreferences; hardwareAccelerationActive: boolean;
+      error: 'invalid-shortcuts' | 'shortcut-conflict' | 'tray-unavailable' | 'write-failed' | null }
   /** A tap on the small video, a drag of it starting, where it is as it drags, or where it let go, in the page's pixels. */
   | { type: 'player-frame'; event: 'tap' | 'grabbed' }
   | { type: 'player-frame'; event: 'moving' | 'moved'; x: number; y: number }
@@ -119,7 +148,6 @@ export type ShellMessage =
   | { type: 'player-engine'; name: string }
   | { type: 'mpv-config'; text: string }
   | { type: 'mpv-shaders'; names: string[] }
-  | { type: 'subtitle-font' }
   | {
       type: 'player-stats';
       stats: Record<string, unknown>;
@@ -135,9 +163,7 @@ export type ShellMessage =
       platform: string;
       mpv: string | null;
       ffmpeg: string | null;
-      /** The stream engine's release; missing from older apps. */
-      engine?: string;
-      /** The app's player and its version. */
+      /** The Android app's player and its version. */
       player?: string;
       /** Whether the app can re-encode sound to Dolby Digital. */
       ac3Encoder?: boolean;
@@ -171,10 +197,18 @@ export type ShellMessage =
     }
   | {
       type: 'discord-status';
-      state: 'connected' | 'not-found' | 'failed' | 'refused';
+      state: 'disabled' | 'private' | 'needs-setup' | 'idle' | 'connected' | 'not-found' | 'failed' | 'refused';
       message: string | null;
     }
+  | {
+      type: 'discord-account';
+      state: 'unavailable' | 'unlinked' | 'pending' | 'linked' | 'working' | 'error';
+      account: { username: string; displayName: string | null } | null;
+      error: string | null;
+    }
   | { type: 'link'; url: string }
+  | { type: 'music-opened-file'; token: string; name: string }
+  | { type: 'music-original-unavailable' }
   | { type: 'voice-hearing'; level?: number; text: string | null }
   | {
       type: 'voice-result';
@@ -187,34 +221,30 @@ export type ShellMessage =
   | {
       type: 'download-state';
       folder: string;
+      vault_rate_mib?: number;
+      aria2_available?: boolean;
+      persistence_error?: 'read' | 'write';
       jobs: Extract<HostEvent, { type: 'state' }>['jobs'];
     }
+  | {
+      type: 'vault-retry-result';
+      request: string;
+      outcome: 'resume' | 'fresh' | 'queued' | 'changed' | 'unavailable' | 'missing-destination' | 'unsafe-destination' | 'existing-file' | 'unverified-partial';
+      destination: string | null;
+      review: string | null;
+      bytes: number;
+    }
+  | { type: 'vault-video-opened'; request: string; accepted: boolean }
+  | { type: 'github-progress-export-result'; request: string; file: string | null; error: string | null }
+  | { type: 'open-community-result'; request: string; opened: boolean }
+  | { type: 'media-planner-result'; request: string; data: unknown; error: string | null }
+  | { type: 'vault-prioritize-result'; request: string; outcome: 'prioritized' | 'changed' | 'unavailable' }
   | {
       type: 'download-progress';
       id: string;
       bytes: number;
       total: number | null;
       speed: number;
-    }
-  | { type: 'stream-ready'; id: string; url: string }
-  | { type: 'stream-files'; id: string; files: FileChoice[] }
-  | { type: 'stream-problem'; id: string; problem: string }
-  | { type: 'stream-failed'; id: string; reason: string }
-  | { type: 'stream-corrupt'; id: string }
-  | { type: 'stream-stats'; id: string; stats: StreamStats }
-  | {
-      type: 'torrent-scraped';
-      request: string;
-      torrents: Record<string, TorrentHealth>;
-    }
-  | { type: 'engine-cache'; used: number; limit: number }
-  | { type: 'engine-networks'; networks: Network[] }
-  | {
-      type: 'engine-probed';
-      request: string;
-      status: number | null;
-      size: number | null;
-      error: string | null;
     };
 
 /** A press on the system's media controls; positions and offsets are milliseconds. */
@@ -223,93 +253,90 @@ export type MediaKey =
   | { action: 'seek'; position: number }
   | { action: 'skip'; offset: number };
 
+/** The AIOStreams apps' bridge to their player and system, on the desktop and Android. */
+interface ShellBridge {
+  protocol: number;
+  version: string;
+  /** `windows`, `macos`, `linux` or `android`. */
+  platform: string;
+  /** The Android app on a TV. */
+  tv?: boolean;
+  /** The Android app on a device with a speech recogniser. */
+  voice?: boolean;
+  /** The app can play in picture-in-picture: the Android app where the device has it, and the Windows app. */
+  pip?: boolean;
+  /** The app can draw its video small over the page, with `player-frame`. */
+  miniPlayer?: boolean;
+  musicFloating?: boolean;
+  musicFloatingCatalogue?: boolean;
+  musicBrainzAlbum?: boolean;
+  mediaPlanner?: boolean;
+  traktTracking?: boolean;
+  traktHype?: boolean;
+  communityMediaThreads?: boolean;
+  communityThreads?: readonly string[];
+  musicBrainzCatalogue?: boolean;
+  musicBrainzCredits?: boolean;
+  musicBrainzEditions?: boolean;
+  musicBrainzAppearances?: boolean;
+  musicTaskbar?: boolean;
+  musicDesktopPreferences?: boolean;
+  musicDlna?: boolean;
+  browserAudioMeter?: boolean;
+  youtubeMusic?: boolean;
+  youtubeMusicQuality?: boolean;
+  deezerMetadata?: boolean;
+  vaultYouTubePlaylists?: boolean;
+  vaultVideo?: boolean;
+  youtubeMusicMoods?: boolean;
+  youtubeMusicPaging?: boolean;
+  youtubeMusicDiscography?: boolean;
+  youtubeMusicArtistRadio?: boolean;
+  youtubeMusicAlbumRadio?: boolean;
+  youtubeMusicLyrics?: boolean;
+  storyCatalogue?: boolean;
+  amvCatalogue?: boolean;
+  soundcloudMusic?: boolean;
+  musicNetwork?: boolean;
+  nativeMusicAudio?: boolean;
+  nativeMusicOutputs?: boolean;
+  nativeMusicGapless?: boolean;
+  nativeMusicCrossfade?: boolean;
+  torbox?: boolean;
+  /** Session-only direct addon registry in the trusted bundled Windows app. */
+  stremioAddons?: boolean;
+  simkl?: boolean;
+  reading?: boolean;
+  readingWebview?: boolean;
+  readingSetup?: boolean;
+  novelSources?: boolean;
+  backupStore?: boolean;
+  tsugiReleaseCheck?: boolean;
+  tsugiReleaseInstall?: boolean;
+  tsugiInstalledVersion?: string | null;
+  tsugiInstalledCommit?: string | null;
+  subtitleFontFiles?: boolean;
+  readerPocket?: boolean;
+  /** The app sends a controller's buttons as `gamepad` messages. */
+  gamepadButtons?: boolean;
+  /** The system's 12- or 24-hour clock, where the app can tell. */
+  hours24?: boolean;
+  /** The device's name. */
+  device: string;
+  /** The app's own id for this device, where it keeps one. */
+  deviceId?: string;
+  send(message: { type: string; [key: string]: unknown }): void;
+  subscribe(listener: (message: ShellMessage) => void): () => void;
+}
+
+declare global {
+  interface Window {
+    aiostreamsApp?: ShellBridge;
+  }
+}
+
 export function appBridge(): ShellBridge | undefined {
   return window.aiostreamsApp;
-}
-
-/** Apps from before they said it name our renderer in their user agent, and offered the choice on Android TVs. */
-export function appRenderer(): { active: boolean; choice: boolean } {
-  const bridge = appBridge();
-  return (
-    bridge?.renderer ?? {
-      active: /\bAIOStreams\b/.test(navigator.userAgent),
-      choice: bridge?.platform === 'android' && !!bridge.tv,
-    }
-  );
-}
-
-const NO_PLAYER: AppPlayer = { features: [], options: [] };
-
-export function appPlayer(): AppPlayer {
-  const bridge = appBridge();
-  if (!bridge) return NO_PLAYER;
-  return bridge.player ?? olderPlayer(bridge);
-}
-
-const SHARED: AppPlayer = {
-  features: ['audio', 'chapters', 'stats', 'headers', 'upscaling', 'anyFormat'],
-  options: [
-    'cache-size',
-    'hardware-decoding',
-    'dolby-vision',
-    'audio-channels',
-    'passthrough',
-    'dialogue-boost',
-    'night-mode',
-    'audio-delay',
-  ],
-};
-
-function olderPlayer({
-  platform,
-  tv,
-  pip,
-  miniPlayer,
-}: ShellBridge): AppPlayer {
-  const flagged: PlayerFeature[] = [
-    ...(miniPlayer ? ['miniPlayer' as const] : []),
-    ...(pip ? ['pictureInPicture' as const] : []),
-  ];
-  switch (platform) {
-    case 'tizen':
-    case 'webos':
-      return { features: ['audio', 'anyFormat', ...flagged], options: [] };
-    case 'android':
-      return {
-        features: [
-          ...SHARED.features,
-          ...flagged,
-          'skips',
-          'controlsShown',
-          'otherEngine',
-        ],
-        options: [
-          ...SHARED.options,
-          'engine-choice',
-          'mpv-config',
-          'background-play',
-          'gpu-subtitles',
-          'passthrough-auto',
-          'hdr-subtitle-brightness',
-          ...(tv ? (['frame-rate', 'tunneling'] as const) : []),
-        ],
-      };
-    default:
-      return {
-        features: [
-          ...SHARED.features,
-          ...flagged,
-          ...(pip ? ['pipControls' as const] : []),
-          'launch',
-        ],
-        options: [
-          ...SHARED.options,
-          'mpv-folder',
-          'video-output',
-          'audio-device',
-        ],
-      };
-  }
 }
 
 /** A line for the app's log, which its problem reports show; the console's in a browser. */
@@ -326,7 +353,7 @@ export type ShellAnswer<T extends ShellMessage['type']> = Extract<
 
 /** Sends `message` and resolves with the first `answer` it gets. */
 export function ask<T extends ShellMessage['type']>(
-  message: PageMessage,
+  message: { type: string; [key: string]: unknown },
   answer: T,
   opts: {
     timeoutMs?: number;
@@ -370,3 +397,15 @@ export function bridgeStore<T extends ShellMessage['type']>(type: T) {
   });
   return { get: last.get, use: () => useLive(last) };
 }
+
+
+/** App-local Windows preferences. Global Ctrl+Alt chords are off unless explicitly assigned. */
+export type MusicDesktopPreferences = {
+  closeToTray: boolean;
+  minimizeToTray: boolean;
+  preventSleep: boolean;
+  hardwareAcceleration: boolean;
+  previousKey: string | null;
+  playPauseKey: string | null;
+  nextKey: string | null;
+};

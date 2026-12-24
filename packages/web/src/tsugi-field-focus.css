@@ -1,0 +1,44 @@
+/* Desktop form focus: an inset, themed mark for keyboard navigation.
+ * A mouse click should not add a second rim around a control. */
+:root[data-host='desktop'] {
+  --tsugi-field-focus:color-mix(in srgb,var(--tsugi-accent) 60%,var(--tsugi-muted));
+}
+
+:root[data-host='desktop'] :is(
+  input:not([type='range'],[type='checkbox'],[type='radio'],[type='color'],[type='file'],[type='hidden']),
+  textarea,select,.UI-Select__root,.UI-Combobox__root,button[role='combobox']
+):focus {
+  outline:none!important;
+  box-shadow:none!important;
+}
+
+:root[data-host='desktop'] :is(.UI-Input__root,.tsugi-read-input,.tsugi-menu-select,textarea,.UI-Select__root,.UI-Combobox__root):not([aria-invalid='true']):focus {
+  border-color:var(--tsugi-line);
+}
+
+:root[data-host='desktop']:not([data-pointer-focus]) :is(
+  input:not([type='range'],[type='checkbox'],[type='radio'],[type='color'],[type='file'],[type='hidden']),
+  textarea,select,.UI-Select__root,.UI-Combobox__root,button[role='combobox'],
+  [data-tsugi-search-action]
+):not(:where([data-tsugi-search] > input,[data-tsugi-search-entry] > input,.UI-Combobox__popover [cmdk-input-wrapper] > input,.tsugi-stream-provider-search > input)):focus-visible {
+  outline:2px solid var(--tsugi-field-focus)!important;
+  outline-offset:-2px!important;
+}
+
+:root[data-host='desktop'] [data-tsugi-search]:focus-within,
+:root[data-host='desktop'] [data-tsugi-search-entry]:focus-within {
+  outline:none!important;
+}
+
+:root[data-host='desktop'] :is([data-tsugi-search],[data-tsugi-search-entry]) > input:focus-visible {
+  outline:none!important;
+}
+
+:root[data-host='desktop']:not([data-pointer-focus]) [data-tsugi-search]:not(.tsugi-picker-search):has(> input:focus-visible,> [data-tsugi-search-entry] > input:focus-visible) {
+  outline:2px solid var(--tsugi-field-focus)!important;
+  outline-offset:-2px!important;
+}
+
+@media (forced-colors:active) {
+  :root[data-host='desktop'] { --tsugi-field-focus:Highlight; }
+}

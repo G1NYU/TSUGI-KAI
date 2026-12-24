@@ -65,17 +65,15 @@ export const MediaProbeVersionSchema = z
     bitrate: nullableNumber,
     virtual_chapters: z.boolean().optional(),
     chapters: z.array(z.unknown()).optional(),
-    attachments: z.array(z.unknown()).nullable().optional(),
     sources: z.array(ProbeSourceSchema),
     tracks: z.array(TrackDetailSchema),
   })
   // Only chapter presence is used, and the lists bloat the cache.
-  .transform(({ chapters, attachments: _attachments, ...version }) => ({
+  .transform(({ chapters, ...version }) => ({
     ...version,
     has_chapters: (chapters?.length ?? 0) > 0,
   }));
 export type MediaProbeVersion = z.infer<typeof MediaProbeVersionSchema>;
-const MediaProbeVersionsSchema = z.array(MediaProbeVersionSchema);
 
 const probeCache = Cache.getInstance<string, MediaProbeVersion[]>(
   'remuxdb:versions'
@@ -183,7 +181,7 @@ async function _fetchFromApi(
     if (!response.ok) {
       throw new Error(`returned ${response.status}`);
     }
-    return MediaProbeVersionsSchema.parse(await response.json());
+    return z.array(MediaProbeVersionSchema).parse(await response.json());
   } catch (error) {
     logger.warn(`remuxdb lookup failed for ${imdbId}: ${error}`);
     return null;

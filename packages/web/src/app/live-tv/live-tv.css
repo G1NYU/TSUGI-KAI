@@ -1,0 +1,403 @@
+/* Live TV only: one station directory and one viewing surface. */
+.tsugi-live-tv {
+  --live-ink: var(--tsugi-ink, currentColor);
+  --live-muted: var(--tsugi-muted, var(--muted));
+  --live-canvas: var(--tsugi-canvas, Canvas);
+  --live-surface: color-mix(
+    in srgb,
+    var(--tsugi-surface, Canvas) 44%,
+    var(--live-canvas)
+  );
+  --live-line: var(
+    --tsugi-line,
+    color-mix(in srgb, currentColor 14%, transparent)
+  );
+  --live-accent: var(--tsugi-accent, currentColor);
+  --live-radius: var(--tsugi-corner, 1rem);
+  --live-gap: clamp(0.85rem, 1.6vw, 1.75rem);
+  gap: var(--live-gap);
+  padding-block-end: 1rem;
+}
+
+.tsugi-live-header {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+.tsugi-live-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.tsugi-live-workspace {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  gap: var(--live-gap);
+  overflow-y: auto;
+}
+.tsugi-live-stage {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: clamp(0.85rem, 1.5vw, 1.4rem);
+}
+.tsugi-live-directory {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: clamp(18rem, 45dvh, 30rem);
+  border: 1px solid var(--live-line);
+  border-radius: var(--live-radius);
+  background: var(--live-surface);
+}
+.tsugi-live-directory-header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 0.85rem;
+  row-gap: 0.2rem;
+  padding: 1rem 1rem 0.7rem;
+}
+.tsugi-live-directory-header h2 {
+  font-size: 0.99rem;
+  font-weight: 650;
+}
+.tsugi-live-directory-header span {
+  font-size: 0.78rem;
+  color: var(--live-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tsugi-live-column-labels {
+  display: grid;
+  grid-template-columns: 2rem 3.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 1rem 0.45rem;
+  color: var(--live-muted);
+  font-size: 0.75rem;
+  border-bottom: 1px solid var(--live-line);
+}
+.tsugi-live-column-labels > :first-child {
+  text-align: end;
+}
+.tsugi-live-message {
+  padding: 0.85rem 1rem;
+  font-size: 0.9rem;
+}
+.tsugi-live-retry {
+  min-height: 2.75rem;
+  color: var(--live-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.tsugi-live-tv [data-ui='channel-list'] {
+  scrollbar-gutter: stable;
+}
+.tsugi-live-station-body {
+  display: grid;
+  grid-template-columns: 2rem 3.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.625rem;
+  height: 100%;
+  padding-inline: 0.75rem;
+  border-radius: var(--tsugi-radius-control, 0.65rem);
+}
+.tsugi-live-station-body:hover {
+  background: color-mix(in srgb, var(--live-ink) 6%, transparent);
+}
+.tsugi-live-tv [data-ui='channel-row'][data-active] .tsugi-live-station-body {
+  background: var(--tsugi-wash, color-mix(in srgb, var(--live-accent) 11%, var(--live-surface)));
+}
+.tsugi-live-tv [data-ui='channel-row'] [data-name='playing'] {
+  background: var(--live-accent);
+}
+.tsugi-live-station-logo {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 3.25rem;
+  height: 2.45rem;
+  background: color-mix(in srgb, var(--live-ink) 6%, var(--live-surface));
+  border: 1px solid var(--live-line);
+  border-radius: 0.4rem;
+  overflow: hidden;
+}
+
+.tsugi-live-preview {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+  max-height: 44dvh;
+  flex-shrink: 0;
+  overflow: clip;
+  border: 1px solid var(--live-line);
+  border-radius: var(--live-radius);
+  background: var(--live-surface);
+  color: var(--live-muted);
+}
+.tsugi-live-preview[data-playing] {
+  background: #000;
+}
+.tsugi-live-preview:focus-visible {
+  outline: 2px solid var(--tsugi-focus, var(--live-accent));
+  outline-offset: -3px;
+}
+.tsugi-live-preview-identity {
+  display: grid;
+  justify-items: center;
+  gap: 0.875rem;
+  z-index: 1;
+}
+.tsugi-live-preview-logo {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 3.6rem;
+  padding: 0.4rem;
+  border: 1px solid var(--live-line);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--live-ink) 6%, var(--live-surface));
+}
+.tsugi-live-preview-logo svg {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+.tsugi-live-preview-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tsugi-live-preview-play {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  border: 1px solid var(--live-line);
+  color: var(--live-ink);
+  background: var(--live-surface);
+  font-size: 1.35rem;
+}
+.tsugi-live-preview:hover .tsugi-live-preview-play,
+.tsugi-live-preview:focus-visible .tsugi-live-preview-play {
+  color: var(--tsugi-on-accent, var(--live-canvas));
+  background: var(--live-accent);
+  border-color: var(--live-accent);
+}
+
+.tsugi-live-details-title {
+  font-size: clamp(1.35rem, 2.1vw, 2rem);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  font-weight: 680;
+  overflow-wrap: anywhere;
+}
+.tsugi-live-details-heading {
+  display: grid;
+  align-items: start;
+  gap: 0.7rem;
+  padding-inline: 0.1rem;
+}
+.tsugi-live-details-heading p,
+.tsugi-live-details-meta {
+  font-size: 0.875rem;
+  color: var(--live-muted);
+}
+.tsugi-live-details-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tsugi-live-details-actions button {
+  min-height: 2.75rem;
+}
+.tsugi-live-details-actions [data-ui='live-favourite'] {
+  min-inline-size: 2.75rem;
+}
+.tsugi-live-details-progress {
+  width: min(100%, 30rem);
+  height: 0.2rem;
+  background: var(--live-line);
+  border-radius: 99rem;
+  overflow: hidden;
+}
+.tsugi-live-details-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--live-accent);
+}
+.tsugi-live-programme-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.tsugi-live-programme-more {
+  border-block: 1px solid var(--live-line);
+}
+.tsugi-live-programme-more summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  align-content: center;
+  padding-inline: 0.25rem;
+  font-size: 0.855rem;
+}
+.tsugi-live-programme-more[open] .tsugi-live-programme-notes {
+  padding: 0.2rem 0.25rem 0.75rem;
+}
+.tsugi-live-upcoming {
+  border-block-start: 1px solid var(--live-line);
+  padding: 0.8rem 0 0;
+}
+.tsugi-live-upcoming h3 {
+  font-weight: 650;
+  margin-bottom: 0.35rem;
+}
+.tsugi-live-upcoming li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-block: 0.2rem;
+  font-size: 0.855rem;
+}
+.tsugi-live-upcoming time {
+  color: var(--live-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tsugi-live-guide-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  min-width: 0;
+  gap: var(--live-gap);
+}
+.tsugi-live-guide-top > * {
+  min-width: 0;
+}
+.tsugi-live-guide-details {
+  padding-inline: 0.15rem;
+  overflow-wrap: anywhere;
+}
+.tsugi-live-guide-preview {
+  max-height: clamp(10rem, 31dvh, 19rem);
+  align-self: start;
+}
+.tsugi-live-guide-grid {
+  border: 1px solid var(--live-line);
+  border-radius: var(--live-radius);
+  overflow: clip;
+  min-height: 10rem;
+}
+.tsugi-live-tv[data-view='guide'] {
+  overflow-y: auto;
+}
+
+@media (min-width: 1024px) {
+  .tsugi-live-tv {
+    padding-inline-start: clamp(1rem, 1.35vw, 1.75rem);
+  }
+  .tsugi-live-workspace {
+    grid-template-columns: minmax(16rem, min(34%, 28rem)) minmax(0, 1fr);
+    grid-template-areas: 'directory stage';
+    align-items: start;
+    overflow: visible;
+  }
+  .tsugi-live-directory {
+    grid-area: directory;
+    height: 100%;
+    min-height: 0;
+    align-self: stretch;
+  }
+  .tsugi-live-stage {
+    grid-area: stage;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .tsugi-live-preview:not(.tsugi-live-guide-preview) {
+    max-height: max(11rem, min(57dvh, calc(100dvh - 15rem)));
+  }
+  .tsugi-live-details-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tsugi-live-upcoming li {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+}
+@media (max-width: 479px) {
+  .tsugi-live-preview {
+    max-height: 10.5rem;
+  }
+  .tsugi-live-details-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.6rem;
+  }
+  .tsugi-live-details-actions:has([data-ui='live-watch']):has(
+      [data-ui='live-favourite']
+    ) {
+    justify-content: flex-end;
+  }
+  .tsugi-live-guide-top,
+  .tsugi-live-workspace {
+    min-height: 0;
+  }
+  .tsugi-live-directory-header {
+    padding-block-start: 0.7rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tsugi-live-station-body,
+  .tsugi-live-preview-play {
+    transition:
+      background-color 140ms ease-out,
+      border-color 140ms ease-out,
+      color 140ms ease-out;
+  }
+}
+.tsugi-live-preview-media {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.tsugi-live-preview-media[data-artwork] .tsugi-live-preview-identity {
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  background: linear-gradient(180deg, transparent 34%, rgb(0 0 0 / 36%));
+}
+.tsugi-live-tv .tsugi-live-logo-slot {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--live-muted);
+}
+.tsugi-live-tv .tsugi-live-logo-slot img,
+.tsugi-live-tv .tsugi-live-preview-art:not([data-loaded]) {
+  visibility: hidden;
+}
+.tsugi-live-tv .tsugi-live-logo-slot img[data-loaded] {
+  visibility: visible;
+  width: 100%;
+  height: 100%;
+  object-fit: scale-down;
+}
+.tsugi-live-tv .tsugi-live-logo-slot svg {
+  position: absolute;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.tsugi-live-tv .tsugi-live-preview-logo .tsugi-live-logo-slot svg {
+  width: 1.55rem;
+  height: 1.55rem;
+}

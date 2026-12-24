@@ -3,9 +3,7 @@ import { useUserData } from '@/context/userData';
 import { useStatus } from '@/context/status';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { resolveRegexPatterns, resolveStreamExpressions } from '@/lib/api';
-import { communityOf } from '@/lib/community';
 import { toast } from 'sonner';
-import { CommunityListsModal } from './community-lists';
 import { cn } from '@aiostreams/ui/core/styling';
 import { IconButton } from '@aiostreams/ui/button';
 import { Button } from '@aiostreams/ui/button';
@@ -687,7 +685,6 @@ export function SyncedUrlInputs({
   const { status } = useStatus();
   const { userData, password } = useUserData();
   const [newUrl, setNewUrl] = useState('');
-  const [browsing, setBrowsing] = useState(false);
 
   const [fetchedData, setFetchedData] = useState<Record<string, UrlFetchState>>(
     {}
@@ -957,28 +954,7 @@ export function SyncedUrlInputs({
             intent="primary-subtle"
           />
         </div>
-        {communityOf(status) && (
-          <Button
-            size="sm"
-            intent="gray-outline"
-            rounded
-            onClick={() => setBrowsing(true)}
-          >
-            Browse community lists
-          </Button>
-        )}
       </div>
-      <CommunityListsModal
-        open={browsing}
-        onOpenChange={setBrowsing}
-        kind={syncMode === 'sel' ? 'expressions' : 'regexes'}
-        added={urls}
-        onAdd={(url) => {
-          if (!validateAndAdd(url)) return false;
-          handleUrlsUpdate([...urls, url]);
-          return true;
-        }}
-      />
     </div>
   );
 }

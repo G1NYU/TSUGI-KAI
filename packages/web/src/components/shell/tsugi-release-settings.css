@@ -1,0 +1,83 @@
+/* One status mark survives icon-only rails without changing their geometry. */
+.tsugi-release-shortcut-icon {
+  position: relative; display: inline-grid; place-items: center;
+  inline-size: 18px; block-size: 18px; flex: none;
+}
+.tsugi-media-navigation .tsugi-release-shortcut-icon { inline-size: 21px; block-size: 21px; }
+.tsugi-release-shortcut-icon > svg { inline-size: 100%; block-size: 100%; }
+.tsugi-release-shortcut[data-release-available] .tsugi-release-shortcut-icon::after {
+  content: ''; position: absolute; inset-block-start: 0; inset-inline-end: -3px;
+  inline-size: 8px; block-size: 8px; border-radius: 50%;
+  background: var(--tsugi-accent); outline: 2px solid var(--tsugi-canvas);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .tsugi-release-shortcut[data-release-available] .tsugi-release-shortcut-icon::after {
+    forced-color-adjust: none; background: Highlight; outline-color: Canvas;
+  }
+}
+.tsugi-release-result {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 4px 16px; min-inline-size: 0;
+}
+.tsugi-release-result strong { color: var(--tsugi-ink); font-size: 1.08rem; line-height: 1.4; }
+.tsugi-release-result p { margin: 3px 0 0; color: var(--tsugi-muted); }
+.tsugi-release-version, .tsugi-update-transfer { font-variant-numeric: tabular-nums; }
+.tsugi-release-actions, .tsugi-update-dialog footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tsugi-release-actions .tsugi-read-action, .tsugi-update-dialog .tsugi-read-action { min-block-size: 44px; }
+.tsugi-release-link { display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 4px; color: var(--tsugi-muted); text-decoration: underline; text-underline-offset: .15em; }
+.tsugi-release-link:hover { color: var(--tsugi-ink); }
+.tsugi-release-disclosure > summary {
+  display: list-item; min-block-size: 44px; padding: 11px 4px; cursor: pointer;
+  color: var(--tsugi-ink); font-size: .875rem;
+}
+.tsugi-release-notes { max-block-size: 20rem; overflow: auto; overflow-wrap: anywhere; padding-inline: 4px 12px; }
+.tsugi-release-notes > * + * { margin-block-start: .45rem; }
+.tsugi-release-notes :is(h1,h2,h3,h4,h5,h6) { font: 650 .94rem/1.5 var(--tsugi-font); }
+.tsugi-release-notes :is(ul,ol) { padding-inline-start: 1.2rem; }
+.tsugi-release-notes ul { list-style: disc; }
+.tsugi-release-notes ol { list-style: decimal; }
+.tsugi-release-notes pre { overflow: auto; white-space: pre-wrap; }
+.tsugi-release-notes a { color: var(--tsugi-accent); text-decoration: underline; }
+.tsugi-release-metadata { display: grid; gap: .25rem; margin-inline: 4px; font-size: .8rem; }
+.tsugi-release-metadata > dd { overflow-wrap: anywhere; color: var(--tsugi-muted); margin-block-end: .4rem; }
+
+.tsugi-update-dialog {
+  position: fixed; inset: 0; margin: auto;
+  inline-size: min(440px, calc(100vw - 32px)); max-inline-size: none;
+  max-block-size: calc(100dvh - 32px); padding: 22px 24px;
+  overflow: auto; border: 1px solid var(--tsugi-line); border-radius: 16px;
+  background: var(--tsugi-panel, var(--tsugi-surface)); color: var(--tsugi-ink);
+  box-shadow: 0 15px 48px #0006; font-family: var(--tsugi-font);
+}
+.tsugi-update-dialog::backdrop { background: #08090d80; }
+.tsugi-update-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 8px; }
+.tsugi-update-dialog > header h3 { margin: 0; font-size: 1.2rem; line-height: 1.25; }
+.tsugi-update-close {
+  display: inline-grid; place-items: center; flex: none; inline-size: 44px; block-size: 44px;
+  margin-inline-end: -7px; color: var(--tsugi-muted); border-radius: 8px;
+}
+.tsugi-update-close:hover { background: var(--tsugi-surface); color: var(--tsugi-ink); }
+.tsugi-update-dialog > p { margin: 7px 0; color: var(--tsugi-muted); font-size: .875rem; line-height: 1.5; }
+.tsugi-update-dialog > p[role="alert"], .tsugi-update-dialog > .tsugi-release-verified { color: var(--tsugi-ink); }
+.tsugi-update-dialog footer { justify-content: end; margin-block-start: 16px; }
+.tsugi-release-actions > .tsugi-update-primary, .tsugi-update-dialog footer > .tsugi-update-primary {
+  background: var(--tsugi-accent); color: var(--tsugi-on-accent, var(--tsugi-canvas)); border-color: transparent; font-weight: 650;
+}
+.tsugi-release-actions > .tsugi-update-primary:enabled:hover, .tsugi-update-dialog footer > .tsugi-update-primary:enabled:hover {
+  background: color-mix(in srgb, var(--tsugi-accent) 84%, var(--tsugi-ink)); color: var(--tsugi-on-accent, var(--tsugi-canvas));
+}
+.tsugi-update-transfer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 12px; color: var(--tsugi-muted); font-size: .8rem; }
+.tsugi-release-disclosure > summary:focus-visible, .tsugi-release-link:focus-visible,
+:root[data-host='desktop'] .tsugi-settings-surface .tsugi-update-dialog button:focus-visible {
+  outline: 2px solid var(--tsugi-accent); outline-offset: 3px;
+}
+:root[data-host='desktop'] .tsugi-settings-surface .tsugi-update-dialog .tsugi-update-close:focus-visible { outline-offset: -3px; }
+@media (max-width: 440px) { .tsugi-update-dialog { padding: 16px 18px; } }
+@media (forced-colors: active) {
+  .tsugi-update-dialog { border-color: CanvasText; }
+  .tsugi-release-disclosure > summary:focus-visible, .tsugi-release-link:focus-visible,
+  :root[data-host='desktop'] .tsugi-settings-surface .tsugi-update-dialog button:focus-visible { outline-color: Highlight; }
+}
+
+.tsugi-update-dialog .tsugi-staged-progress { margin-block: 17px 9px; }

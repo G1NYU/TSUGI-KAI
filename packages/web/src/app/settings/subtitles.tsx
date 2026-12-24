@@ -1,48 +1,18 @@
+import { SelectionGlide } from '@/components/shell/selection-glide';
+import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Select } from '@aiostreams/ui/select';
 import { Switch } from '@aiostreams/ui/switch';
-import { Slider } from '@aiostreams/ui/slider';
-import { tvLayout } from '@/lib/device';
-import {
-  shownFont,
-  subtitleCss,
-  subtitleLine,
-  subtitleSizeLabel,
-} from '@/lib/subtitles/style';
-import {
-  addFontFile,
-  FONT_FILE_TYPES,
-  removeFontFile,
-} from '@/lib/subtitles/font-file';
 import { subtitleTypes, type SubtitleType } from '@/lib/subtitles/tracks';
-import {
-  subtitleLanguages,
-  usePlaybackPrefs,
-  type SubtitleMode,
-} from '@/lib/jellyfin/user-config';
-import {
-  settings,
-  useSetting,
-  SUBTITLE_POSITION_MAX,
-  SUBTITLE_POSITION_MIN,
-  SUBTITLE_SIZES,
-  HDR_SUBTITLE_BRIGHTNESSES,
-  type SubtitleFont,
-  type SubtitleOutline,
-  type SubtitleSize,
-} from '@/lib/settings';
-import { ColorInput } from '@aiostreams/ui/color-input';
-import { currentHost } from '@/lib/hosts';
-import { SettingsCard } from './_components/settings-card';
-import {
-  DeviceOnly,
-  deviceOnly,
-  FilesRow,
-  languageOptions,
-  LanguageList,
-} from './_components/common';
+import { subtitleLanguages, usePlaybackPrefs, type SubtitleMode } from '@/lib/jellyfin/user-config';
+import { settings, useSetting } from '@/lib/settings';
+import { SubtitleAppearance } from '@/features/player/subtitle-appearance';
+import { orderedSubtitleSources, readSubtitleSourcePolicy, writeSubtitleSourcePolicy, type SubtitleSource } from '@/lib/subtitles/studio';
+import { SettingsCard, SettingsSearch, LocalWatchSettings } from './_components/settings-card';
+import { languageOptions, LanguageList } from './_components/common';
 
+export const WatchSubtitleScope=React.createContext<{profileId:number;sources:SubtitleSource[]}|undefined>(undefined);
 const subtitleModes = (): {
   value: SubtitleMode;
   label: string;
@@ -71,19 +41,6 @@ const subtitleModes = (): {
   { value: 'None', label: t`Off`, help: t`Starts without subtitles.` },
 ];
 
-const fontOptions = (
-  fontFile: string
-): { value: SubtitleFont; label: string }[] => [
-  { value: 'default', label: t`Default` },
-  { value: 'sans-serif', label: t`Sans serif` },
-  { value: 'serif', label: t`Serif` },
-  { value: 'monospace', label: t`Monospace` },
-  { value: 'serif-monospace', label: t`Typewriter` },
-  { value: 'casual', label: t`Casual` },
-  { value: 'cursive', label: t`Cursive` },
-  ...(fontFile ? [{ value: 'file' as const, label: fontFile }] : []),
-];
-
 const subtitleTypeOptions = (): { value: SubtitleType; label: string }[] => [
   { value: 'normal', label: t`Full` },
   { value: 'sdh', label: t`SDH, with sounds described` },
@@ -91,48 +48,26 @@ const subtitleTypeOptions = (): { value: SubtitleType; label: string }[] => [
   { value: 'signs', label: t`Signs and songs` },
 ];
 
-export function SubtitlesSection() {
-  const { prefs, update, locked } = usePlaybackPrefs();
-  const mode: SubtitleMode = prefs.SubtitleMode ?? 'Default';
-  const subtitleLists = Array.isArray(prefs.SubtitleLanguages);
-  const [size, setSize] = useSetting(settings.subtitle.size);
-  const [, setFont] = useSetting(settings.subtitle.font);
-  const [fontFile] = useSetting(settings.subtitle.fontFile);
-  const [bold, setBold] = useSetting(settings.subtitle.bold);
-  const [textColor, setTextColor] = useSetting(settings.subtitle.textColor);
-  const [outline, setOutline] = useSetting(settings.subtitle.outline);
-  const [outlineColor, setOutlineColor] = useSetting(
-    settings.subtitle.outlineColor
-  );
-  const [shadow, setShadow] = useSetting(settings.subtitle.shadow);
-  const [backgroundColor, setBackgroundColor] = useSetting(
-    settings.subtitle.backgroundColor
-  );
-  const [backgroundOpacity, setBackgroundOpacity] = useSetting(
-    settings.subtitle.backgroundOpacity
-  );
-  const [overrideStyled, setOverrideStyled] = useSetting(
-    settings.subtitle.overrideStyled
-  );
-  const [position, setPosition] = useSetting(settings.subtitle.position);
-  const [hdrBrightness, setHdrBrightness] = useSetting(
-    settings.subtitle.hdrBrightness
-  );
-  const [style] = useSetting(settings.subtitle.style);
-  const css = subtitleCss(style);
-  const modes = subtitleModes();
-  return (
-    <>
+
+function Behavior(){
+  const {prefs,update,locked}=usePlaybackPrefs();
+  const localWatch=React.useContext(LocalWatchSettings);
+  const mode:SubtitleMode=prefs.SubtitleMode??'Default';
+  const subtitleLists=Array.isArray(prefs.SubtitleLanguages);
+  const modes=subtitleModes();
+  const [prefer,setPrefer]=useSetting(settings.subtitle.preferBestSync);
+  const [automatic,setAutomatic]=useSetting(settings.subtitle.autoSelectVerified);
+  return <div className="space-y-5">
       <SettingsCard
         name="language"
-        title={t`Language`}
+        title={localWatch?t({id:"Default subtitles",message:"Default subtitles"}):t`Language`}
         holds="server"
         locked={locked}
       >
         <fieldset disabled={locked} className="contents">
           <LanguageList
             label={t`Subtitle languages`}
-            help={t`Tried in order for the subtitles the setting below shows.`}
+            help={localWatch?t({id:"Applies to Watch playback across the app. Languages are tried in this order.",message:"Applies to Watch playback across the app. Languages are tried in this order."}):t`Tried in order for the subtitles the setting below shows.`}
             options={languageOptions()}
             value={subtitleLanguages(prefs)}
             max={subtitleLists ? undefined : 1}
@@ -140,6 +75,7 @@ export function SubtitlesSection() {
               update({
                 ...(subtitleLists && { SubtitleLanguages: next }),
                 SubtitleLanguagePreference: next[0] ?? '',
+                ...(localWatch && next.length && mode === 'Default' ? { SubtitleMode: 'Always' as const } : {}),
               })
             }
           />
@@ -150,7 +86,7 @@ export function SubtitlesSection() {
             value={mode}
             onValueChange={(v) => update({ SubtitleMode: v as SubtitleMode })}
           />
-          {Array.isArray(prefs.SubtitleTypes) && (
+          {(localWatch || Array.isArray(prefs.SubtitleTypes)) && (
             <LanguageList
               label={t`Subtitle types`}
               help={t`When a version has more than one subtitle in your language, the first of these it has shows. Commentary comes last.`}
@@ -171,152 +107,50 @@ export function SubtitlesSection() {
           )}
           <Switch
             side="right"
-            label={t`Remember picks`}
-            help={t`Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it.`}
+            label={t`Remember picks per show`}
+            help={t`Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it.`}
             value={prefs.RememberSubtitleSelections !== false}
             onValueChange={(v) => update({ RememberSubtitleSelections: v })}
           />
         </fieldset>
       </SettingsCard>
-      <SettingsCard name="preview" title={t`Preview`} holds="profile" plain>
-        <div className="relative aspect-[16/5] rounded-lg bg-gradient-to-br from-gray-700 to-gray-950">
-          <span
-            className="absolute left-1/2 w-max max-w-[90%] -translate-x-1/2 rounded px-2 py-0.5 text-center text-lg"
-            style={{ ...css, bottom: `${100 - subtitleLine(style)}%` }}
-          >
-            <Trans>This is how subtitles will look.</Trans>
-          </span>
-        </div>
-      </SettingsCard>
-      <SettingsCard name="text" title={t`Text`} holds="profile">
-        <Select
-          label={t`Size`}
-          options={SUBTITLE_SIZES.map((value) => ({
-            value,
-            label: subtitleSizeLabel(value),
-          }))}
-          value={size}
-          onValueChange={(v) => setSize(v as SubtitleSize)}
-        />
-        <Select
-          label={t`Font`}
-          options={fontOptions(fontFile)}
-          value={shownFont(style)}
-          onValueChange={(v) => setFont(v as SubtitleFont)}
-        />
-        <DeviceOnly>
-          <FilesRow
-            label={t`Font file`}
-            help={deviceOnly(
-              t`Adds a .ttf or .otf font of your own to the fonts above.`
-            )}
-            accept={FONT_FILE_TYPES.join(',')}
-            addLabel={fontFile ? t`Use another font` : t`Add a font`}
-            names={fontFile ? [fontFile] : []}
-            add={(file) => addFontFile(file, currentHost().subtitleFont)}
-            remove={() => removeFontFile(currentHost().subtitleFont)}
-          />
-        </DeviceOnly>
-        <ColorInput
-          picker={!tvLayout()}
-          label={t`Colour`}
-          value={textColor}
-          onValueChange={setTextColor}
-        />
-        <Switch
-          side="right"
-          label={t`Bold`}
-          value={bold}
-          onValueChange={setBold}
-        />
-        {(currentHost().playerOptions?.includes('hdr-subtitle-brightness') ??
-          true) && (
-          <DeviceOnly>
-            <Select
-              label={t`Brightness over HDR video`}
-              help={deviceOnly(
-                t`Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default.`
-              )}
-              options={HDR_SUBTITLE_BRIGHTNESSES.map((value) => ({
-                value: String(value),
-                label: t`${value}%`,
-              }))}
-              value={String(hdrBrightness)}
-              onValueChange={(v) => setHdrBrightness(Number(v))}
-            />
-          </DeviceOnly>
-        )}
-        <Slider
-          label={t`Height: ${position}%`}
-          help={t`How far subtitles sit above their usual place near the bottom, or below it down to the edge.`}
-          min={SUBTITLE_POSITION_MIN}
-          max={SUBTITLE_POSITION_MAX}
-          step={1}
-          value={[position]}
-          onValueChange={([v]) => setPosition(v)}
-        />
-      </SettingsCard>
-      <SettingsCard
-        name="outline-and-shadow"
-        title={t`Outline and shadow`}
-        holds="profile"
-        plain
-      >
-        <Select
-          label={t`Width`}
-          options={[
-            { value: 'none', label: t`None` },
-            { value: 'thin', label: t`Thin` },
-            { value: 'normal', label: t`Normal` },
-            { value: 'thick', label: t`Thick` },
-          ]}
-          value={outline}
-          onValueChange={(v) => setOutline(v as SubtitleOutline)}
-        />
-        <Switch
-          side="right"
-          label={t`Shadow`}
-          value={shadow}
-          onValueChange={setShadow}
-        />
-        <ColorInput
-          picker={!tvLayout()}
-          label={t`Colour`}
-          value={outlineColor}
-          onValueChange={setOutlineColor}
-        />
-      </SettingsCard>
-      <SettingsCard
-        name="background"
-        title={t`Background`}
-        holds="profile"
-        plain
-      >
-        <ColorInput
-          picker={!tvLayout()}
-          label={t`Colour`}
-          value={backgroundColor}
-          onValueChange={setBackgroundColor}
-        />
-        <Slider
-          label={t`Opacity: ${backgroundOpacity}%`}
-          help={t`At 0% there is no background.`}
-          min={0}
-          max={100}
-          step={5}
-          value={[backgroundOpacity]}
-          onValueChange={([v]) => setBackgroundOpacity(v)}
-        />
-      </SettingsCard>
-      <SettingsCard holds="profile" plain>
-        <Switch
-          side="right"
-          label={t`Apply to styled subtitles too`}
-          help={t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app.`}
-          value={overrideStyled}
-          onValueChange={setOverrideStyled}
-        />
-      </SettingsCard>
-    </>
-  );
+
+    {localWatch&&<SettingsCard name="subtitle-matching" title={t`Timing matching`} holds="profile" plain>
+      <Switch side="right" label={t`Prefer best timing match`} help={t`Rank subtitles by measured timing overlap when comparison data is available.`} value={prefer} onValueChange={setPrefer}/>
+      <Switch side="right" label={t`Automatically select a high-confidence match`} help={t`After an explicit comparison, select only a supported subtitle with at least 85% overlap and no significant offset or speed mismatch.`} value={automatic} onValueChange={setAutomatic}/>
+    </SettingsCard>}
+  </div>;
+}
+function Sources({scope}:{scope:NonNullable<React.ContextType<typeof WatchSubtitleScope>>}){
+  const [policy,setPolicy]=React.useState(()=>readSubtitleSourcePolicy(scope.profileId));
+  const sources=orderedSubtitleSources(scope.sources,policy,true);
+  function update(next:typeof policy){writeSubtitleSourcePolicy(scope.profileId,next);setPolicy(next);}
+  function move(index:number,delta:number){
+    const order=sources.map(s=>s.sourceId);
+    const other=index+delta;if(other<0||other>=order.length)return;
+    [order[index],order[other]]=[order[other],order[index]];
+    update({...policy,order});
+  }
+  return <SettingsCard name="subtitle-sources" title={t`Subtitle sources`} description={t`Choose which installed providers to query and in which order. Disabling subtitles here does not disable a provider's video streams.`} holds="profile" plain>
+    {sources.length===0&&<p><Trans>No subtitle providers are installed for this profile.</Trans></p>}
+    {sources.map((s,i)=>{const sourceName=s.name;return <div className="tsugi-subtitle-source-row" key={s.sourceId}>
+      <span>{s.name}</span>
+      <button type="button" aria-label={t`Move ${sourceName} up`} disabled={i===0} onClick={()=>move(i,-1)}>↑</button>
+      <button type="button" aria-label={t`Move ${sourceName} down`} disabled={i===sources.length-1} onClick={()=>move(i,1)}>↓</button>
+      <Switch label={t`Enabled`} value={!policy.disabled.includes(s.sourceId)} onValueChange={enabled=>update({...policy,disabled:enabled?policy.disabled.filter(id=>id!==s.sourceId):[...policy.disabled,s.sourceId]})}/>
+    </div>;})}
+  </SettingsCard>;
+}
+export function SubtitlesSection(){
+  const scope=React.useContext(WatchSubtitleScope);
+  const words=React.useContext(SettingsSearch);
+  const localWatch=React.useContext(LocalWatchSettings);
+  const [tab,setTab]=React.useState<'appearance'|'behavior'|'sources'>(localWatch?'behavior':'appearance');
+  const tabs=[{id:'appearance' as const,label:t`Appearance`},{id:'behavior' as const,label:t`Behavior`},...(scope?[{id:'sources' as const,label:t`Sources`}]:[])];
+  return <div data-ui="subtitle-studio">
+    {!words.length&&<div className="tsugi-subtitle-tabs" data-selection-glide="pill" role="tablist" aria-label={t`Subtitle settings`}>{tabs.map(v=><button type="button" role="tab" aria-selected={tab===v.id} key={v.id} onClick={()=>setTab(v.id)}>{v.label}</button>)}<SelectionGlide kind="pill" selection={tab} keyboard/></div>}
+    {(tab==='appearance'||words.length>0)&&<SubtitleAppearance/>}
+    {(tab==='behavior'||words.length>0)&&<Behavior/>}
+    {scope&&(tab==='sources'||words.length>0)&&<Sources key={scope.profileId} scope={scope}/>}
+  </div>;
 }

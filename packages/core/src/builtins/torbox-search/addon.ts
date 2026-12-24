@@ -13,7 +13,7 @@ import TorboxSearchApi, {
   supportedIdTypes,
   TorboxSearchApiIdType,
 } from './search-api.js';
-import { NZB, type Torrent as DebridTorrent } from '../../debrid/utils.js';
+import { NZB, UnprocessedTorrent } from '../../debrid/utils.js';
 import { convertDataToTorrents, Torrent } from './torrent.js';
 
 const logger = createLogger('torbox-search');
@@ -68,7 +68,7 @@ export class TorBoxSearchAddon extends BaseDebridAddon<TorBoxSearchAddonConfig> 
 
   protected async _searchTorrents(
     parsedId: ParsedId
-  ): Promise<DebridTorrent[]> {
+  ): Promise<UnprocessedTorrent[]> {
     if (!this.userData.sources.includes('torrent')) {
       return [];
     }
@@ -82,7 +82,7 @@ export class TorBoxSearchAddon extends BaseDebridAddon<TorBoxSearchAddonConfig> 
       );
       return cachedTorrents
         .filter((t) => t.hash)
-        .map((t) => this.toDebridTorrent(t));
+        .map((t) => this.torrentToUnprocessed(t));
     }
 
     const start = Date.now();
@@ -143,7 +143,9 @@ export class TorBoxSearchAddon extends BaseDebridAddon<TorBoxSearchAddonConfig> 
       );
     }
 
-    return torrents.filter((t) => t.hash).map((t) => this.toDebridTorrent(t));
+    return torrents
+      .filter((t) => t.hash)
+      .map((t) => this.torrentToUnprocessed(t));
   }
 
   protected async _searchNzbs(parsedId: ParsedId): Promise<NZB[]> {
@@ -152,7 +154,7 @@ export class TorBoxSearchAddon extends BaseDebridAddon<TorBoxSearchAddonConfig> 
     }
 
     // Usenet on TorBox Search only works with TorBox service
-    if (!this.getNzbServices().some((s) => s.id === 'torbox')) {
+    if (!this.userData.services.some((s) => s.id === 'torbox')) {
       return [];
     }
 
@@ -228,7 +230,7 @@ export class TorBoxSearchAddon extends BaseDebridAddon<TorBoxSearchAddonConfig> 
       .map((t) => this.torrentToNzb(t));
   }
 
-  private toDebridTorrent(torrent: Torrent): DebridTorrent {
+  private torrentToUnprocessed(torrent: Torrent): UnprocessedTorrent {
     return {
       type: 'torrent',
       hash: torrent.hash || undefined,

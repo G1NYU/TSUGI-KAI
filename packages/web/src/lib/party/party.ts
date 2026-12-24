@@ -234,6 +234,7 @@ class Session {
       lock: { control: false, joins: false },
       members: [],
       chat: [],
+      // eslint-disable-next-line lingui/no-unlocalized-strings -- GroupStateType is a relay protocol value, not display copy.
       group: 'Idle',
       queue: [],
       playingIndex: -1,

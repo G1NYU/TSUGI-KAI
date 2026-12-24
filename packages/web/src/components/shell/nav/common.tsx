@@ -2,6 +2,8 @@ import React from 'react';
 import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
 import { BrandLogo } from '@/components/brand-logo';
+import { TsugiBrand } from '@/components/tsugi-brand';
+import { currentHost } from '@/lib/hosts';
 
 export function Logo() {
   return (
@@ -9,7 +11,9 @@ export function Logo() {
       data-ui="sidebar-logo"
       className="mb-4 flex w-full justify-center p-4 pb-0"
     >
-      <BrandLogo className="max-h-[60px] max-w-[90px] object-contain p-4" />
+      {currentHost().name === 'desktop'
+        ? <TsugiBrand />
+        : <BrandLogo className="max-h-[60px] max-w-[90px] object-contain p-4" />}
     </div>
   );
 }
@@ -49,6 +53,13 @@ export function NavTab({
   );
 }
 
+export function select(item: SidebarItem) {
+  return (e: React.MouseEvent<HTMLButtonElement>) => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    item.onClick?.(e);
+  };
+}
+
 /** Pages the bottom bar shows; every page is in the bar and its menu, so a stylesheet can move any. */
 const BAR_PAGES: ReadonlySet<string> = new Set([
   'home',
@@ -59,8 +70,8 @@ const BAR_PAGES: ReadonlySet<string> = new Set([
 export const onBar = (item: Pick<SidebarItem, 'id'>) =>
   !!item.id && BAR_PAGES.has(item.id);
 
-/** Moving into a TV's navigation lands on the current page's entry, else the one the page was reached from. */
-export const ENTER_CURRENT = '[aria-current="page"], [data-nav-origin]';
+/** Moving into a TV's navigation lands on the current page, as on TV menus. */
+export const ENTER_CURRENT = '[aria-current="page"]';
 
 /** An entry: an icon, and its name beside it where there is room. */
 export function NavEntry({
@@ -73,7 +84,7 @@ export function NavEntry({
   item: Pick<SidebarItem, 'id' | 'name' | 'isCurrent'>;
   icon: React.ReactNode;
   labelClassName?: string;
-} & React.ComponentProps<'button'>) {
+} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type="button"

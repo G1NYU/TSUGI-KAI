@@ -65,7 +65,6 @@ const TAB_MANIFEST: Record<
 const GROUP_ORDER = ['Core', 'Network', 'Content', 'Limits', 'Other'];
 
 const ACRONYMS: Record<string, string> = {
-  aiostreams: 'AIOStreams',
   api: 'API',
   url: 'URL',
   uri: 'URI',
@@ -87,8 +86,6 @@ const ACRONYMS: Record<string, string> = {
   ttl: 'TTL',
   nab: 'NAB',
   db: 'DB',
-  m3u: 'M3U',
-  qbittorrent: 'qBittorrent',
 };
 
 function humanise(s: string): string {

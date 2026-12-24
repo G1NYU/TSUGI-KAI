@@ -11,7 +11,7 @@ import {
 } from '../../utils/index.js';
 import { config as appConfig } from '../../config/index.js';
 import KnabenAPI, { KnabenCategory, knabenApiUrl } from './api.js';
-import { NZB, Torrent } from '../../debrid/utils.js';
+import { NZB, UnprocessedTorrent } from '../../debrid/utils.js';
 import {
   extractInfoHashFromMagnet,
   extractTrackersFromMagnet,
@@ -80,7 +80,9 @@ export class KnabenAddon extends BaseDebridAddon<KnabenAddonConfig> {
     return [];
   }
 
-  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
+  protected async _searchTorrents(
+    parsedId: ParsedId
+  ): Promise<UnprocessedTorrent[]> {
     const queryLimit = createQueryLimit();
     let categories: number[] = [];
     const metadata = await this.getSearchMetadata();
@@ -134,7 +136,7 @@ export class KnabenAddon extends BaseDebridAddon<KnabenAddonConfig> {
       );
 
     const seenTorrents = new Set<string>();
-    const torrents: Torrent[] = [];
+    const torrents: UnprocessedTorrent[] = [];
     for (const hit of hits) {
       const hash = validateInfoHash(
         hit.hash ??
@@ -144,6 +146,9 @@ export class KnabenAddon extends BaseDebridAddon<KnabenAddonConfig> {
         logger.warn(
           `Knaben search hit has no hash or download url: ${JSON.stringify(hit)}`
         );
+        continue;
+      }
+      if (!hash && hit.link && !appConfig.builtins.knaben.downloadTorrents) {
         continue;
       }
       const key = hash ?? hit.link ?? '';

@@ -1,0 +1,156 @@
+/* Installed LEDLIGHT takes precedence; Doto is the bundled OFL fallback. */
+@font-face { font-family:Tsugi Radio LED;src:local('LEDLIGHT');font-display:swap; }
+@font-face { font-family:Tsugi Radio Doto;src:url('../../assets/design/doto/Doto-Display.woff') format('woff');font-display:swap; }
+/* Radio & Sets: provider artwork carries the shelves; the radio strip is always available. */
+.oto-ink-workspace { display:grid;gap:28px;min-width:0;container-type:inline-size;--ink-display:var(--offcut-reference-font);--ink-rim:color-mix(in srgb,var(--tsugi-ink) 12%,transparent); }
+.oto-ink-section { display:grid;gap:10px;min-width:0; }
+.oto-ink-heading { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.oto-ink-heading > div { min-width:0; }
+.oto-ink-workspace h2 { font-family:var(--ink-display);font-weight:650;font-optical-sizing:none;font-size:clamp(23px,2.1cqi,34px);line-height:1.13;letter-spacing:-.03em;overflow-wrap:anywhere; }
+.oto-ink-heading p,.oto-ink-connect p { margin-top:5px;color:var(--tsugi-muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere; }
+:root .tsugi-oto .oto-ink-workspace .oto-ink-on-air { font-family:Tsugi Radio LED,Tsugi Radio Doto,var(--ink-display);font-weight:400;font-synthesis:none;letter-spacing:.025em;text-transform:uppercase; }
+.oto-ink-stations { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px clamp(16px,2.4cqi,40px); }
+.oto-ink-station { min-width:0; }
+.oto-ink-station-button { position:relative;display:grid;grid-template-columns:46px minmax(0,12rem) 40px;align-items:center;gap:12px;width:min(100%,326px);min-height:80px;padding:10px 12px;text-align:start;border-radius:12px;background:transparent; }
+.oto-ink-station-button:hover { background:var(--tsugi-wash); }
+.oto-ink-station[data-selected=true] .oto-ink-station-button { background:linear-gradient(110deg,color-mix(in srgb,var(--tsugi-accent) 15%,transparent),transparent 90%); }
+.oto-ink-station-mark { display:grid;place-items:center;flex:none;inline-size:46px;block-size:46px;border:1px solid color-mix(in srgb,var(--station-hue) 22%,transparent);border-radius:10px;color:var(--station-hue);background:color-mix(in srgb,var(--tsugi-panel) 84%,var(--station-hue));font:700 14px/1 var(--offcut-reference-font);letter-spacing:-.04em; }
+.oto-ink-station-mark[data-station='dinamo-deep'] { --station-hue:#efb8cf; }
+.oto-ink-station-mark[data-station='ibiza-global'] { --station-hue:#9cd8c4; }
+.oto-ink-station-mark[data-station='kexp'] { --station-hue:#ecd38e; }
+.oto-ink-station-mark[data-station='phonkio'] { --station-hue:#bdc1fa; }
+.oto-ink-station-copy { display:grid;gap:4px;min-width:0; }
+.oto-ink-station-name { font:650 clamp(16px,1.18cqi,20px)/1.13 var(--ink-display);overflow-wrap:anywhere; }
+.oto-ink-station-network,.oto-ink-radio-status { color:var(--tsugi-muted);font-size:12px;line-height:1.4;overflow-wrap:anywhere; }
+.oto-ink-radio-status { display:flex;align-items:center;gap:5px;color:var(--tsugi-accent);font-size:11px; }
+.oto-ink-radio-status i,.oto-live-timeline i { flex:none;width:6px;height:6px;border-radius:50%;background:var(--tsugi-accent); }
+.oto-ink-station-control { display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--ink-rim);border-radius:50%; }
+.oto-ink-station-control svg { width:17px;height:17px; }
+.oto-ink-station[data-selected=true] .oto-ink-station-control { color:var(--tsugi-on-accent);background:var(--tsugi-accent);border-color:transparent; }
+.oto-ink-programme-row { display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0; }
+.oto-ink-refresh { display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;border:0;background:transparent;color:var(--tsugi-muted); }
+.oto-ink-refresh svg { width:16px;height:16px; }
+.oto-ink-programmes { display:flex;min-width:0;flex-wrap:wrap;gap:0 18px; }
+.oto-ink-programmes button { min-height:44px;padding:7px 9px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--tsugi-muted);font-size:13px;text-align:center; }
+.oto-ink-programmes button[aria-pressed=true] { color:var(--tsugi-ink);border-bottom-color:var(--tsugi-accent); }
+:root[data-host='desktop'] .oto-ink-programmes:has(> .tsugi-selection-glide[data-ready]:not([hidden])) > button[aria-pressed=true] { border-block-end-color:transparent; }
+.oto-ink-shelf-controls { display:flex;gap:6px;flex:none; }
+.oto-ink-shelf-controls button { display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--ink-rim);border-radius:50%;background:linear-gradient(180deg,var(--tsugi-wash),transparent); }
+.oto-ink-shelf-controls button[aria-disabled=true] { opacity:.4;cursor:default; }
+.oto-ink-shelf-controls button[aria-disabled=false]:hover { color:var(--tsugi-accent); }
+.oto-ink-shelf-controls button:dir(rtl) svg { transform:scaleX(-1); }
+.oto-ink-shelf { display:grid;grid-auto-flow:column;grid-auto-columns:clamp(212px,calc((100% - 60px)/4.3),400px);gap:17px;overflow-x:auto;overscroll-behavior-inline:contain;padding:4px 2px 9px;scrollbar-width:none; }
+.oto-ink-shelf::-webkit-scrollbar { display:none; }
+.oto-ink-shelf[data-more=true]:not(:focus-visible,:has(:focus-visible)) { mask-image:linear-gradient(to left,transparent,#000 clamp(28px,6%,62px)); }
+.oto-ink-shelf[data-more=true]:dir(rtl):not(:focus-visible,:has(:focus-visible)) { mask-image:linear-gradient(to right,transparent,#000 clamp(28px,6%,62px)); }
+.oto-ink-recording { display:grid;align-content:start;gap:8px;padding:0;text-align:start;min-width:0;border-radius:10px; }
+.oto-ink-recording-art { position:relative;overflow:hidden;aspect-ratio:16/9;background:var(--tsugi-panel);border-radius:10px;outline:1px solid var(--ink-rim);outline-offset:-1px; }
+.oto-ink-image { width:100%;height:100%;object-fit:cover;display:block; }
+.oto-ink-no-art { display:grid;place-items:center;width:100%;height:100%;color:var(--tsugi-muted); }
+.oto-ink-no-art svg { width:36px;height:36px; }
+.oto-ink-cover-play { display:grid;place-items:center;position:absolute;inset-inline-start:8px;inset-block-end:8px;width:42px;height:42px;opacity:0;border-radius:50%;color:#fff;background:#141414df;border:1px solid #fff4; }
+.oto-ink-recording:is(:hover,:focus-visible) .oto-ink-cover-play { opacity:1; }
+.oto-ink-duration { position:absolute;bottom:8px;inset-inline-end:8px;padding:4px 7px;border-radius:6px;background:#141414df;color:#fff;font-size:11px;font-variant-numeric:tabular-nums; }
+.oto-ink-recording-copy { min-width:0;display:grid;gap:4px; }
+.oto-ink-recording-copy strong { font:650 16px/1.26 var(--ink-display);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere; }
+.oto-ink-recording-copy small { color:var(--tsugi-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.oto-ink-workspace :is(button,a,.oto-ink-shelf):focus-visible { outline:2px solid var(--tsugi-focus,var(--tsugi-accent));outline-offset:3px; }
+:root[data-host='desktop'] .tsugi-oto .oto-ink-workspace :is(.oto-ink-recording,.oto-ink-station-button,.oto-ink-shelf):focus-visible { outline-offset:-2px; }
+.oto-ink-workspace button:disabled { opacity:.5;cursor:default; }
+.oto-ink-workspace :is(.oto-ink-refresh,.oto-ink-programmes button):hover:not(:disabled) { color:var(--tsugi-accent); }
+.oto-ink-notice { color:var(--tsugi-muted);font-size:14px;line-height:1.5;max-width:65ch; }
+.oto-ink-connect { justify-items:start;gap:12px; }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .oto-ink-recording-art,.oto-ink-cover-play { transition:transform 150ms var(--tsugi-feedback-ease,ease-out),opacity 150ms ease; }
+  .oto-ink-recording:hover .oto-ink-recording-art { transform:translateY(-3px); }
+}
+@container(max-width:790px) {
+  .oto-ink-station-button{width:100%;padding-inline:10px;gap:8px;grid-template-columns:36px minmax(0,1fr) 40px;}
+  .oto-ink-station-mark{inline-size:36px;block-size:36px;border-radius:8px;}
+  .oto-ink-shelf{grid-auto-columns:clamp(188px,40cqi,320px);}
+}
+@container(max-width:520px) {
+  .oto-ink-stations { grid-template-columns:minmax(0,1fr); }
+  .oto-ink-station-button { grid-template-columns:36px minmax(0,1fr) 40px;min-height:56px;padding:7px 9px; }
+  .oto-ink-workspace { gap:20px; }
+  .oto-ink-shelf { grid-auto-columns:clamp(170px,63cqi,270px);gap:12px; }
+  .oto-ink-programmes { column-gap:12px; }
+}
+.oto-ink-broadcast-stage { min-width:0;flex:1;display:grid;place-content:center;justify-items:center;gap:24px;padding:32px;text-align:center; }
+.oto-ink-broadcast-stage h1 { font-family:var(--offcut-reference-font);font-weight:850;font-stretch:normal;font-optical-sizing:none;font-size:clamp(44px,9vw,108px);line-height:1.1;letter-spacing:-.04em;overflow-wrap:anywhere;max-width:14ch; }
+.oto-ink-broadcast-stage p { color:var(--tsugi-muted);font-size:14px; }
+.oto-ink-broadcast-stage .oto-transport { width:100%; }
+.oto-live-timeline { display:flex;align-items:center;justify-content:center;gap:8px;min-height:24px;font-size:12px; }
+.oto-live-timeline i { width:8px;height:8px;border-radius:50%;background:var(--tsugi-accent); }
+@container(520px < width <= 940px) { .oto-ink-stations { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container(max-width:440px) { .oto-ink-workspace { gap:28px; }.oto-ink-broadcast-stage { padding:16px; } }
+
+
+/* Keep the persistent search centered above the stations. The result panel is
+   anchored out of flow; the selected video gets its own inline stage. */
+.oto-ink-video-search { position:relative;--ink-find-width:min(60%,34rem); }
+:root[data-host='desktop'] .tsugi-oto .oto-ink-search-heading,.tsugi-oto .oto-ink-search-heading {
+  display:grid;grid-template-columns:minmax(0,1fr) var(--ink-find-width) minmax(0,1fr);
+  align-items:end;column-gap:18px;row-gap:12px;
+}
+.oto-ink-mast-title { min-width:0; }
+.oto-ink-mast-title h1 { font-family:var(--offcut-reference-font);letter-spacing:var(--tsugi-tracking-display);word-spacing:var(--tsugi-word-spacing-display); }
+.oto-ink-mast-title p { margin:6px 0 0;color:var(--tsugi-muted);font-size:13px;line-height:1.4; }
+.oto-ink-search-heading > .screening-search { grid-column:2;min-inline-size:0;inline-size:100%; }
+.oto-ink-search-input::-webkit-search-cancel-button { display:none; }
+.oto-ink-clear-search { display:grid;place-items:center;inline-size:44px;block-size:44px;flex:none;color:var(--tsugi-muted);border-radius:50%; }
+.oto-ink-clear-search:hover { color:var(--tsugi-ink); }
+.oto-ink-clear-search svg { inline-size:14px;block-size:14px; }
+.oto-ink-video-content { min-inline-size:0;margin-block-end:24px;margin-inline:auto; }
+.oto-ink-video-content[data-playing=false] {
+  position:absolute;z-index:6;inset-block-start:calc(100% + 8px);inset-inline:0;
+  inline-size:var(--ink-find-width);margin-block-end:0;padding:7px 9px;
+  max-block-size:min(49dvh,28rem);overflow:auto;
+  border:1px solid color-mix(in srgb,var(--tsugi-ink) 23%,transparent);border-radius:16px;
+  background:color-mix(in srgb,var(--tsugi-panel) 95%,var(--tsugi-ink));
+  box-shadow:0 14px 36px #0007;
+}
+.oto-ink-result-heading { display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:8px 4px;color:var(--tsugi-muted);font-size:12px; }
+.oto-ink-result-heading button { min-height:44px;padding-inline:9px;color:var(--tsugi-ink); }
+.oto-ink-video-content[data-playing=false] .oto-ink-video-results { max-block-size:none;overflow:visible;padding-block:0; }
+.oto-ink-video-content[data-playing=false] .oto-ink-video-result { padding-inline:8px; }
+.oto-ink-video-content[data-playing=false] .oto-ink-video-fallback { margin-inline:8px; }
+@media(max-width:1220px) {
+  .oto-ink-video-search { --ink-find-width:min(100%,34rem); }
+  :root[data-host='desktop'] .tsugi-oto .oto-ink-search-heading,.tsugi-oto .oto-ink-search-heading { grid-template-columns:minmax(0,1fr); }
+  .oto-ink-search-heading > .screening-search { grid-column:1;inline-size:var(--ink-find-width);justify-self:center; }
+}
+.oto-ink-video-content[data-playing=true] { inline-size:min(100%,65rem);margin-inline:auto; }
+.oto-ink-video-content > .oto-ink-notice { margin-block:14px; }
+.oto-ink-video-heading { display:flex;align-items:center;justify-content:space-between;gap:12px;min-inline-size:0; }
+.oto-ink-video-heading h3 { min-inline-size:0;overflow-wrap:anywhere;font-weight:650; }
+.oto-ink-video-heading button { flex:none;min-inline-size:44px;min-block-size:44px; }
+.oto-ink-video-results { margin:0;padding:6px 0;list-style:none;max-block-size:clamp(168px,42dvh,410px);overflow-y:auto; }
+.oto-ink-video-results li + li { border-block-start:1px solid var(--tsugi-line); }
+.oto-ink-video-results .oto-ink-video-result {
+  display:flex;gap:12px;align-items:center;text-align:start;inline-size:100%;min-block-size:52px;
+  color:var(--tsugi-ink);background:transparent;border:0;border-radius:var(--tsugi-radius-control,8px);padding:6px 10px;
+}
+.oto-ink-video-results .oto-ink-video-result:is(:hover,:focus-visible) { background:var(--tsugi-wash); }
+.oto-ink-video-thumb { display:grid;place-items:center;inline-size:72px;aspect-ratio:16/9;flex:none;background:var(--tsugi-canvas);border-radius:4px;overflow:hidden; }
+.oto-ink-video-results button span { display:grid;flex:1;min-inline-size:0;overflow-wrap:anywhere; }
+.oto-ink-video-results button small { color:var(--tsugi-muted);font-size:12px; }
+.oto-ink-video-results svg,.oto-ink-video-fallback svg,.oto-ink-video-player a svg { inline-size:16px;block-size:16px;flex:none; }
+.oto-ink-video-player { display:grid;gap:8px;max-inline-size:65rem;margin-block:12px; }
+.oto-ink-video-player iframe { border:0;width:100%;aspect-ratio:16/9;background:#000;border-radius:6px; }
+.oto-ink-video-fallback,.oto-ink-video-player a { display:inline-flex;align-items:center;gap:6px;min-block-size:44px;width:fit-content;text-decoration:underline;text-underline-offset:3px; }
+.oto-ink-video-content :is(button,a):focus-visible { outline:2px solid var(--tsugi-focus,var(--tsugi-accent));outline-offset:2px; }
+.oto-ink-video-results .oto-ink-video-result:focus-visible { outline-offset:-2px; }
+@media(max-width:500px) { .oto-ink-video-results .oto-ink-video-result { gap:8px; }.oto-ink-video-thumb { inline-size:56px; } }
+
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .oto-ink-video-result {
+    transition:background-color var(--tsugi-feedback-duration,110ms) var(--tsugi-feedback-ease,ease-out);
+  }
+  .oto-ink-video-result > svg {
+    transition:translate var(--tsugi-feedback-release,140ms) var(--tsugi-feedback-ease,ease-out);
+  }
+  .oto-ink-video-result:hover > svg { translate:2px 0; }
+  [dir='rtl'] .oto-ink-video-result:hover > svg { translate:-2px 0; }
+  .oto-ink-video-result:focus-visible { transition:none; }
+}

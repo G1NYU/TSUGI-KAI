@@ -50,7 +50,12 @@ import {
   progressOf,
   ticksToMs,
 } from '@/lib/format';
-import { focusDialog, navWait, useStart } from '@/lib/input';
+import {
+  focusDialog,
+  navWait,
+  useDialogStart,
+  useRestoreFocus,
+} from '@/lib/input';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { Artwork, ProgressBar, WatchedMark } from '@/components/media/cards';
 import { useVersionPicker } from '@/features/versions/version-picker';
@@ -142,6 +147,7 @@ export function PlaylistSheet({
     setLeft(shown);
     setShown(null);
   };
+  const restoreFocus = useRestoreFocus(open);
   return (
     <Drawer
       data-ui="dialog"
@@ -154,6 +160,7 @@ export function PlaylistSheet({
         toList();
       }}
       onOpenAutoFocus={focusDialog}
+      onCloseAutoFocus={restoreFocus}
       title={t`Playlists`}
       headerClass="sr-only"
       side="right"
@@ -240,14 +247,12 @@ function NameForm({
   action,
   onSave,
   onCancel,
-  start,
 }: {
   initial?: string;
   placeholder: string;
   action: string;
   onSave(name: string): Promise<unknown> | void;
   onCancel?: () => void;
-  start?: boolean;
 }) {
   const [name, setName] = React.useState(initial);
   const [saving, setSaving] = React.useState(false);
@@ -255,7 +260,6 @@ function NameForm({
   return (
     <form
       data-ui="playlist-name-form"
-      data-nav-start={start || undefined}
       className="flex items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
@@ -320,17 +324,16 @@ function PlaylistIndex({
   const edits = usePlaylistEdits();
   const list = playlists.data ?? [];
   const box = React.useRef<HTMLDivElement>(null);
-  useStart(box, !playlists.isLoading);
+  useDialogStart(box, !playlists.isLoading);
   const start = list.some((p) => p.Id === left) ? left : list[0]?.Id;
   return (
     <>
       <Header kicker={t`Playlists`} />
-      <div className="border-t border-white/5 px-4 py-3">
+      <div className="px-4 py-3">
         <NameForm
           placeholder={t`New playlist`}
           action={t`Create`}
           onSave={(name) => edits.create(name, []).then(onOpen)}
-          start={playlists.isSuccess && !list.length}
         />
       </div>
       {playlists.isLoading ? (
@@ -340,7 +343,7 @@ function PlaylistIndex({
           ref={box}
           data-ui="playlists-list"
           data-nav-group
-          className="min-h-0 flex-1 space-y-1 overflow-y-auto border-t border-white/5 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+          className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
         >
           {playlists.isError && !list.length && (
             <p className="py-6 text-center text-sm text-[--muted]">
@@ -477,7 +480,7 @@ function PlaylistView({
   const failed = (error: Error) => toast.error(error.message);
   const listRef = React.useRef<HTMLDivElement>(null);
   const hasPlaying = !!playing && list.some((e) => e.Id === playing);
-  useStart(listRef, !entries.isLoading);
+  useDialogStart(listRef, !entries.isLoading);
   React.useEffect(() => {
     if (!hasPlaying) return;
     const timer = setTimeout(() => {
@@ -495,7 +498,7 @@ function PlaylistView({
       <Header kicker={t`Playlist`} title={name || undefined} onBack={onBack} />
       <div
         data-ui="playlist-actions"
-        className="space-y-3 border-t border-white/5 px-4 py-3"
+        className="space-y-3 px-4 py-3"
       >
         {renaming ? (
           <NameForm
@@ -607,7 +610,7 @@ function PlaylistView({
         <div
           ref={listRef}
           data-ui="playlist-entries"
-          className="relative min-h-0 flex-1 overflow-y-auto border-t border-white/5 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+          className="relative min-h-0 flex-1 overflow-y-auto p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
         >
           {entries.isError && !list.length && (
             <p className="py-6 text-center text-sm text-[--muted]">
@@ -810,8 +813,9 @@ function AddToPlaylist({
     setShownFor(items);
     setDone(null);
   }
+  const restoreFocus = useRestoreFocus(open);
   const box = React.useRef<HTMLDivElement>(null);
-  useStart(box, open && !done && !playlists.isLoading);
+  useDialogStart(box, open && !done && !playlists.isLoading);
   const last = open ? lastPlaylist.get(user.Id!) : null;
   const list = React.useMemo(() => {
     const all = playlists.data ?? [];
@@ -841,6 +845,7 @@ function AddToPlaylist({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       onOpenAutoFocus={focusDialog}
+      onCloseAutoFocus={restoreFocus}
       title={t`Add to playlist`}
       description={items?.length === 1 ? fullTitle(items[0]) : undefined}
       contentClass="max-w-md"
@@ -888,7 +893,6 @@ function AddToPlaylist({
                 )
                 .then((id) => setDone({ id, name, fresh: true }))
             }
-            start={playlists.isSuccess && !list.length}
           />
           <div
             ref={box}

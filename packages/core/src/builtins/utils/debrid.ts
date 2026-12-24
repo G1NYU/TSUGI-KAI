@@ -15,6 +15,7 @@ import {
   TorrentWithSelectedFile,
   NZBWithSelectedFile,
   NZB,
+  UnprocessedTorrent,
   isSeasonWrong,
   isEpisodeWrong,
   isTitleWrong,
@@ -31,16 +32,32 @@ import {
 } from '../../debrid/index.js';
 import { ParsedResult } from '@aiostreams/release-parser';
 import { parseTorrentTitleCached } from '../../parser/title.js';
-import { preprocessTitle, normaliseTitle } from '../../parser/utils.js';
-export {
+import {
+  preprocessTitle,
+  normaliseTitle,
   extractInfoHashFromMagnet,
-  extractTrackersFromMagnet,
-  validateInfoHash,
+  base32ToHex,
 } from '../../parser/utils.js';
+export { extractInfoHashFromMagnet };
 
 const logger = createLogger('debrid');
 
 type Metadata = TitleMetadata;
+
+export function validateInfoHash(
+  infoHash: string | undefined
+): string | undefined {
+  if (!infoHash) return undefined;
+  if (/^[a-f0-9]{40}$/i.test(infoHash)) return infoHash.toLowerCase();
+  if (/^[a-z2-7]{32}$/i.test(infoHash)) return base32ToHex(infoHash);
+  return undefined;
+}
+
+export function extractTrackersFromMagnet(magnet: string): string[] {
+  return new URL(magnet.replace('&amp;', '&')).searchParams
+    .getAll('tr')
+    .filter((tracker) => tracker.trim() !== '');
+}
 
 function getValidationFailureReason(
   rawTitle: string | undefined,
@@ -72,10 +89,9 @@ function getValidationFailureReason(
 
 // Runs before .torrent download to skip resolving results that
 // processTorrents would discard anyway.
-export function filterTorrentsBeforeFetch<T extends Torrent>(
-  torrents: T[],
-  metadata?: Metadata
-): T[] {
+export function filterUnprocessedTorrentsPreDownload<
+  T extends UnprocessedTorrent,
+>(torrents: T[], metadata?: Metadata): T[] {
   if (!metadata || torrents.length === 0) return torrents;
 
   const parsedTitlesMap = new Map<string, ParsedResult>();
@@ -283,19 +299,11 @@ async function processTorrentsForDebridService(
 
   const results: TorrentWithSelectedFile[] = [];
 
-  const settled = new Map<Torrent, DebridDownload['status']>();
-  for (const torrent of torrents) {
-    const status = debridService.knownStatus?.(torrent);
-    if (status) settled.set(torrent, status);
-  }
-  const asked = [
-    ...new Set(
-      torrents.filter((t) => t.hash && !settled.has(t)).map((t) => t.hash!)
-    ),
-  ];
-  const magnetCheckResults = asked.length
-    ? await debridService.checkMagnets(asked, stremioId, checkOwned)
-    : [];
+  const magnetCheckResults = await debridService.checkMagnets(
+    torrents.map((torrent) => torrent.hash),
+    stremioId,
+    checkOwned
+  );
   const magnetCheckMs = Date.now() - startTime;
   const magnetCheckTime = getTimeTakenSincePoint(startTime);
   logger.debug(`Retrieved magnet status from debrid`, {
@@ -337,15 +345,11 @@ async function processTorrentsForDebridService(
   const validTorrents: {
     torrent: Torrent;
     magnetCheckResult: DebridDownload | undefined;
-    status: DebridDownload['status'] | undefined;
     parsedTitle: ParsedResult;
   }[] = [];
   for (const torrent of torrents) {
-    const magnetCheckResult = torrent.hash
-      ? magnetCheckMap.get(torrent.hash)
-      : undefined;
-    const status = settled.get(torrent) ?? magnetCheckResult?.status;
-    if (status === 'failed') {
+    const magnetCheckResult = magnetCheckMap.get(torrent.hash);
+    if (magnetCheckResult?.status === 'failed') {
       filteredFailed++;
       continue;
     }
@@ -387,7 +391,6 @@ async function processTorrentsForDebridService(
     validTorrents.push({
       torrent,
       magnetCheckResult,
-      status,
       parsedTitle: parsedTorrent!,
     });
   }
@@ -416,7 +419,7 @@ async function processTorrentsForDebridService(
   });
 
   for (let i = 0; i < validTorrents.length; i++) {
-    const { torrent, magnetCheckResult, status } = validTorrents[i];
+    const { torrent, magnetCheckResult, parsedTitle } = validTorrents[i];
     let file: DebridFile | undefined;
 
     file = magnetCheckResult
@@ -442,7 +445,6 @@ async function processTorrentsForDebridService(
         ...torrent,
         title: torrent.title ?? magnetCheckResult?.name,
         size: magnetCheckResult?.size || torrent.size,
-        seeders: magnetCheckResult?.seeders ?? torrent.seeders,
         indexer: torrent.library ? undefined : torrent.indexer,
         file,
         parsedMediaInfo,
@@ -450,8 +452,7 @@ async function processTorrentsForDebridService(
           id: service.id,
           // The account lists queued and stalled items too, so it is not proof.
           cached:
-            (status === 'cached' && file.complete !== false) ||
-            torrent.library === true,
+            magnetCheckResult?.status === 'cached' || torrent.library === true,
           library: (magnetCheckResult?.library || torrent.library) === true,
         },
       });

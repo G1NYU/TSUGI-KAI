@@ -26,14 +26,11 @@ const logger = createLogger('playback-handoff');
 /**
  * Transitions key on position, not a clock bucket, so a pause and the resume
  * after it stay two events, and on when the playback began, so a later viewing
- * never repeats an earlier one's ids. A mark or a dismissal keys on its
- * timestamp.
+ * never repeats an earlier one's ids. A mark keys on its timestamp.
  */
 function idempotencyKeyFor(event: PlaybackEventInput, at: number): string {
   const suffix =
-    event.kind === 'played' ||
-    event.kind === 'unplayed' ||
-    event.kind === 'dismissed'
+    event.kind === 'played' || event.kind === 'unplayed'
       ? at
       : `${Math.round(event.positionMs ?? 0)}${event.sessionStartedAt ? `|${event.sessionStartedAt}` : ''}`;
   return `${event.itemKey}|${event.kind}|${suffix}`;
@@ -321,8 +318,8 @@ const BULK_LANE = 1;
 const BULK_PART_SIZE = 500;
 
 /**
- * A mark is the final word on an item, a transition or a dismissal supersedes
- * those before it, and a finished stop settles any mark still waiting.
+ * A mark is the final word on an item, a transition supersedes the transitions
+ * before it, and a finished stop settles any mark still waiting.
  */
 function replacesFor(
   kind: PlaybackEventKind,
@@ -343,8 +340,7 @@ function replacesFor(
       return RATING_EVENTS;
     case 'start':
     case 'pause':
-    case 'dismissed':
-      return ['start', 'pause', 'dismissed'];
+      return ['start', 'pause'];
     case 'stop':
       return played ? ['played', 'unplayed'] : [];
   }

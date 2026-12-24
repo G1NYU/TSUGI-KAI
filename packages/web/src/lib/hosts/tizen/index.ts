@@ -1,5 +1,4 @@
 import type { Host } from '..';
-import { tvAppIdentity } from '@/lib/hosts/tv-app';
 import { youTubeResolver } from '@/lib/hosts/youtube';
 import { avPlayEngine } from './player';
 
@@ -106,11 +105,7 @@ export function tizenHost(): Host | null {
   if (!window.tizen) return null;
   host ??= {
     name: 'tizen',
-    get app() {
-      return tvAppIdentity('tizen', 'smart-tv', __APP_VERSION__ ?? undefined);
-    },
     tv: true,
-    focusOpensKeyboard: true,
     // eslint-disable-next-line lingui/no-unlocalized-strings -- how the server lists the device
     device: () => ({ name: 'Samsung TV' }),
     system: () => ({

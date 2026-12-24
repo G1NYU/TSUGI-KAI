@@ -1,7 +1,7 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { BiCog } from 'react-icons/bi';
-import { DASHBOARD_PAGES, type DashboardPageInfo } from '@/app/dashboard/nav';
+import { NAV, SECTIONED } from '@/app/dashboard/nav';
 import {
   TAB_MANIFEST,
   humanise,
@@ -28,32 +28,31 @@ interface Indexed {
   haystack: Haystack;
 }
 
-const PAGES: DashboardPageInfo[] = Object.values(DASHBOARD_PAGES);
-
 const STATIC_ITEMS: Indexed[] = [
-  ...PAGES.map((page) => ({
-    id: `page-${page.href}`,
-    label: page.title,
+  ...NAV.map((item) => ({
+    id: `page-${item.href}`,
+    label: item.label,
     trail: 'Page',
-    icon: React.createElement(page.icon),
-    target: { kind: 'page', href: page.href } as Target,
-    haystack: buildHaystack([page.title, page.href]),
+    icon: React.createElement(item.icon),
+    target: { kind: 'page', href: item.href } as Target,
+    haystack: buildHaystack([item.label, item.href]),
   })),
-  ...PAGES.flatMap((page) =>
-    (page.sections ?? []).map((section) => ({
-      id: `section-${page.href}-${section.id}`,
+  ...Object.entries(SECTIONED).flatMap(([base, sections]) => {
+    const parent = NAV.find((n) => n.href === base);
+    return sections.map((section) => ({
+      id: `section-${base}-${section.id}`,
       label: section.label,
-      trail: page.title,
+      trail: parent?.label ?? base,
       icon: React.createElement(section.icon),
-      target: { kind: 'page', href: `${page.href}/${section.id}` } as Target,
+      target: { kind: 'page', href: `${base}/${section.id}` } as Target,
       haystack: buildHaystack([
         section.label,
         section.id,
-        page.title,
-        `${page.title} ${section.label}`,
+        parent?.label,
+        `${parent?.label} ${section.label}`,
       ]),
-    }))
-  ),
+    }));
+  }),
   ...Object.entries(TAB_MANIFEST).map(([section, def]) => ({
     id: `settings-${section}`,
     label: def.label,

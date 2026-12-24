@@ -1,0 +1,9 @@
+These app icons identify compatible repository families. They do not imply endorsement.
+Changed from the upstream originals only by resizing to fit a 72-pixel square.
+
+Mihon (Apache-2.0)
+https://github.com/mihonapp/mihon/blob/2cf5477dd03632af1ba30b5a1a5da0dfaedb8637/fastlane/metadata/android/en-US/images/icon.png
+Komikku (Apache-2.0)
+https://github.com/komikku-app/komikku/blob/d8119342ea88d3f6fc3269d6e90460c4c40f1dfc/.github/readme-images/app-icon.png
+Kotatsu Redo (GPL-3.0)
+https://github.com/Kotatsu-Redo/Kotatsu-Redo/blob/1e75085f99847e42b4ea09d005e1017c3c385676/metadata/en-US/images/icon.png

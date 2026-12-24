@@ -1,0 +1,241 @@
+/* Native Watch command palette. Keep the existing modal, search, providers and
+ * grouped buttons; only the immediate input, vertical results and key cues
+ * follow the reference palette pattern. */
+/* Keep the material on its own plane so dialog-owned, portalled result
+ * menus are never clipped or moved by an ancestor transform. */
+.tsugi-watch-search-palette::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+}
+.tsugi-watch-search-palette .tsugi-watch-search-panel{
+  position:relative;display:flex;flex-direction:column;max-block-size:inherit;box-sizing:border-box;
+  padding:16px 20px 0;
+}
+.tsugi-search-palette-header,.tsugi-search-palette-keys{flex:none}
+.tsugi-search-palette-viewport{
+  flex:0 1 auto;min-block-size:0;min-inline-size:0;overflow:auto;overscroll-behavior:contain;
+  margin-inline-end:-8px;padding-inline-end:8px;
+  scroll-padding-block:8px;
+}
+.tsugi-watch-search-palette .tsugi-watch-search-field input:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
+.tsugi-search-palette-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.tsugi-search-palette-tools:empty{display:none}
+.tsugi-search-palette-tools .tsugi-search-kind{padding-block:8px}
+.tsugi-search-palette-library{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-inline-start:auto;padding:0 8px}
+.tsugi-search-palette-library svg{width:14px;height:14px;flex:none}
+.tsugi-search-palette-idle{margin:8px 0 0;padding:16px 8px 24px;color:var(--tsugi-muted);font-size:14px}
+.tsugi-watch-search-palette .tsugi-watch-search-results{gap:20px;padding-block:12px 22px}
+.tsugi-watch-search-palette .tsugi-watch-search-heading h3{font-size:15px}
+/* Partial failures belong to the result count, never between the query
+ * and its first useful result. Retain the native Retry action and status. */
+.tsugi-watch-search-summary{min-block-size:32px}
+.tsugi-watch-search-summary-actions{display:flex;align-items:center;gap:8px;flex:none}
+.tsugi-watch-search-retry{display:grid;place-items:center;inline-size:32px;block-size:32px;border:0;border-radius:var(--tsugi-radius-control,8px);background:transparent;color:var(--tsugi-muted)}
+.tsugi-watch-search-retry svg{inline-size:14px;block-size:14px}
+.tsugi-watch-search-retry:is(:hover,:focus-visible){color:var(--tsugi-ink);background:var(--tsugi-row-hover)}
+.tsugi-watch-search-retry:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.tsugi-watch-search-retry:disabled{opacity:.5}
+@media(pointer:coarse){.tsugi-watch-search-summary{min-block-size:44px}.tsugi-watch-search-retry{inline-size:44px;block-size:44px}}
+
+.tsugi-watch-search-palette .tsugi-watch-search-heading h4{font-size:13px;font-weight:650;color:var(--tsugi-muted)}
+.tsugi-watch-search-palette .tsugi-watch-search-section{gap:4px}
+.tsugi-watch-search-palette .tsugi-watch-search-row{
+  grid-template-columns:minmax(0,1fr);grid-auto-columns:auto;grid-auto-flow:row;
+  overflow:visible;scroll-snap-type:none;gap:4px;padding:0
+}
+.tsugi-watch-search-palette .tsugi-watch-search-result{min-height:60px;padding:6px;gap:10px;transition:background-color .14s ease}
+/* Render focus inside the row, not in the scroll viewport's clipped gutter. */
+.tsugi-watch-search-palette .tsugi-watch-search-result:focus-visible{
+  outline:1px solid color-mix(in srgb,var(--tsugi-focus) 82%,var(--tsugi-surface));outline-offset:-2px;
+}
+@media(forced-colors:active){
+  .tsugi-watch-search-palette .tsugi-watch-search-result:focus-visible{outline:2px solid Highlight;outline-offset:-2px}
+}
+.tsugi-watch-search-palette .tsugi-watch-search-result-art{flex-basis:36px}
+.tsugi-watch-search-art-fallback{position:absolute;inset:0;margin:auto;width:16px;height:16px;color:var(--tsugi-muted)}
+.tsugi-watch-search-palette .tsugi-watch-search-result-copy{gap:2px}
+.tsugi-watch-search-palette .tsugi-watch-search-result-copy strong{font-size:14px}
+.tsugi-search-result-cue{width:16px;height:16px;flex:none;color:var(--tsugi-muted);opacity:0;transition:opacity .14s ease}
+.tsugi-watch-search-result:is(:hover,:focus-visible) .tsugi-search-result-cue{opacity:1}
+.tsugi-watch-search-palette .tsugi-search-best-match{min-height:132px;border-radius:var(--tsugi-radius-control,8px)}
+.tsugi-watch-search-palette .tsugi-search-best-copy{min-inline-size:0;padding:16px 20px;gap:6px}
+.tsugi-watch-search-palette .tsugi-search-best-copy h4{font-size:clamp(18px,2.4vw,25px);overflow-wrap:anywhere}
+.tsugi-watch-search-palette .tsugi-search-best-copy > button{margin-block-start:4px}
+@media(max-width:600px){
+  .tsugi-watch-search-palette .tsugi-watch-search-panel{padding:12px 12px 0}
+  .tsugi-search-palette-viewport{margin-inline-end:-4px;padding-inline-end:4px}
+  .tsugi-watch-search-palette .tsugi-watch-search-results{gap:16px;padding-block-end:18px}
+  .tsugi-watch-search-palette .tsugi-search-best-copy{padding:14px 16px;gap:5px}
+  .tsugi-search-palette-tools{gap:0 8px}
+  .tsugi-search-palette-tools .tsugi-search-kind{padding-block:4px}
+  .tsugi-search-palette-library{margin-inline-start:0;padding-inline:4px}
+}
+@media(prefers-reduced-motion:reduce){
+  .tsugi-watch-search-palette .tsugi-watch-search-result,.tsugi-search-result-cue{transition:none}
+}
+
+/* Match TSUGI's quiet field and keep the result groups on a single rhythm. */
+.tsugi-watch-search-palette .tsugi-watch-search-bar{position:static;padding:0 0 6px;border-bottom:0;background:transparent}
+.tsugi-watch-search-palette .tsugi-search-best-copy p{font-size:12px}
+.tsugi-watch-search-palette .tsugi-watch-search-result-description{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden
+}
+
+/* The Spotlight opens at a stable, centred anchor; the same viewport grows
+ * below the field and retains the original grouped-result scroll contract. */
+:root .tsugi-watch-search-palette[data-spotlight] {
+  background:transparent;
+  overflow:visible;
+}
+:root .tsugi-watch-search-palette[data-spotlight]::before{
+  background:var(--spotlight-material);
+  backdrop-filter:none;
+  box-shadow:none;
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-watch-search-panel{
+  padding:12px 16px 0;
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-watch-search-panel {
+  animation:none;transform:none;
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-watch-search-bar{
+  padding:0 0 6px;gap:8px;
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-search-palette-tools{
+  justify-content:space-between;gap:8px;
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-search-kind {
+  gap:6px;padding-block:6px;
+}
+:root .tsugi-watch-search-palette[data-spotlight]:not([data-spotlight-idle]) .tsugi-search-kind [data-spotlight-shortcut] > svg {
+  inline-size:16px;block-size:16px;
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-search-palette-keys{
+  padding:10px 0 14px;
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-search-palette-idle{
+  padding:10px 4px 14px;margin:0;
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-watch-search-result:hover{
+  background:var(--tsugi-row-hover);
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-watch-search-result-art {
+  outline:1px solid #ffffff0f;outline-offset:-1px;
+}
+:root dialog.tsugi-watch-search-palette[data-spotlight] .tsugi-search-palette-viewport{
+  margin-inline-end:0;padding-inline-end:0;
+  /* Keep native scrolling and keyboard focus; hide only the scrollbar chrome. */
+  scrollbar-width:none;scrollbar-gutter:auto;
+}
+@media(forced-colors:active){
+  :root dialog.tsugi-watch-search-palette[data-spotlight] .tsugi-search-palette-viewport{scrollbar-width:thin;scrollbar-color:auto}
+}
+@media(min-width:850px){
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-header{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;
+  }
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-watch-search-bar{padding-bottom:0}
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-tools{flex-wrap:nowrap}
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-kind{flex-wrap:nowrap}
+}
+@media(max-width:600px){
+  :root .tsugi-watch-search-palette[data-spotlight] .tsugi-watch-search-panel{padding:10px 10px 0}
+  :root .tsugi-watch-search-palette[data-spotlight] .tsugi-search-palette-tools .tsugi-search-kind{gap:4px;padding-block:4px}
+  :root .tsugi-watch-search-palette[data-spotlight]:not([data-spotlight-idle]) .tsugi-search-kind [data-spotlight-shortcut]{min-height:44px;padding-inline:8px;gap:4px;font-size:12px}
+  :root .tsugi-watch-search-palette[data-spotlight]:not([data-spotlight-idle]) .tsugi-search-kind [data-spotlight-shortcut] > svg{display:none}
+}
+@media(forced-colors:active){
+  :root .tsugi-watch-search-palette[data-spotlight]::before{background:Canvas;box-shadow:none}
+}
+
+/* Floating idle mode: the pill and independent pods sit directly on the
+ * scrim, as in the approved Spotlight reference. Existing text tabs retain
+ * their established flat finish outside this explicitly scoped palette. */
+:root .tsugi-watch-search-palette[data-spotlight-idle]{
+  box-shadow:none;border-color:transparent;
+}
+:root .tsugi-watch-search-palette[data-spotlight-idle]::before {background:transparent;box-shadow:none}
+:root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-spotlight-field{
+  box-shadow:0 8px 26px #0007!important;
+}
+:root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-spotlight-close {
+  background:#151619!important;border:1px solid #ffffff24!important;
+}
+:root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-keys{
+  border-top:0;
+}
+:root[data-host='desktop'] dialog[data-spotlight].tsugi-watch-search-palette .tsugi-search-kind > button[data-spotlight-shortcut] {
+  border-radius:999px!important;border:1px solid #ffffff20!important;
+  background:#151619!important;color:var(--tsugi-muted)!important;
+}
+:root[data-host='desktop'] dialog[data-spotlight].tsugi-watch-search-palette .tsugi-search-kind > button[data-spotlight-shortcut]:is(:hover,:focus-visible,[aria-pressed=true]){
+  background:#26282d!important;color:var(--tsugi-ink)!important;
+}
+:root[data-host='desktop'] dialog[data-spotlight].tsugi-watch-search-palette .tsugi-search-kind > button[data-spotlight-shortcut][aria-pressed=true]{
+  border-color:#a1a6b0!important;
+}
+:root[data-host='desktop'] dialog[data-spotlight].tsugi-watch-search-palette .tsugi-search-kind > button[data-spotlight-shortcut]:focus-visible{
+  outline:2px solid var(--tsugi-focus);outline-offset:-3px;
+}
+@media(forced-colors:active){
+  :root .tsugi-watch-search-palette[data-spotlight-idle]::before{background:Canvas;border:1px solid ButtonText}
+  :root[data-host='desktop'] dialog[data-spotlight].tsugi-watch-search-palette .tsugi-search-kind > button[data-spotlight-shortcut]{
+    color:ButtonText!important;background:Canvas!important;border-color:ButtonText!important;
+  }
+  :root[data-host='desktop'] dialog[data-spotlight].tsugi-watch-search-palette .tsugi-search-kind > button[data-spotlight-shortcut][aria-pressed=true]{
+    border-color:Highlight!important;
+  }
+}
+@media(hover:none),(pointer:coarse){
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-header{display:block}
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-tools,
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-kind{flex-wrap:wrap}
+}
+
+/* The field actually reclaims the shortcut space when neither hovered nor
+ * focused, and the same pods separate from its right edge on re-entry.
+ * Only the small command header changes geometry, not the result viewport.
+ * Autofocus and keyboard focus reveal the controls immediately. */
+@media(min-width:850px) and (hover:hover) and (pointer:fine){
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-header{
+    --spotlight-pod-width:242px;
+    grid-template-columns:minmax(0,1fr) var(--spotlight-pod-width);
+  }
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-header:has(.tsugi-search-palette-library){
+    --spotlight-pod-width:306px;
+  }
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-tools{
+    min-inline-size:0;transform-origin:left center;
+  }
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-header:not(:hover,:focus-within){
+    grid-template-columns:minmax(0,1fr) 0px;gap:0;
+  }
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-header:not(:hover,:focus-within) .tsugi-search-palette-tools{
+    opacity:0;transform:translateX(-22px) scale(.7);pointer-events:none;
+  }
+}
+@media(min-width:850px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-header{
+    transition:grid-template-columns 280ms cubic-bezier(.16,1,.3,1),gap 280ms cubic-bezier(.16,1,.3,1);
+  }
+  :root .tsugi-watch-search-palette[data-spotlight-idle] .tsugi-search-palette-tools{
+    transition:transform 260ms cubic-bezier(.16,1,.3,1),opacity 180ms ease-out;
+  }
+}
+
+/* With no results the reference is just a floating field and pods. The
+ * keyboard help returns with results and all controls retain their labels. */
+:root .tsugi-watch-search-palette[data-spotlight-idle] :is(.tsugi-search-palette-viewport,.tsugi-search-palette-keys){
+  display:none;
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-search-best-copy > button{
+  background:#151619!important;color:var(--tsugi-ink)!important;
+  border:1px solid #ffffff3b!important;box-shadow:none!important;
+}
+:root .tsugi-watch-search-palette[data-spotlight] .tsugi-search-best-copy > button:hover{
+  background:#26282d!important;
+}
+@media(forced-colors:active){
+  :root .tsugi-watch-search-palette[data-spotlight] .tsugi-search-best-copy > button{
+    background:Canvas!important;color:ButtonText!important;border:1px solid ButtonText!important;
+  }
+}

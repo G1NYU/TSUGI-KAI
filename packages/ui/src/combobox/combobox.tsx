@@ -400,6 +400,8 @@ export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
                     </span>
                   )}
                   <svg
+                    aria-hidden="true"
+                    data-ui-dropdown-indicator=""
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"
                     fill="none"
@@ -414,6 +416,15 @@ export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
                   >
                     <path d="m7 15 5 5 5-5" />
                     <path d="m7 9 5-5 5 5" />
+                    <circle
+                      className="UI-DropdownIndicator__dot"
+                      cx="12"
+                      cy="12"
+                      r="7.2"
+                      display="none"
+                      fill="currentColor"
+                      stroke="none"
+                    />
                   </svg>
                 </div>
               </button>

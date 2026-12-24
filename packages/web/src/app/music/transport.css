@@ -1,0 +1,99 @@
+/* Music transport only: preserve the existing layout, palette and audio callbacks.
+   Methodology: Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
+:root .tsugi-transport-button[data-transport-action] {
+  --tsugi-transport-ease: cubic-bezier(.22, 1, .36, 1);
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: var(--tsugi-radius-control, 6px);
+  transition: color 120ms var(--tsugi-transport-ease), opacity 120ms var(--tsugi-transport-ease);
+}
+/* Existing player styles set stronger, layout-specific dimensions and colors.
+   Keep those dimensions; never paint a hover/pressed disc around a glyph. */
+:root .oto-transport .tsugi-transport-button[data-transport-action],
+:root .tsugi-reading-music .tsugi-transport-button[data-transport-action] {
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+:root .tsugi-transport-button[data-transport-action]:is(:hover, :active, :focus-visible) {
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+:root .tsugi-transport-button[data-transport-action]:focus-visible {
+  outline: 2px solid var(--tsugi-focus, currentColor);
+  outline-offset: 2px;
+}
+:root .tsugi-transport-button[data-transport-action]:disabled { opacity: .5; }
+.tsugi-transport-glyph {
+  display: block;
+  flex: none;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: center;
+  transition: transform 120ms cubic-bezier(.22, 1, .36, 1), color 120ms cubic-bezier(.22, 1, .36, 1);
+}
+/* Use the resolved Music palette, including artwork accents, instead of inverting
+   foreground and canvas. Imported templates keep their own per-layer ink. */
+.oto-transport .tsugi-transport-glyph { color: var(--transport-muted, var(--tsugi-muted)); }
+.oto-transport [data-transport-action='toggle'] .tsugi-transport-glyph,
+.oto-transport .tsugi-transport-button:hover:not(:disabled) .tsugi-transport-glyph {
+  color: var(--transport-ink, var(--tsugi-ink));
+}
+.oto-transport .tsugi-transport-button[aria-pressed='true'] .tsugi-transport-glyph {
+  color: var(--transport-accent, var(--tsugi-accent));
+}
+.tsugi-transport-button:active:not(:disabled) .tsugi-transport-glyph { transform: scale(.96); }
+.tsugi-transport-glyph :is(.tsugi-transport-play, .tsugi-transport-pause,
+  .tsugi-transport-repeat-one, .tsugi-transport-state) {
+  transform-box: view-box;
+  transform-origin: center;
+  transition: opacity 180ms cubic-bezier(.22, 1, .36, 1), transform 180ms cubic-bezier(.22, 1, .36, 1);
+}
+.tsugi-transport-play, .tsugi-transport-pause,
+.tsugi-transport-repeat-one, .tsugi-transport-state { opacity: 0; transform: scale(.82); }
+.tsugi-transport-glyph[data-paused='true'] .tsugi-transport-play,
+.tsugi-transport-glyph[data-paused='false'] .tsugi-transport-pause,
+.tsugi-transport-glyph[data-repeat-one='true'] .tsugi-transport-repeat-one,
+.tsugi-transport-button[aria-pressed='true'] .tsugi-transport-state { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root .tsugi-transport-button[data-transport-action],
+  .tsugi-transport-glyph,
+  .tsugi-transport-glyph :is(.tsugi-transport-play, .tsugi-transport-pause,
+    .tsugi-transport-repeat-one, .tsugi-transport-state) { transition: none; }
+  .tsugi-transport-button:active:not(:disabled) .tsugi-transport-glyph { transform: none; }
+}
+
+/* Classic's clear glass lives in the glyph, not a new button frame.
+   A nearly clear core shows the surface through each original silhouette;
+   a narrow optical rim keeps the controls legible even at floating-player size. */
+.tsugi-transport-glyph[data-transport-material='glass'] {
+  filter:drop-shadow(0 1px .5px rgb(0 0 0 / .18));
+}
+.tsugi-transport-glass-highlight {
+  stop-color:currentColor;
+  stop-opacity:.45;
+}
+.tsugi-transport-glass-body {
+  stop-color:currentColor;
+  stop-opacity:.075;
+}
+.tsugi-transport-glass-edge {
+  stop-color:currentColor;
+  stop-opacity:.34;
+}
+.tsugi-transport-rim-light {
+  stop-color:color-mix(in srgb,currentColor 65%,var(--transport-ink,currentColor));
+  stop-opacity:1;
+}
+.tsugi-transport-rim-mid {
+  stop-color:currentColor;
+  stop-opacity:.80;
+}
+@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+  .tsugi-transport-glyph[data-transport-material='glass'] { filter:none; }
+  .tsugi-transport-glyph[data-transport-material='glass'] stop { stop-color:currentColor; stop-opacity:1; }
+}

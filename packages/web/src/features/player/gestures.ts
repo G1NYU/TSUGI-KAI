@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
 import { currentHost } from '@/lib/hosts';
-import { holdBrightness } from '@/lib/playback/brightness';
 import type { PlayerController } from '@/lib/playback/controller';
 import { useLatest } from '@/hooks/use-latest';
 import { settings, useSetting } from '@/lib/settings';
@@ -92,6 +91,7 @@ export function usePlayerGestures(gestures: Gestures) {
     seeking: boolean;
   } | null>(null);
   const pending = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  const brightened = React.useRef(false);
 
   const end = (p: Press, commit: boolean) => {
     clearTimeout(p.timer);
@@ -105,6 +105,7 @@ export function usePlayerGestures(gestures: Gestures) {
       if (press.current) latestEnd.current(press.current, false);
       clearTimeout(mouse.current?.timer);
       mouse.current?.release?.();
+      if (brightened.current) currentHost().levels?.release();
     },
     [latestEnd]
   );
@@ -117,9 +118,9 @@ export function usePlayerGestures(gestures: Gestures) {
     if (percent === swipe.shown) return;
     swipe.shown = percent;
     const levels = currentHost().levels;
-    if (swipe.level === 'brightness') holdBrightness(value);
-    else if (levels) levels.set('volume', value);
+    if (levels) levels.set(swipe.level, value);
     else latest.current.player.setVolume(value);
+    if (swipe.level === 'brightness') brightened.current = true;
     latest.current.notice(
       swipe.level === 'volume'
         ? t`Volume ${percent}%`

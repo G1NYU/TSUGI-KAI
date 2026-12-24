@@ -3,6 +3,7 @@ import {
   ConfirmationDialog,
   useConfirmationDialog,
 } from '@aiostreams/ui/shared/confirmation-dialog';
+import { useRestoreFocus } from '@/lib/input';
 import { dayLabel, untilLabel } from '@/lib/format';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 
@@ -24,6 +25,7 @@ export function UnairedQuestion({
   const name = item?.Name ?? '';
   const day = date ? dayLabel(date) : '';
   const until = date ? untilLabel(date) : '';
+  const restoreFocus = useRestoreFocus(!!asking);
   const question = useConfirmationDialog({
     title: t`Not aired yet`,
     description:
@@ -39,6 +41,7 @@ export function UnairedQuestion({
     <ConfirmationDialog
       {...question}
       name="unaired"
+      onCloseAutoFocus={restoreFocus}
       isOpen={!!asking}
       close={onClose}
     />

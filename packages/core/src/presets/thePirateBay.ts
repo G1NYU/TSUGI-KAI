@@ -1,5 +1,6 @@
 import { Option, UserData } from '../db/index.js';
 import { appConfig, constants } from '../utils/index.js';
+import { StremThruPreset } from './stremthru.js';
 import { TorznabPreset } from './torznab.js';
 
 export class ThePirateBayPreset extends TorznabPreset {
@@ -37,7 +38,7 @@ export class ThePirateBayPreset extends TorznabPreset {
         type: 'multi-select',
         required: false,
         showInSimpleMode: false,
-        options: this.torrentServices.map((service) => ({
+        options: StremThruPreset.supportedServices.map((service) => ({
           value: service,
           label: constants.SERVICE_DETAILS[service].name,
         })),
@@ -88,7 +89,7 @@ export class ThePirateBayPreset extends TorznabPreset {
         appConfig.builtins.thePirateBay.defaultTimeout ??
         appConfig.presets.defaultTimeout,
       USER_AGENT: appConfig.http.defaultUserAgent,
-      SUPPORTED_SERVICES: this.torrentServices,
+      SUPPORTED_SERVICES: StremThruPreset.supportedServices,
       DESCRIPTION:
         'A general-purpose public torrent indexer (movies, TV and anime), via the apibay.org API. Searches by title and, when available, by IMDB ID.',
       OPTIONS: options,

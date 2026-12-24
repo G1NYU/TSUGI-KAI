@@ -8,12 +8,7 @@ import {
   ParsedFile,
 } from '../db/index.js';
 import { baseOptions, Preset } from './preset.js';
-import {
-  capabilityTurnedOff,
-  constants,
-  normaliseLanguage,
-  ServiceId,
-} from '../utils/index.js';
+import { constants, normaliseLanguage, ServiceId } from '../utils/index.js';
 import { config as appConfig } from '../config/index.js';
 import {
   StreamParser,
@@ -399,15 +394,6 @@ export class MeteorPreset extends Preset {
       name: serviceId,
       apiKey: this.getServiceCredential(serviceId, userData),
     }));
-    const usenetTurnedOff = services.some((serviceId) =>
-      capabilityTurnedOff(
-        userData.services?.find((s) => s.id === serviceId),
-        'usenet'
-      )
-    );
-    const yourMediaSources: string[] = (
-      options.yourMedia?.sources ?? ['torrent']
-    ).filter((source: string) => source !== 'usenet' || !usenetTurnedOff);
 
     const configString = this.base64EncodeJSON(
       {
@@ -420,10 +406,9 @@ export class MeteorPreset extends Preset {
         allowAdult: true,
         exclude3D: false,
         enableSeaDex: false,
-        showYourMedia:
-          (options.yourMedia?.enabled ?? false) && yourMediaSources.length > 0,
+        showYourMedia: options.yourMedia?.enabled ?? false,
         hideYourMediaStreams: !options.yourMedia?.showStreams,
-        yourMediaSources,
+        yourMediaSources: options.yourMedia?.sources ?? ['torrent'],
         yourMediaLegacyMode: options.yourMedia?.legacyMode ?? false,
         minSeeders: 0,
         maxResults: 0,

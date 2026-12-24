@@ -14,21 +14,19 @@ const SCOPE = 'slide-page';
 /** One started during another captures the page mid-slide, so it waits. */
 let active: ViewTransition | null = null;
 
-/** A page mounted while this is true slides in, so it skips its own entrance. */
-export const isSliding = () => active !== null;
-
 /**
- * Runs `go` as a page sliding in over this one, or off it with `back`, and
- * settles once `go` has. With `scoped`, only the element marked
- * `data-slide-scope` moves, beneath those marked `data-slide-above`.
+ * Runs `go` as a page sliding in over this one, or off it with `back`. With
+ * `scoped`, only the element marked `data-slide-scope` moves, beneath those
+ * marked `data-slide-above`.
  */
 export function slide(
-  go: () => void | Promise<void>,
+  go: () => void,
   options: { back?: boolean; scoped?: boolean } = {}
-): Promise<void> {
+): void {
   if (active) {
     active.skipTransition();
-    return active.finished.finally(() => slide(go, options));
+    void active.finished.finally(() => slide(go, options));
+    return;
   }
   const { back = false, scoped = false } = options;
   const scope = scoped
@@ -39,7 +37,8 @@ export function slide(
     matchMedia('(prefers-reduced-motion: reduce)').matches ||
     (scoped && !scope)
   ) {
-    return Promise.resolve(go());
+    go();
+    return;
   }
   const root = document.documentElement;
   const name = scope ? SCOPE : 'root';
@@ -90,5 +89,4 @@ export function slide(
     if (scope) scope.style.viewTransitionName = '';
     for (const el of above) el.style.viewTransitionName = '';
   });
-  return transition.updateCallbackDone;
 }

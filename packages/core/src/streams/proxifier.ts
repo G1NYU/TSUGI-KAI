@@ -28,13 +28,9 @@ export function evaluateProxyStream(
   if (stream.proxied) {
     return 'skip';
   }
-  // Served by this instance's engine, which no proxy should sit in front of.
-  if (
-    stream.service &&
-    [constants.AIOSTREAMS_SERVICE, constants.QBITTORRENT_SERVICE].includes(
-      stream.service.id
-    )
-  ) {
+  // Native usenet streams are served directly from this instance's byte
+  // endpoint (under BASE_URL) and must never be routed through any proxy.
+  if (stream.service && stream.service.id === constants.AIOSTREAMS_SERVICE) {
     return 'skip';
   }
   let streamUrl: URL;

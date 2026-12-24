@@ -1,7 +1,7 @@
 import React from 'react';
 import { toast } from 'sonner';
 import { BiPowerOff } from 'react-icons/bi';
-import { DashboardPage } from '@/app/dashboard/dashboard-page';
+import { PageWrapper } from '@/components/shared/page-wrapper';
 import { Card } from '@aiostreams/ui/card';
 import { Button } from '@aiostreams/ui/button';
 import { Alert } from '@aiostreams/ui/alert';
@@ -64,26 +64,21 @@ const fmtClock = (ts: number) => {
 };
 
 /**
- * The parts that add up to the server's RSS, then the engine's.
+ * The parts that add up to RSS.
  */
 const MEMORY_PARTS = [
   { key: 'heapUsed', label: 'Heap used', color: 'var(--brand)' },
   { key: 'heapSlack', label: 'Heap slack', color: '#06b6d4' },
   { key: 'external', label: 'External', color: '#a855f7' },
   { key: 'other', label: 'Other', color: '#64748b' },
-  { key: 'engine', label: 'Engine', color: '#f59e0b' },
 ] as const;
 
-function memoryParts(
-  memory: MetricsSample['memory'],
-  engine: MetricsSample['engine']
-) {
+function memoryParts(memory: MetricsSample['memory']) {
   return {
     heapUsed: memory.heapUsed,
     heapSlack: Math.max(0, memory.heapTotal - memory.heapUsed),
     external: memory.external,
     other: Math.max(0, memory.rss - memory.heapTotal - memory.external),
-    engine: engine?.rss ?? 0,
   };
 }
 
@@ -107,13 +102,8 @@ function buildMemoryChart(
     };
   }
   return {
-    data: history.map((s) => ({
-      t: fmtClock(s.ts),
-      ...memoryParts(s.memory, s.engine),
-    })),
-    series: MEMORY_PARTS.filter(
-      (p) => p.key !== 'engine' || history.some((s) => s.engine)
-    ).map((p) => ({
+    data: history.map((s) => ({ t: fmtClock(s.ts), ...memoryParts(s.memory) })),
+    series: MEMORY_PARTS.map((p) => ({
       key: p.key,
       label: p.label,
       color: p.color,
@@ -123,20 +113,17 @@ function buildMemoryChart(
 
 function MemoryUsage({
   memory,
-  engine,
   history,
 }: {
   memory: SystemMetrics['memory'];
-  engine: SystemMetrics['engine'];
   history: MetricsSample[];
 }) {
   const [scope, setScope] = React.useState<MemoryScope>('process');
   const chart = buildMemoryChart(history, scope);
-  const current = memoryParts(memory, engine);
-  const processes = memory.rss + (engine?.rss ?? 0);
+  const current = memoryParts(memory);
   const rows =
     scope === 'process'
-      ? MEMORY_PARTS.filter((p) => p.key !== 'engine' || engine).map((p) => ({
+      ? MEMORY_PARTS.map((p) => ({
           label: p.label,
           color: p.color,
           value: current[p.key],
@@ -144,10 +131,7 @@ function MemoryUsage({
       : [
           { label: 'Used', color: 'var(--brand)', value: memory.used },
           { label: 'Free', color: '#64748b', value: memory.free },
-          { label: 'Server', color: '#a855f7', value: memory.rss },
-          ...(engine
-            ? [{ label: 'Engine', color: '#f59e0b', value: engine.rss }]
-            : []),
+          { label: 'This process', color: '#a855f7', value: memory.rss },
         ];
 
   return (
@@ -160,7 +144,7 @@ function MemoryUsage({
               {scope === 'process' ? 'RSS' : 'Used'}
             </span>
             <span className="font-medium">
-              {formatBytes(scope === 'process' ? processes : memory.used)}
+              {formatBytes(scope === 'process' ? memory.rss : memory.used)}
             </span>
             {scope === 'system' && (
               <span className="text-xs text-[--muted]">
@@ -189,12 +173,7 @@ function MemoryUsage({
         valueFormatter={formatBytes}
         yTickFormatter={formatBytes}
       />
-      <div
-        className={cn(
-          'grid grid-cols-2 gap-4 mt-4 text-sm',
-          rows.length > 4 ? 'page-md:grid-cols-5' : 'page-md:grid-cols-4'
-        )}
-      >
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-sm">
         {rows.map((r) => (
           <div key={r.label}>
             <div className="text-xs text-[--muted] flex items-center gap-1.5">
@@ -261,44 +240,21 @@ interface CpuChartData {
 
 /**
  * Build the chart-friendly data + series declarations from the rolling CPU
- * history. `system + average` collapses to a single line; `process` shows
- * the server, the engine and their total; `system + per-core` shows one line
- * per core; `process + per-core` is meaningless (each process is a single
- * aggregate) so we fall back to average.
+ * history. `system + average` and `process + average` collapse to a single
+ * line; `system + per-core` shows one line per core; `process + per-core` is
+ * meaningless (process CPU is a single aggregate) so we fall back to average.
  */
 function buildCpuChart(
   history: MetricsSample[],
   scope: CpuScope,
   view: CpuView
 ): CpuChartData {
-  if (scope === 'process') {
-    if (!history.some((s) => s.engine)) {
-      return {
-        data: history.map((s) => ({
-          t: fmtClock(s.ts),
-          server: s.cpu.process,
-        })),
-        series: [{ key: 'server', label: 'Server' }],
-      };
-    }
+  if (scope === 'process' || view === 'average') {
+    const key = scope === 'process' ? 'process' : 'total';
+    const label = scope === 'process' ? 'Process' : 'System';
     return {
-      data: history.map((s) => ({
-        t: fmtClock(s.ts),
-        server: s.cpu.process,
-        engine: s.engine?.cpu ?? 0,
-        total: s.cpu.process + (s.engine?.cpu ?? 0),
-      })),
-      series: [
-        { key: 'server', label: 'Server' },
-        { key: 'engine', label: 'Engine' },
-        { key: 'total', label: 'Total' },
-      ],
-    };
-  }
-  if (view === 'average') {
-    return {
-      data: history.map((s) => ({ t: fmtClock(s.ts), total: s.cpu.total })),
-      series: [{ key: 'total', label: 'System' }],
+      data: history.map((s) => ({ t: fmtClock(s.ts), [key]: s.cpu[key] })),
+      series: [{ key, label }],
     };
   }
   // system + per-core
@@ -352,18 +308,18 @@ export function SystemPage() {
   if (!m) {
     if (error)
       return (
-        <DashboardPage>
+        <PageWrapper className="p-4 sm:p-8">
           <DashboardErrorCard
             title="Failed to load system metrics"
             message={error}
             onRetry={retry}
           />
-        </DashboardPage>
+        </PageWrapper>
       );
     return (
-      <DashboardPage>
+      <PageWrapper className="p-4 sm:p-8">
         <DashboardLoading />
-      </DashboardPage>
+      </PageWrapper>
     );
   }
 
@@ -371,35 +327,39 @@ export function SystemPage() {
   const diskPct = m.disk ? (m.disk.used / m.disk.total) * 100 : 0;
   const chart = buildCpuChart(history, cpuScope, cpuView);
   const currentCpu =
-    cpuScope === 'process'
-      ? (m.cpu.process ?? 0) + (m.engine?.cpu ?? 0)
-      : m.cpu.total;
+    cpuScope === 'process' ? (m.cpu.process ?? 0) : m.cpu.total;
 
   return (
-    <DashboardPage
-      description={
-        <>
-          <span
-            className={`inline-block w-2 h-2 rounded-full align-middle ${
-              connected ? 'bg-emerald-500' : 'bg-[--muted]'
-            }`}
-          />{' '}
-          <span className="text-xs">{connected ? 'live' : 'reconnecting'}</span>
-        </>
-      }
-      actions={
-        <Button
-          intent="alert-outline"
-          size="sm"
-          disabled={!m.lifecycleEnabled || stopping}
-          loading={stopping}
-          leftIcon={<BiPowerOff />}
-          onClick={stopConfirm.open}
-        >
-          STOP
-        </Button>
-      }
-    >
+    <PageWrapper className="p-4 sm:p-8 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2>System</h2>
+          <p className="text-[--muted]">
+            <span
+              className={`inline-block w-2 h-2 rounded-full align-middle ${
+                connected ? 'bg-emerald-500' : 'bg-[--muted]'
+              }`}
+            />{' '}
+            <span className="text-xs">
+              {connected ? 'live' : 'reconnecting'}
+            </span>
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            intent="alert-outline"
+            size="sm"
+            disabled={!m.lifecycleEnabled || stopping}
+            loading={stopping}
+            leftIcon={<BiPowerOff />}
+            onClick={stopConfirm.open}
+          >
+            STOP
+          </Button>
+          <ConfirmationDialog {...stopConfirm} />
+        </div>
+      </div>
+
       {!m.lifecycleEnabled && (
         <Alert
           intent="info"
@@ -407,7 +367,7 @@ export function SystemPage() {
         />
       )}
 
-      <div className="grid grid-cols-1 page-md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <Gauge
           label="CPU"
           pct={m.cpu.total}
@@ -430,7 +390,7 @@ export function SystemPage() {
       </div>
 
       <Card className="p-4">
-        <div className="flex items-start page-sm:items-center justify-between flex-col page-sm:flex-row gap-2 mb-3">
+        <div className="flex items-start sm:items-center justify-between flex-col sm:flex-row gap-2 mb-3">
           <div>
             <h3 className="text-sm font-semibold">CPU utilisation</h3>
             <p className="text-xs text-[--muted]">
@@ -477,16 +437,16 @@ export function SystemPage() {
           xKey="t"
           series={chart.series}
           height={220}
-          hideLegend={chart.series.length === 1}
+          hideLegend={cpuView !== 'per-core' || cpuScope === 'process'}
           valueFormatter={(v) => `${v}%`}
         />
       </Card>
 
-      <MemoryUsage memory={m.memory} engine={m.engine} history={history} />
+      <MemoryUsage memory={m.memory} history={history} />
 
       <Card className="p-4">
         <h3 className="text-sm font-semibold mb-3">Process</h3>
-        <div className="grid grid-cols-2 page-md:grid-cols-4 gap-4 text-sm">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
           {[
             ['Uptime', formatDuration(m.process.uptimeSec)],
             ['Node', m.process.nodeVersion],
@@ -500,7 +460,6 @@ export function SystemPage() {
           ))}
         </div>
       </Card>
-      <ConfirmationDialog {...stopConfirm} />
-    </DashboardPage>
+    </PageWrapper>
   );
 }

@@ -104,7 +104,8 @@ const PREFS_ID = 'aiostreams-web';
 const SAVED_MARK = 'saved';
 const cacheKey = (userId: string) => `aiostreams-web-prefs:${userId}`;
 const movedKey = (userId: string) => `aiostreams-web-prefs-moved:${userId}`;
-let current: Synced = {};
+const WATCH_PREFS_KEY = 'tsugi-watch-display-prefs-v1';
+let current: Synced = storage.get<Synced>(WATCH_PREFS_KEY) ?? {};
 let everyoneDoc: Synced = {};
 let session: {
   client: JellyfinClient;
@@ -158,6 +159,7 @@ function fromDevice(): Synced {
 function publish(next: Synced) {
   current = next;
   if (session) storage.set(cacheKey(session.userId), next);
+  else storage.set(WATCH_PREFS_KEY, next);
   announce();
 }
 
@@ -233,7 +235,7 @@ export function syncPreferences(
     if (mine === generation) {
       session = null;
       everyoneDoc = {};
-      publish({});
+      publish(known(storage.get<Synced>(WATCH_PREFS_KEY)));
     }
   };
 }
@@ -506,6 +508,30 @@ export function device<T extends string | number | boolean>(
 export function local<T>(setting: Setting<T>): Setting<T> {
   setting.kind = 'local';
   return setting;
+}
+
+/**
+ * A device may override a server flag when the same feature also works without
+ * a server session. An explicit off must survive sign-in and app restarts.
+ * Editing another server profile or everyone's defaults still edits that profile.
+ */
+export function withDeviceFlagOverride(
+  profile: Setting<boolean>,
+  override: Setting<'inherit' | 'on' | 'off'>,
+  enabled: () => boolean
+): Setting<boolean> {
+  return {
+    kind: profile.kind,
+    read(layer = live) {
+      if (layer !== live || !enabled()) return profile.read(layer);
+      const mode = override.read(layer);
+      return mode === 'inherit' ? profile.read(layer) : mode === 'on';
+    },
+    write(value, layer = live) {
+      if (layer !== live || !enabled()) profile.write(value, layer);
+      else override.write(value ? 'on' : 'off', layer);
+    },
+  };
 }
 
 /** Lists of strings by name, kept on this device; an empty record clears it. */

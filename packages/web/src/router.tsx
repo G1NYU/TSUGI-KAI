@@ -14,6 +14,8 @@ import type { PageView } from './components/shell/page-stack';
 import { navigate, setNavigator, to } from './lib/paths';
 import { lastCatalog } from './lib/settings';
 import { openStartPage } from './lib/start-page';
+import { kaiEdition } from './lib/edition';
+import { KaiEditorialPage } from './app/kai/editorial';
 import { HomePage } from './app/home/page';
 import { DiscoverIndex, DiscoverPage } from './app/discover/page';
 import { FavouritesPage } from './app/favourites/page';
@@ -50,6 +52,12 @@ const homeRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/',
   staticData: { page: () => <HomePage /> },
+});
+
+const kaiEditorialRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/kai/$pane',
+  staticData: { page: ({ params }) => <KaiEditorialPage pane={params.pane ?? ''} /> },
 });
 
 const historyRoute = createRoute({
@@ -227,27 +235,6 @@ function TrailerRouteView(): React.ReactElement {
   );
 }
 
-const linkRoute = createRoute({
-  getParentRoute: () => shellRoute,
-  path: '/play/link',
-  validateSearch: (search: Record<string, unknown>) => ({
-    url: search.url == null ? '' : String(search.url),
-    name: search.name == null ? undefined : String(search.name),
-    start: Number(search.start) || 0,
-    request: search.request == null ? undefined : String(search.request),
-  }),
-  component: LinkRouteView,
-});
-
-function LinkRouteView(): null {
-  const { url, name, start, request } = linkRoute.useSearch();
-  React.useLayoutEffect(
-    () => openPlayback({ link: url, name, startMs: start, request }),
-    [url, name, start, request]
-  );
-  return null;
-}
-
 /** The layout draws the player, which plays on in the mini player after its page closes. */
 function PlayRouteView(): null {
   const { itemId } = playRoute.useParams();
@@ -261,6 +248,7 @@ function PlayRouteView(): null {
 const routeTree = rootRoute.addChildren([
   shellRoute.addChildren([
     homeRoute,
+    ...(kaiEdition ? [kaiEditorialRoute] : []),
     historyRoute,
     downloadsRoute,
     favouritesRoute,
@@ -275,7 +263,6 @@ const routeTree = rootRoute.addChildren([
     personRoute,
     playRoute,
     trailerRoute,
-    linkRoute,
   ]),
 ]);
 

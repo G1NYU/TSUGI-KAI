@@ -1,0 +1,190 @@
+/* Gallery / the illuminated record shelf.
+   Impeccable Experience; Unslop by @heydamir, CC BY 4.0.
+   Artwork is the light source; the native controls are unframed.
+   The font and material tokens are shared by the three native stages.
+   Cover Flow rules stay scoped to Gallery; imported Studio is independent. */
+.oto-reference-stage:is([data-layout='default'],[data-layout='junction'],[data-layout='nocturne'],[data-layout='offcut']) {
+  --gallery-glass:color-mix(in srgb,var(--tsugi-canvas) 66%,transparent);
+  --gallery-rim:color-mix(in srgb,var(--tsugi-ink) 15%,transparent);
+  --gallery-ease:cubic-bezier(.22,1,.36,1);
+}
+.oto-reference-stage[data-layout='default'] .oto-reference-body {
+  padding:12px 32px 20px;
+}
+.oto-reference-stage[data-layout='default'] .oto-reference-composition[data-composition='default'] {
+  width:min(100%,1240px);
+  max-width:none;
+  grid-template-columns:minmax(0,1fr);
+  justify-items:center;
+  gap:12px;
+}
+.oto-gallery {
+  --gallery-cover:clamp(136px,min(46vw,calc(100cqh - 334px)),440px);
+  width:100%;
+  min-width:0;
+  display:grid;
+  justify-items:center;
+  gap:0;
+}
+.oto-gallery-flow {
+  position:relative;
+  display:grid;
+  place-items:start center;
+  perspective:1400px;
+  isolation:isolate;
+  width:100%;
+  height:calc(var(--gallery-cover) + 52px);
+  overflow:hidden;
+  padding-top:4px;
+  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(var(--gallery-cover) + 4px),transparent 100%);
+}
+.oto-gallery-current {
+  width:var(--gallery-cover);
+  position:relative;
+  z-index:5;
+  min-width:0;
+}
+.oto-reference-stage[data-layout='default'] .oto-reference-composition[data-composition='default'] .oto-gallery-current .oto-reference-art {
+  width:100%;
+  max-inline-size:none;
+  margin:0;
+  border-radius:12px;
+  background:var(--tsugi-canvas,#0b0d12);
+}
+:root[data-host='desktop'] .oto-player[data-stage='default'] .oto-reference-stage .oto-gallery-current .tsugi-junction-art {
+  border-radius:12px;
+  box-shadow:0 12px 36px #0007,0 1px 0 #ffffff35 inset;
+}
+.oto-gallery-current .oto-reference-art,
+.oto-gallery-neighbor .oto-gallery-side-art {
+  -webkit-box-reflect:below 6px linear-gradient(transparent 62%,#0003);
+}
+.oto-gallery-neighbor {
+  position:absolute;
+  top:4px;
+  left:50%;
+  width:var(--gallery-cover);
+  aspect-ratio:1;
+  padding:0;
+  border:0;
+  border-radius:10px;
+  color:var(--tsugi-ink);
+  background:var(--tsugi-canvas,#0b0d12);
+  transform-origin:center;
+  transform:translateX(calc(-50% + var(--sleeve-x))) translateZ(var(--sleeve-depth)) rotateY(var(--sleeve-angle));
+  transition:transform 420ms var(--gallery-ease);
+  z-index:var(--sleeve-layer);
+  text-align:start;
+}
+.oto-gallery-neighbor[data-offset='-1'] {--sleeve-x:-86%;--sleeve-depth:-128px;--sleeve-angle:43deg;--sleeve-layer:3;}
+.oto-gallery-neighbor[data-offset='1'] {--sleeve-x:86%;--sleeve-depth:-128px;--sleeve-angle:-43deg;--sleeve-layer:3;}
+.oto-gallery-neighbor[data-offset='-2'] {--sleeve-x:-150%;--sleeve-depth:-270px;--sleeve-angle:49deg;--sleeve-layer:2;--sleeve-light:.65;}
+.oto-gallery-neighbor[data-offset='2'] {--sleeve-x:150%;--sleeve-depth:-270px;--sleeve-angle:-49deg;--sleeve-layer:2;--sleeve-light:.65;}
+.oto-gallery-side-art {
+  width:100%;height:100%;
+  display:block;object-fit:cover;border-radius:10px;
+  box-shadow:0 8px 24px #0006;
+  /* Shading recedes the artwork without letting another cover show through. */
+  filter:brightness(var(--sleeve-light,.85));
+  transition:filter 220ms var(--gallery-ease);
+}
+.oto-gallery-placeholder {display:grid;place-items:center;background:var(--tsugi-surface);color:var(--tsugi-muted);}
+.oto-gallery-placeholder svg {width:26%;height:26%;}
+.oto-gallery-sleeve-edge {position:absolute;inset:0;border:1px solid #ffffff25;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,transparent 58%,#0003);}
+.oto-gallery-neighbor:is(:hover,:focus-visible):not(:disabled) {--sleeve-light:1;}
+.oto-gallery-neighbor:focus-visible {outline:3px solid var(--tsugi-focus,var(--tsugi-accent));outline-offset:3px;}
+.oto-gallery-neighbor:disabled {cursor:default;}
+.oto-gallery-queue-index {font-size:11px;color:var(--tsugi-muted);line-height:16px;margin:0;}
+.oto-gallery-queue-index span {margin-inline-start:6px;color:var(--tsugi-ink);font-variant-numeric:tabular-nums;}
+.oto-gallery-meta {
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr) 40px;
+  align-items:center;
+  width:min(100%,760px);
+  gap:12px;
+  text-align:center;
+}
+.oto-gallery-meta .oto-reference-meta {grid-column:2;}
+.oto-gallery-meta > button {grid-column:3;}
+:root[data-host='desktop'] .oto-player[data-stage='default'] .oto-reference-stage .oto-reference-composition[data-composition='default'] .tsugi-track-title {
+  font-family:var(--offcut-reference-font);
+  font-weight:850;
+  font-stretch:normal;
+  font-optical-sizing:none;
+  font-synthesis:none;
+  font-size:clamp(27px,3.5vw,50px);
+  line-height:1.16;
+  letter-spacing:-.026em;
+  margin:0 0 4px;
+  text-wrap:balance;
+}
+.oto-gallery-meta .oto-reference-artist {font-size:16px;margin-bottom:3px;}
+.oto-gallery-meta .oto-reference-album {font-size:12px;}
+.oto-gallery-glass {
+  width:min(100%,760px);
+  display:grid;
+  gap:4px;
+  padding:12px 20px 10px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:none;
+  min-width:0;
+}
+.oto-gallery-controls {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;min-width:0;}
+.oto-gallery-controls .oto-reference-tools {justify-self:start;}
+.oto-gallery-controls .oto-transport {justify-self:center;}
+.oto-gallery-controls .tsugi-volume {justify-self:end;}
+.oto-gallery-source {display:flex;justify-content:center;min-width:0;margin-block-start:20px;}
+.oto-gallery-source .oto-reference-quality {font-size:11px;justify-content:center;}
+.oto-gallery-glass .oto-reference-status {text-align:center;margin:0;}
+.oto-reference-stage[data-layout='default'] .tsugi-album-backdrop img {
+  --oto-album-frost-radius:56px;transform:scale(1.18);opacity:.94;object-position:center 42%;
+}
+.oto-reference-stage[data-layout='default'] .tsugi-album-backdrop::after {
+  background:linear-gradient(180deg,color-mix(in srgb,var(--tsugi-canvas) 78%,transparent),color-mix(in srgb,var(--tsugi-canvas) 42%,transparent) 30%,color-mix(in srgb,var(--tsugi-canvas) 52%,transparent) 58%,color-mix(in srgb,var(--tsugi-canvas) 88%,transparent) 100%);
+}
+.oto-reference-stage[data-layout='default'] .oto-reference-drawer {
+  background:var(--tsugi-canvas);
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+@media(min-width:621px) and (max-height:760px) {
+  .oto-gallery{--gallery-cover:clamp(128px,min(42vw,calc(100cqh - 290px)),360px);}
+  .oto-gallery-flow{height:calc(var(--gallery-cover) + 32px);}
+  .oto-reference-stage[data-layout='default'] .oto-reference-composition[data-composition='default']{gap:8px;}
+  :root[data-host='desktop'] .oto-player[data-stage='default'] .oto-reference-stage .oto-reference-composition[data-composition='default'] .tsugi-track-title{font-size:clamp(26px,3vw,36px);}
+  .oto-gallery-glass{padding:8px 16px 6px;}
+  .oto-gallery-source{margin-block-start:8px;}
+}
+@media(max-width:900px){
+  .oto-reference-stage[data-layout='default'] .oto-reference-body{padding-inline:20px;}
+  .oto-gallery-neighbor[data-offset='-2'],.oto-gallery-neighbor[data-offset='2']{display:none;}
+  .oto-gallery-neighbor[data-offset='-1']{--sleeve-x:-78%;--sleeve-depth:-100px;--sleeve-angle:40deg;}
+  .oto-gallery-neighbor[data-offset='1']{--sleeve-x:78%;--sleeve-depth:-100px;--sleeve-angle:-40deg;}
+}
+@media(max-width:620px){
+  .oto-gallery{--gallery-cover:clamp(112px,min(60vw,calc(100cqh - 308px)),300px);}
+  .oto-gallery-flow{height:calc(var(--gallery-cover) + 36px);}
+  .oto-reference-stage[data-layout='default'] .oto-reference-body{padding:12px 16px 16px;}
+  .oto-gallery-meta{grid-template-columns:40px minmax(0,1fr) 40px;gap:4px;}
+  :root[data-host='desktop'] .oto-player[data-stage='default'] .oto-reference-stage .oto-reference-composition[data-composition='default'] .tsugi-track-title{font-size:clamp(25px,6.6vw,34px);}
+  .oto-gallery-glass{padding:8px 12px 8px;gap:4px;}
+  .oto-gallery-source{margin-block-start:8px;}
+  .oto-gallery-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;}
+  .oto-gallery-controls .oto-transport{grid-column:1/-1;grid-row:1;}
+  .oto-gallery-controls .oto-reference-tools{grid-row:2;grid-column:1;}
+  .oto-gallery-controls .tsugi-volume{grid-row:2;grid-column:2;}
+  .oto-gallery-controls .tsugi-volume-range{width:min(70px,16vw);}
+  .oto-gallery-neighbor[data-offset='-1']{--sleeve-x:-74%;--sleeve-depth:-90px;--sleeve-angle:34deg;}
+  .oto-gallery-neighbor[data-offset='1']{--sleeve-x:74%;--sleeve-depth:-90px;--sleeve-angle:-34deg;}
+}
+@media(prefers-reduced-motion:reduce){
+  .oto-gallery-neighbor,.oto-gallery-side-art{transition:none;}
+}
+

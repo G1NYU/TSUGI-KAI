@@ -57,9 +57,7 @@ export function requiredHeaders(
 }
 
 export const needsAppPlayer = (source: SourceInfo) =>
-  !!source.aiostreams?.ytId ||
-  !!source.aiostreams?.torrent ||
-  !!requiredHeaders(source);
+  !!source.aiostreams?.ytId || !!requiredHeaders(source);
 
 async function youTubeStream(id: string): Promise<string | null> {
   return (await currentHost().resolveYouTube?.(id))?.url ?? null;

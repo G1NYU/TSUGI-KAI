@@ -85,13 +85,7 @@ const TORZNAB_PROFILE: NabScanProfile = {
 
 const NEWZNAB_PROFILE: NabScanProfile = {
   attrElement: 'newznab:attr',
-  fields: new Set<NabTextField>([
-    'title',
-    'guid',
-    'comments',
-    'pubDate',
-    'size',
-  ]),
+  fields: new Set<NabTextField>(['title', 'comments', 'pubDate', 'size']),
   indexers: new Set(['prowlarrindexer'] as const),
   enclosureLength: true,
   attrs: new Map<string, NabAttrType>([
@@ -310,7 +304,6 @@ export class BaseNabApi<N extends NabNamespace> {
       searchCacheKey: cacheKey,
       bgCacheKey: `nab:${cacheKey}`,
       cacheTTL: appConfig.builtins.nab.searchCacheTtl,
-      emptyResultTTL: appConfig.builtins.nab.emptyResultCacheTtl,
       fetchFn: () => this.request(searchFunction, 'search', params),
       isEmptyResult: (result) => result.results.length === 0,
       logger: this.logger,

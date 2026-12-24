@@ -1,0 +1,7 @@
+# Movies & TV Home: square window controls
+
+The delayed action is the square Maximize/Restore control on standalone Movies & TV Home, not the minus Minimize control. The native protective frame needs an image before dispatching the resize, then a second, correctly sized image before returning input to the live view. PNG acquisition delayed both phases. Other surfaces keep their existing behavior.
+
+[Same-executable Windows replay](https://github.com/G1NYU/TSUGI/actions/runs/49163659672), on a 1920 × 1080 hosted display: click to protective-frame retirement measured 631 → 466 ms for Maximize (five per arm), 641.5 → 521 ms for quick Restore (two per arm), and 426 → 437 ms for hovered Restore (three per arm). The respective native geometry changes measured 183 → 90 ms, 286.5 → 127.5 ms, and 99 → 97 ms. Minimize measured 80 → 83 ms. Captured Movie Home frames kept the caption glyphs; the marker at the lower edge was absent in some protected Restore frames in both arms, never after handoff.
+
+The candidate uses WebView2's in-process, speed-optimized PNG capture on the existing Home-only path. It does not open a debugger port or expose another interface. Missing or invalid captures fall back to CapturePreview within the same deadlines. The capture still requires an opaque matching frame, current geometry, valid request generation and the existing handoff timing; the native input timeout is unchanged. The production candidate is distinct from the measuring harness and requires its own replay before packaging.

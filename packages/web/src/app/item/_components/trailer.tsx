@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { LuChevronUp } from 'react-icons/lu';
 import { cn } from '@aiostreams/ui/core/styling';
-import { tvLayout } from '@/lib/device';
+import { currentHost } from '@/lib/hosts';
 import { focusOn, keyboardFocus, useAction, usingKeys } from '@/lib/input';
 import { trailersOf } from '@/lib/playback/trailers';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
@@ -42,7 +42,8 @@ export function useItemTrailer(item: BaseItemDto | undefined) {
   const on = useTrailersOn('item');
   const has = !!item && trailersOf(item).length > 0;
   const [playing, setPlaying] = React.useState(false);
-  const [shown, setShown] = React.useState(false);
+  const [pictureShown, setShown] = React.useState(false);
+  const shown = on && playing && pictureShown;
   const [name, setName] = React.useState('');
   const [full, setFull] = React.useState(false);
   const [spot, setSpot] = React.useState<HTMLDivElement | null>(null);
@@ -156,14 +157,14 @@ export function useItemTrailer(item: BaseItemDto | undefined) {
     () => ({ shown, openFull }),
     [shown, openFull]
   );
-  const preview = playing && item && (
+  const preview = on && playing && item && (
     <>
       {createPortal(
         <div
           ref={setSpot}
           data-ui="item-trailer"
           aria-hidden
-          className="over-art pointer-events-none fixed inset-0 -z-[4]"
+          className="pointer-events-none fixed inset-0 -z-[4]"
         >
           <div
             className={cn(
@@ -197,7 +198,7 @@ export function useItemTrailer(item: BaseItemDto | undefined) {
       )}
     </>
   );
-  const keys = tvLayout() || usingKeys();
+  const keys = !!currentHost().tv || usingKeys();
   const hint = (
     <div
       data-ui="item-trailer-hint"

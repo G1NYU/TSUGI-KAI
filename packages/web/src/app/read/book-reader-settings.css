@@ -1,0 +1,42 @@
+.tsugi-book-tools .tsugi-ebook-settings-label {
+  margin-inline:2px 3px;
+  font-size:12px;
+}
+.tsugi-books-header-tools { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; min-width:0; }
+.tsugi-books-header-tools > .tsugi-read-action { white-space:nowrap; }
+.tsugi-books-settings { max-width:540px; width:100%; }
+.tsugi-books-settings h2 { font-size:20px; font-weight:700; letter-spacing:-.02em; }
+.tsugi-books-settings-intro { margin:6px 0 12px; color:var(--tsugi-muted); font-size:13px; line-height:1.55; }
+.tsugi-book-settings-group {
+  margin-block:8px 0;
+  color:var(--tsugi-ink);
+  font-size:12px;
+  font-weight:650;
+}
+.tsugi-book-preference-scope { padding-block-end:8px; border-block-end:1px solid var(--tsugi-line); }
+.tsugi-book-preference-scope input { accent-color:var(--tsugi-accent); }
+.tsugi-book-preference-scope p { margin-block-start:5px; color:var(--tsugi-muted); font-size:12px; line-height:1.45; }
+/* Separate the format switch from the preferences it changes. The underline
+   remains the single selection cue instead of enclosing the whole row. */
+.tsugi-books-settings .tsugi-read-subnav { margin-block-end:14px; }
+.tsugi-books-settings .tsugi-book-preferences { display:grid; gap:0; align-items:stretch; }
+.tsugi-books-settings .tsugi-book-preferences label {
+  display:flex;
+  align-items:center;
+  min-height:48px;
+  gap:8px;
+  border-block-end:1px solid var(--tsugi-line);
+  padding-block:6px;
+  font-size:13px;
+}
+.tsugi-books-settings .tsugi-book-preferences label > span:first-child { margin-inline-end:auto; }
+.tsugi-books-settings .tsugi-book-preferences input[type='range'] { width:clamp(72px,36%,160px); accent-color:var(--tsugi-accent); }
+.tsugi-books-settings .tsugi-book-value { min-width:34px; text-align:end; font-variant-numeric:tabular-nums; }
+.tsugi-book-preferences .tsugi-book-value.tsugi-book-width-value { min-inline-size:6ch; }
+.tsugi-books-settings .tsugi-book-reset { justify-self:start; margin-block-start:12px; }
+@media (max-width:700px) {
+  .tsugi-books-header-tools { justify-content:flex-start; }
+}
+@media (max-width:520px) {
+  .tsugi-book-tools .tsugi-ebook-settings-label { display:none; }
+}

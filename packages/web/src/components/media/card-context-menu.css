@@ -1,0 +1,101 @@
+/* Shared media actions. Art stays in the cards; menus use quiet theme ink.
+   Unslop by @heydamir, CC BY 4.0. */
+.tsugi-card-menu {
+  z-index:1200; box-sizing:border-box; width:max-content; min-width:min(232px,calc(100vw - 16px));
+  max-width:min(340px,calc(100vw - 16px));
+  max-height:min(480px,calc(100vh - 24px),var(--radix-context-menu-content-available-height,480px),var(--radix-dropdown-menu-content-available-height,480px));
+  padding:6px; overflow:auto; overscroll-behavior:contain;
+  background:var(--tsugi-panel,#202228); color:var(--tsugi-ink,#efeee8);
+  border:1px solid var(--tsugi-line,#36383f); border-radius:12px;
+  box-shadow:0 12px 36px rgb(0 0 0 / 28%); font-family:var(--tsugi-font,system-ui);
+  scrollbar-width:thin;
+}
+/* Near the center of a narrow window neither side can fit the usual width.
+   Let the positioned menu wrap to the space Radix actually found. */
+.tsugi-card-menu[data-card-menu='context'] {
+  min-width:min(232px,calc(100vw - 16px),var(--radix-context-menu-content-available-width,232px));
+  max-width:min(340px,calc(100vw - 16px),var(--radix-context-menu-content-available-width,340px));
+}
+.tsugi-card-menu .tsugi-card-menu-title {
+  max-width:100%; overflow-wrap:anywhere; padding:6px 10px 8px;
+  font-size:13px; line-height:1.4; font-weight:600; color:var(--tsugi-ink,#efeee8);
+  margin:0 0 4px; border-block-end:1px solid var(--tsugi-line,#36383f);
+}
+.tsugi-card-menu-title-text {
+  display:block; min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.tsugi-card-menu-title-text[data-multiline] {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  white-space:normal; overflow-wrap:anywhere; max-block-size:2.8em;
+}
+.tsugi-card-menu .tsugi-card-menu-group {
+  padding:4px 10px; font-size:11px; line-height:16px; font-weight:500;
+  color:var(--tsugi-muted,#969aa5); overflow-wrap:anywhere;
+}
+.tsugi-card-menu [role='separator'] {
+  margin:4px 4px; height:1px; border:0; background:var(--tsugi-line,#36383f);
+}
+.tsugi-card-menu [role='menuitem'] {
+  display:flex; gap:10px; min-height:36px; align-items:center; padding:6px 10px; border-radius:6px;
+  color:var(--tsugi-ink,#efeee8); font-size:13px; font-weight:500; line-height:20px; letter-spacing:normal;
+}
+.tsugi-card-menu [role='menuitem']>.tsugi-card-menu-icon,
+.tsugi-card-menu [role='menuitem']>.tsugi-card-menu-check {
+  flex:0 0 16px; width:16px; height:16px; margin:0; color:var(--tsugi-muted,#969aa5);
+}
+.tsugi-card-menu-copy {min-width:0; flex:1; overflow-wrap:anywhere;}
+.tsugi-card-menu [role='menuitem']>.tsugi-card-menu-check {margin-inline-start:auto; color:var(--tsugi-accent,#f17960);}
+.tsugi-card-menu [role='menuitem'][data-highlighted],
+.tsugi-card-menu [role='menuitem']:focus {
+  outline:none; background:color-mix(in srgb,var(--tsugi-ink,#efeee8) 8%,var(--tsugi-panel,#202228));
+  color:var(--tsugi-ink,#efeee8); box-shadow:inset 2px 0 var(--tsugi-accent,#f17960);
+}
+.tsugi-card-menu [role='menuitem']:focus-visible {
+  outline:1px solid var(--tsugi-accent,#f17960); outline-offset:-1px; box-shadow:none;
+}
+.tsugi-card-menu [role='menuitem'][data-tone='danger'],
+.tsugi-card-menu [role='menuitem'][data-tone='danger']>.tsugi-card-menu-icon {
+  color:color-mix(in srgb,#ed9290 82%,var(--tsugi-ink,#efeee8));
+}
+.tsugi-card-menu [role='menuitem'][data-disabled] {opacity:.42;pointer-events:none;box-shadow:none;}
+@media (pointer:coarse) { .tsugi-card-menu [role='menuitem'] { min-height:44px; } }
+/* Keep glyphs on the same axis whether they come from a named action
+   or an older AIO/TV entry. Reset upstream utility margins on shared rows. */
+.tsugi-card-menu [role='menuitem'] > svg:not(.tsugi-card-menu-check) {
+  flex:0 0 16px; width:16px; height:16px; margin:0;
+  color:var(--tsugi-muted,#969aa5);
+}
+.tsugi-card-menu [role='menuitem'][data-tone='danger'] > svg {color:inherit;}
+.tsugi-card-menu {
+  --tsugi-menu-in-x:0; --tsugi-menu-in-y:-3px;
+  --tsugi-menu-origin:var(--radix-dropdown-menu-content-transform-origin,var(--radix-context-menu-content-transform-origin,left top));
+  transform-origin:var(--tsugi-menu-origin);
+}
+.tsugi-card-menu[data-side='top'] {
+  --tsugi-menu-in-y:3px;
+  --tsugi-menu-origin:var(--radix-dropdown-menu-content-transform-origin,var(--radix-context-menu-content-transform-origin,left bottom));
+}
+.tsugi-card-menu[data-side='left'] { --tsugi-menu-in-x:3px; --tsugi-menu-in-y:0; }
+.tsugi-card-menu[data-side='right'] { --tsugi-menu-in-x:-3px; --tsugi-menu-in-y:0; }
+@media (prefers-reduced-motion:no-preference) {
+  .tsugi-card-menu[data-state='open'] {animation:tsugi-action-menu-in 140ms var(--tsugi-feedback-ease,cubic-bezier(.23,1,.32,1)) both}
+  .tsugi-card-menu[data-state='closed'] {animation:tsugi-action-menu-out 100ms ease-out both;pointer-events:none}
+  .tsugi-card-menu[data-focus-handoff][data-state='closed'] {animation:none}
+}
+/* Reduced motion also overrides Radix's generic dropdown enter/exit utilities. */
+@media (prefers-reduced-motion:reduce) {
+  .tsugi-card-menu[data-state] {animation:none}
+}
+@keyframes tsugi-action-menu-in {
+  from{opacity:0;translate:var(--tsugi-menu-in-x) var(--tsugi-menu-in-y);scale:.985}
+  to{opacity:1;translate:0 0;scale:1}
+}
+@keyframes tsugi-action-menu-out {from{opacity:1}to{opacity:0}}
+/* Keep repeatable history actions immediate, especially when navigating by key. */
+:root[data-host='desktop'] .tsugi-card-menu:is([data-ui='watch-history-actions-menu'],[data-ui='watch-history-remove-menu'])[data-state]{animation:none}
+@media (forced-colors:active) {
+  .tsugi-card-menu {background:Canvas;color:CanvasText;border-color:ButtonText;box-shadow:none}
+  .tsugi-card-menu [role='menuitem']:is(:focus,[data-highlighted]) {
+    background:Highlight;color:HighlightText;outline:1px solid Highlight;outline-offset:-1px;box-shadow:none;
+  }
+}

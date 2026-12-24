@@ -8,6 +8,7 @@ import {
   VscScreenNormal,
 } from 'react-icons/vsc';
 import { cn } from '@aiostreams/ui/core/styling';
+import { appBridge } from '@/lib/hosts/shell/bridge';
 import { useAppPip } from '@/lib/hosts/shell/pip';
 import { currentHost } from '@/lib/hosts';
 
@@ -17,21 +18,26 @@ const CORNER_PX = 12;
 const INTERACTIVE =
   'button, a, input, textarea, select, label, [role="slider"], [role="button"], [role="tab"], [role="menuitem"]';
 
-export const pageDrawsWindowButtons = () => {
-  const window = currentHost().window;
-  return !!window && !window.systemButtons;
-};
+/** macOS draws its own. */
+export const pageDrawsWindowButtons = () =>
+  currentHost().name === 'desktop' && appBridge()?.platform !== 'macos';
 
 function useWindowState() {
-  const appWindow = currentHost().window!;
+  const shell = appBridge()!;
   const [state, setState] = React.useState({
     maximized: false,
     fullscreen: false,
   });
-  React.useEffect(
-    () => appWindow.watch((changed) => setState((s) => ({ ...s, ...changed }))),
-    [appWindow]
-  );
+  React.useEffect(() => {
+    const unsubscribe = shell.subscribe((m) => {
+      if (m.type === 'window-state')
+        setState((s) => ({ ...s, maximized: m.maximized }));
+      else if (m.type === 'fullscreen')
+        setState((s) => ({ ...s, fullscreen: m.value }));
+    });
+    shell.send({ type: 'window-state' });
+    return unsubscribe;
+  }, [shell]);
   return state;
 }
 
@@ -44,7 +50,10 @@ function WindowButtons({
   fullscreen: boolean;
   inBar?: boolean;
 }) {
-  const appWindow = currentHost().window!;
+  const shell = appBridge()!;
+  const restorePreview = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelPreview = () => clearTimeout(restorePreview.current);
+  React.useEffect(() => () => clearTimeout(restorePreview.current), []);
   const button = cn(
     'flex items-center justify-center transition-colors hover:text-white',
     inBar
@@ -62,7 +71,7 @@ function WindowButtons({
         aria-label={t`Minimise`}
         tabIndex={-1}
         className={cn(button, plain)}
-        onClick={appWindow.minimise}
+        onClick={() => shell.send({ type: 'minimize' })}
       >
         <VscChromeMinimize />
       </button>
@@ -74,7 +83,7 @@ function WindowButtons({
           title="Exit full screen"
           tabIndex={-1}
           className={cn(button, plain)}
-          onClick={() => appWindow.setFullscreen(false)}
+          onClick={() => shell.send({ type: 'fullscreen', value: false })}
         >
           <VscScreenNormal />
         </button>
@@ -85,7 +94,26 @@ function WindowButtons({
           aria-label={maximized ? t`Restore` : t`Maximise`}
           tabIndex={-1}
           className={cn(button, plain)}
-          onClick={appWindow.maximise}
+          onPointerEnter={event => {
+            if (shell.platform !== 'windows' || !maximized || event.pointerType !== 'mouse') return;
+            cancelPreview();
+            const prepare = () => shell.send({ type: 'prepare-window-restore' });
+            // The protected Movies Home needs a captured frame before a cold restore.
+            // Start when the pointer reaches Restore, not after a second hover delay.
+            if (document.querySelector('[data-window-restore-intent="true"]')) prepare();
+            else restorePreview.current = setTimeout(prepare, 75);
+          }}
+          onPointerLeave={cancelPreview}
+          onPointerDown={event => {
+            if (shell.platform !== 'windows' || !maximized ||
+                !event.isPrimary || event.pointerType !== 'mouse' || event.button !== 0 ||
+                !document.querySelector('[data-window-restore-intent="true"]')) return;
+            // Keep the existing Movies focus during a pointer Restore. Otherwise
+            // the focus change invalidates the prepared frame just before click.
+            // This does not affect keyboard or assistive activation of the button.
+            event.preventDefault();
+          }}
+          onClick={() => { cancelPreview(); shell.send({ type: 'window-maximize' }); }}
         >
           {maximized ? <VscChromeRestore /> : <VscChromeMaximize />}
         </button>
@@ -96,7 +124,7 @@ function WindowButtons({
         aria-label={t`Close`}
         tabIndex={-1}
         className={cn(button, 'hover:bg-red-500 active:bg-red-600')}
-        onClick={appWindow.close}
+        onClick={() => shell.send({ type: 'close' })}
       >
         <VscChromeClose />
       </button>
@@ -117,18 +145,15 @@ export function BarWindowButtons() {
  * left to the page there. In picture-in-picture the player moves the window.
  */
 export function WindowControls() {
-  const appWindow = currentHost().window!;
-  const native = appWindow.systemButtons;
+  const shell = appBridge()!;
+  const native = shell.platform === 'macos';
   const { maximized, fullscreen } = useWindowState();
   const pip = useAppPip();
   const latest = React.useRef({ maximized, fullscreen, pip });
   latest.current = { maximized, fullscreen, pip };
 
   React.useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.platform = currentHost().app?.system;
-    const buttons = native ? 'data-system-buttons' : 'data-page-buttons';
-    root.setAttribute(buttons, '');
+    document.documentElement.dataset.platform = shell.platform;
     const taken = (e: MouseEvent): 'resize' | 'move' | null => {
       const { maximized, fullscreen, pip } = latest.current;
       if (e.button !== 0 || fullscreen || e.clientY > STRIP_PX) return null;
@@ -153,18 +178,19 @@ export function WindowControls() {
             : e.clientX >= window.innerWidth - CORNER_PX
               ? 'ne'
               : 'n';
-        appWindow.resize(edge);
-      } else if (e.detail === 2) appWindow.maximise();
-      else appWindow.drag();
+        shell.send({ type: 'window-resize', edge });
+      } else
+        shell.send({
+          type: e.detail === 2 ? 'window-maximize' : 'window-drag',
+        });
     };
     window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('mousedown', onDown);
     return () => {
-      root.removeAttribute(buttons);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('mousedown', onDown);
     };
-  }, [appWindow, native]);
+  }, [shell, native]);
 
   if (native) return null;
   return (
@@ -184,7 +210,7 @@ export function WindowControls() {
           data-ui="window-controls"
           data-fullscreen={fullscreen || undefined}
           data-modal-passthrough
-          className="window-controls pointer-events-auto fixed right-2 top-0 z-[9999] flex h-10 items-center gap-1 transition-opacity duration-300"
+          className="pointer-events-auto fixed right-2 top-0 z-[9999] flex h-10 items-center gap-1 transition-opacity duration-300"
         >
           <WindowButtons maximized={maximized} fullscreen={fullscreen} />
         </div>

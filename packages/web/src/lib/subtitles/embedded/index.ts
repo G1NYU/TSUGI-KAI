@@ -14,11 +14,7 @@ import {
 import { indexLines } from '@/lib/subtitles/matroska/lines';
 import { openMp4, sampleLines } from '@/lib/subtitles/mp4/file';
 import { pgsLayer } from '@/lib/subtitles/pgs/layer';
-import type {
-  LayerStart,
-  PictureSurface,
-  SubtitleLayer,
-} from '@/lib/subtitles/surface';
+import type { PictureSurface, SubtitleLayer } from '@/lib/subtitles/surface';
 import { AttachedFonts } from './fonts';
 import type {
   HarvestedEvent,
@@ -54,7 +50,7 @@ export interface EmbeddedSubtitles {
   draw(
     number: number,
     surface: PictureSurface,
-    start: LayerStart,
+    start: { delayMs: number; height: number },
     on: { onFail(error: unknown): void; onLost(error: unknown): void }
   ): SubtitleLayer | null;
   /** Text events until stopped, ASS without its styling; null for pictures or a track the file hasn't. */

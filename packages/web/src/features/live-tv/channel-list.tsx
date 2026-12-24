@@ -2,13 +2,11 @@ import { t } from '@lingui/core/macro';
 import React from 'react';
 import { BiSolidHeart } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
-import { useSession } from '@/lib/jellyfin/session';
-import { posterUrl } from '@/lib/artwork/urls';
 import { airTime } from '@/lib/format';
 import { move, runAction } from '@/lib/input';
 import { airedShare, airingAt, startOf, useSchedules } from './live-tv';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
-import { CachedImage } from '@/components/cached-image';
+import { StationLogo } from './station-logo';
 import { useOpenItemMenu } from '@/components/media/item-menu';
 
 export const ROW_HEIGHT = 76;
@@ -300,8 +298,6 @@ const ChannelRow = React.memo(function ChannelRow({
   active: boolean;
   playing: boolean;
 }) {
-  const { client } = useSession();
-  const logo = posterUrl(client, channel, { maxWidth: 96 });
   const current =
     (programmes && airingAt(programmes, now)) ??
     (channel.CurrentProgram && airingAt([channel.CurrentProgram], now));
@@ -321,10 +317,7 @@ const ChannelRow = React.memo(function ChannelRow({
     >
       <div
         data-focus-frame={active || undefined}
-        className={cn(
-          'flex h-full items-center gap-3 rounded-xl px-2',
-          active ? 'bg-white/10' : 'hover:bg-white/5'
-        )}
+        className="tsugi-live-station-body"
       >
         <span
           data-name="number"
@@ -332,18 +325,8 @@ const ChannelRow = React.memo(function ChannelRow({
         >
           {channel.ChannelNumber}
         </span>
-        <div className="relative flex h-11 w-[4.5rem] flex-none items-center justify-center overflow-hidden rounded-lg bg-white/5">
-          {logo ? (
-            <CachedImage
-              src={logo}
-              alt=""
-              className="h-full w-full object-contain p-1"
-            />
-          ) : (
-            <span className="text-xs font-semibold text-[--muted]">
-              {(channel.Name ?? '').slice(0, 3)}
-            </span>
-          )}
+        <div className="tsugi-live-station-logo">
+          <StationLogo channel={channel} width={52} />
           {playing && (
             <span
               data-name="playing"
@@ -351,9 +334,11 @@ const ChannelRow = React.memo(function ChannelRow({
             />
           )}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
-            <span className="truncate">{channel.Name}</span>
+            <span className="truncate" title={channel.Name ?? undefined}>
+              {channel.Name}
+            </span>
             {channel.UserData?.IsFavorite && (
               <BiSolidHeart
                 aria-label={t`Favourite`}

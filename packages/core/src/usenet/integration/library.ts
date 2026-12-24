@@ -21,16 +21,19 @@ import {
   parseFileNames,
   selectableFileNames,
 } from '../../debrid/utils.js';
-import { isEligibleTarget, isMediaCategory } from './files.js';
 import {
-  usenetEngine,
-  usenetEngineConfig,
-  type EngineRelease,
-  type NzbIdentity,
-  type UsenetEngine,
-} from '../engine/index.js';
-import { EngineError } from '../../engine/client.js';
-import { unwrapProxyUrl } from '../../proxy/token.js';
+  ArticleNotFoundError,
+  NotStreamableError,
+  EngineOptions,
+  ProviderConfig,
+  serializeArchiveLayout,
+  parseNzb,
+  isEligibleTarget,
+  contentTotalSize,
+  type Nzb,
+  type NzbContent,
+} from '../index.js';
+import { isMediaCategory } from '../pool/file-type.js';
 import {
   markReleaseDead,
   markReleaseDeadForCode,
@@ -47,19 +50,20 @@ import {
   type UsenetLibrarySource,
   type UsenetLibraryOrigin,
 } from '../../db/index.js';
+import { usenetEngineRegistry, getUsenetEngineConfig } from './engine.js';
 import {
-  forgetCensus,
-  isCensusLive,
-  noteCheck,
-  onCensusSettled,
+  attachProvisionalHoles,
+  spawnCensusShadow,
+  isCensusShadowLive,
+  cancelCensusShadow,
+  cancelAllCensusShadows,
   type CensusOutcome,
-} from './standing.js';
-import { forgetRebuild } from './rebuild.js';
+} from './census-shadow.js';
+import { CONTENT_MISMATCH, verifyImportContent } from './verify-content.js';
 import {
   classifyNoStreamable,
   classifyAvailability,
   friendlyUsenetError,
-  noEngine,
   toDebridError,
 } from './errors.js';
 import {
@@ -73,8 +77,11 @@ import {
 import { encodeUsenetStreamToken, type UsenetStreamToken } from './tokens.js';
 import { inspectScheduler, type InspectPriority } from './inspect-scheduler.js';
 import { nextCheckAt } from './recheck-schedule.js';
-import { onArrDownloadReady, enqueueArrRepair } from './arr-bridge.js';
-import { processArrRepairs } from '../../arr/index.js';
+import {
+  onArrDownloadReady,
+  enqueueArrRepair,
+  processArrRepairs,
+} from './arr-bridge.js';
 import { arrConfigured, nudgeArrs } from '../../arr/index.js';
 import { shouldSkipDegraded } from './damage-policy.js';
 import {
@@ -87,96 +94,165 @@ import {
 const logger = createLogger('usenet/library');
 
 /**
- * Synthetic URL scheme for NZBs uploaded directly (no indexer URL), which the
- * usenet engine keeps from the upload on.
+ * Synthetic URL scheme for NZBs uploaded directly (no indexer URL). The
+ * contents are persisted on disk so the entry stays streamable after upload.
  */
 const LOCAL_NZB_SCHEME = 'local-nzb://';
+
+/** Directory holding the raw XML of directly-uploaded NZBs. */
+function localNzbDir(): string {
+  return path.join(getDataFolder(), 'usenet-nzbs');
+}
 
 /** Build the synthetic source URL for an uploaded NZB. */
 function localNzbUrl(hash: string): string {
   return `${LOCAL_NZB_SCHEME}${hash}`;
 }
 
-export async function identifyNzb(
-  xml: Buffer,
-  indexer: string,
-  keep = false
-): Promise<NzbIdentity> {
-  const engine = await usenetEngine();
-  if (!engine) throw noEngine();
-  try {
-    return await engine.identify(xml, { keep });
-  } catch (err) {
-    if (err instanceof EngineError && err.status === 400) {
-      recordGrabOutcome({
-        indexer,
-        outcome: 'failed',
-        errorCode: 'nzb_parse_failed',
-      });
-    }
-    throw err;
-  }
+/** Persist uploaded NZB contents keyed by content hash. */
+async function saveLocalNzb(hash: string, xml: string | Buffer): Promise<void> {
+  const dir = localNzbDir();
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, `${hash}.nzb`), xml);
 }
 
 /**
- * When the caller's hash for an NZB turns out not to be its content hash, move
- * any legacy row onto the content hash and record the alias
+ * Tiny TTL'd LRU of parsed NZB models keyed by NZB *content* hash so the
+ * resolve → stream-session sequence (and rapid re-opens) runs the multi-MB
+ * XML parse once instead of once per step. Callers may look up under any
+ * hash they know: a small alias map bridges the search-time hash a resolve
+ * parses under and the content hash its stream token carries. Bounded by
+ * retained segment count, not entry count alone, since a large NZB's segment
+ * list dominates memory.
+ */
+const PARSED_NZB_TTL_MS = 5 * 60_000;
+const PARSED_NZB_MAX_ENTRIES = 8;
+const PARSED_NZB_MAX_TOTAL_SEGMENTS = 150_000;
+const PARSED_NZB_MAX_ALIASES = 64;
+const parsedNzbCache = new Map<
+  string,
+  { nzb: Nzb; segments: number; at: number }
+>();
+/** Lookup-key aliases (search-time hash → content hash), FIFO-capped. */
+const parsedNzbAliases = new Map<string, string>();
+
+// Sweep the parsed-NZB cache every minute to evict expired entries.
+const parsedNzbSweepTimer = setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of parsedNzbCache) {
+    if (now - v.at > PARSED_NZB_TTL_MS) parsedNzbCache.delete(k);
+  }
+}, 60_000);
+parsedNzbSweepTimer.unref?.();
+
+function rememberParsedNzbAlias(hash: string, contentHash: string): void {
+  if (!hash || hash === contentHash) return;
+  parsedNzbAliases.delete(hash);
+  parsedNzbAliases.set(hash, contentHash);
+  while (parsedNzbAliases.size > PARSED_NZB_MAX_ALIASES) {
+    const oldest = parsedNzbAliases.keys().next().value;
+    if (oldest === undefined) break;
+    parsedNzbAliases.delete(oldest);
+  }
+}
+
+/** Parse an NZB document, reusing a recently parsed model for the same hash. */
+export async function parseNzbCached(
+  hash: string,
+  xml: string | Buffer
+): Promise<Nzb> {
+  const now = Date.now();
+  const key = parsedNzbAliases.get(hash) ?? hash;
+  const hit = parsedNzbCache.get(key);
+  if (hit && now - hit.at <= PARSED_NZB_TTL_MS) {
+    hit.at = now;
+    // LRU bump (Map iteration order is insertion order).
+    parsedNzbCache.delete(key);
+    parsedNzbCache.set(key, hit);
+    return hit.nzb;
+  }
+  const nzb = await parseNzb(xml);
+  rememberParsedNzbAlias(hash, nzb.hash);
+  const segments = nzb.files.reduce((n, f) => n + f.segments.length, 0);
+  parsedNzbCache.delete(nzb.hash);
+  parsedNzbCache.set(nzb.hash, { nzb, segments, at: now });
+  let totalSegments = 0;
+  for (const v of parsedNzbCache.values()) totalSegments += v.segments;
+  for (const [k, v] of [...parsedNzbCache]) {
+    if (k === nzb.hash) continue;
+    const expired = now - v.at > PARSED_NZB_TTL_MS;
+    const over =
+      parsedNzbCache.size > PARSED_NZB_MAX_ENTRIES ||
+      totalSegments > PARSED_NZB_MAX_TOTAL_SEGMENTS;
+    if (!expired && !over) break;
+    parsedNzbCache.delete(k);
+    totalSegments -= v.segments;
+  }
+  return nzb;
+}
+
+/**
+ * Post-parse canonicalisation: when the caller's hash for an NZB turns out
+ * not to be its content hash, move any legacy row onto the content hash and record the alias
  */
 export async function canonicaliseNzbHash(
   incomingHash: string,
-  contentHash: string,
+  nzb: Nzb,
   nzbUrl?: string
 ): Promise<string> {
-  if (!incomingHash || incomingHash === contentHash) return contentHash;
+  if (!incomingHash || incomingHash === nzb.hash) return nzb.hash;
   try {
     const outcome = await UsenetLibraryRepository.rekey(
       incomingHash,
-      contentHash,
+      nzb.hash,
       {
         aliasUrl: nzbUrl,
       }
     );
     if (outcome !== 'noop') {
       logger.debug(
-        { incomingHash, contentHash, outcome },
+        { incomingHash, contentHash: nzb.hash, outcome },
         'rekeyed legacy usenet library entry onto its content hash'
       );
     }
   } catch (err) {
     logger.warn(
-      { err, incomingHash, contentHash },
+      { err, incomingHash, contentHash: nzb.hash },
       'nzb hash reconcile failed; entry stays under its legacy key'
     );
   }
-  return contentHash;
+  return nzb.hash;
 }
 
 /**
  * Fetch raw NZB XML for a source URL. Directly-uploaded NZBs
- * (`local-nzb://<hash>`) are read from the usenet engine; everything else is
- * grabbed, our own NZB proxy's URLs from the URL behind them. Maps transport
- * failures onto a {@link DebridError}.
+ * (`local-nzb://<hash>`) are read from disk; everything else is grabbed via the
+ * shared disk-backed download manager (single-flighted + cached, so a resuming
+ * player does not re-grab the same multi-MB NZB on every request). Maps
+ * transport failures onto a {@link DebridError}.
  */
 export async function fetchNzb(
   url: string,
   signal?: AbortSignal
 ): Promise<Buffer> {
   if (url.startsWith(LOCAL_NZB_SCHEME)) {
-    const engine = await usenetEngine();
-    if (!engine) throw noEngine();
-    const kept = await engine.keptNzb(url.slice(LOCAL_NZB_SCHEME.length));
-    if (kept) return kept;
-    throw new DebridError('uploaded nzb contents no longer available', {
-      statusCode: 404,
-      statusText: 'Not Found',
-      code: 'NOT_FOUND',
-      headers: {},
-      body: null,
-      type: 'upstream_error',
-    });
+    const hash = url.slice(LOCAL_NZB_SCHEME.length);
+    try {
+      return await fs.readFile(path.join(localNzbDir(), `${hash}.nzb`));
+    } catch (err) {
+      throw new DebridError('uploaded nzb contents no longer available', {
+        statusCode: 404,
+        statusText: 'Not Found',
+        code: 'NOT_FOUND',
+        headers: {},
+        body: null,
+        type: 'upstream_error',
+        cause: err,
+      });
+    }
   }
   try {
-    return await downloadManager.grabNzb(behindOwnProxy(url), { signal });
+    return await downloadManager.fetchNzb(url, { signal });
   } catch (err) {
     if (err instanceof NotAnNzbError) {
       throw new DebridError(err.message, {
@@ -209,16 +285,6 @@ export async function fetchNzb(
       type: 'upstream_error',
       cause: err,
     });
-  }
-}
-
-function behindOwnProxy(url: string): string {
-  const base = appConfig.bootstrap.baseUrl;
-  try {
-    const own = !!base && new URL(url).origin === new URL(base).origin;
-    return own ? unwrapProxyUrl(url) : url;
-  } catch {
-    return url;
   }
 }
 
@@ -255,7 +321,7 @@ export function libraryEntryToDownload(
 }
 
 /**
- * Flatten an imported release into the persisted library file tree: plain
+ * Flatten an inspect result into the persisted library file tree: plain
  * streamable files plus the stored inner files of any archive set.
  * `eligibleOnly` keeps only plausible playback targets
  *
@@ -266,33 +332,29 @@ export function libraryEntryToDownload(
  * and the engine opens those by `innerPath`.
  */
 function collectLibraryFiles(
-  release: EngineRelease,
+  content: NzbContent,
   releaseName?: string,
   opts: { eligibleOnly?: boolean } = {}
 ): UsenetLibraryFile[] {
-  // Inner files are left out: their volumes count them already.
-  const releaseSize = opts.eligibleOnly
-    ? release.files.reduce((n, f) => n + Math.max(0, f.size), 0)
-    : 0;
+  const releaseSize = opts.eligibleOnly ? contentTotalSize(content) : 0;
   const files: UsenetLibraryFile[] = [];
-  let innerSeq = release.files.length;
-  for (const f of release.files) {
+  let innerSeq = content.files.length;
+  for (const f of content.files) {
     if (f.error) continue;
-    const filename = f.name ?? `file${f.index}`;
     if (
       f.streamable &&
-      (!opts.eligibleOnly || isEligibleTarget(filename, f.size, releaseSize))
+      (!opts.eligibleOnly || isEligibleTarget(f.filename, f.size, releaseSize))
     ) {
       files.push({
-        name: filename,
+        name: f.filename,
         size: f.size,
         index: f.index,
         category: f.category,
         streamable: true,
       });
     }
-    const innerCount = f.inner.length;
-    for (const inner of f.inner) {
+    const innerCount = f.archiveInner?.length ?? 0;
+    for (const inner of f.archiveInner ?? []) {
       if (
         opts.eligibleOnly &&
         (!inner.streamable ||
@@ -306,13 +368,14 @@ function collectLibraryFiles(
           inner.path,
           innerCount,
           releaseName,
-          inner.format ?? undefined
+          inner.format
         ),
         size: inner.size,
         index: innerSeq++,
         path: inner.path,
         category: inner.category,
         streamable: inner.streamable,
+        layout: inner.layout ? serializeArchiveLayout(inner.layout) : undefined,
       });
     }
   }
@@ -340,31 +403,25 @@ async function failImport(
   });
 }
 
-interface Imported {
-  files: UsenetLibraryFile[];
-  status: 'available' | 'degraded';
-}
-
 /**
  * Import an NZB into the library
  */
 async function importNzb(
   spec: {
     nzbHash: string;
-    nzb: NzbIdentity;
-    /** The NZB's bytes, which the engine imports. */
-    xml: Buffer;
+    nzb: Nzb;
     name?: string;
     owner?: string;
     source: UsenetLibrarySource;
     origin: UsenetLibraryOrigin;
     nzbUrl?: string;
     category?: string;
-    /** Import again rather than take the engine's kept copy. */
-    fresh?: boolean;
+    providers: ProviderConfig[];
+    options: Partial<EngineOptions>;
     /** Persist only plausible playback targets (resolve) vs the full tree. */
     eligibleOnly?: boolean;
-    dropWithoutVerdict?: boolean;
+    /** Drop the row on job abort, it was created for this resolve only. */
+    deleteOnAbort?: boolean;
     /**
      * Mark unexpected (non-verdict) errors on the row instead of leaving it
      * `inspecting` for a later retry: manual rows are user-visible and polled
@@ -383,9 +440,12 @@ async function importNzb(
     releaseKey?: string;
   },
   jobSignal: AbortSignal
-): Promise<Imported> {
+): Promise<{
+  files: UsenetLibraryFile[];
+  status: 'available' | 'degraded';
+}> {
   const { nzbHash, nzb, name, owner, source, origin, nzbUrl } = spec;
-  const postedAt = nzb.posted ?? undefined;
+  const postedAt = nzbPostedAt(nzb);
   const grabLabel = indexerLabelFor(spec.indexer, nzbUrl);
   // Every terminal exit records exactly one grab outcome; verdict paths record
   // before throwing, the outer catch sweeps up anything unrecorded.
@@ -403,22 +463,8 @@ async function importNzb(
       ...extra,
     });
   };
-  // No verdict was reached: a resolve's row goes, a manual row still needs a final state.
-  const leaveForRetry = async (reason: string, code: string) => {
-    if (spec.dropWithoutVerdict) {
-      await UsenetLibraryRepository.delete(nzbHash).catch(() => {});
-    } else if (spec.internalErrorsFailRow) {
-      await UsenetLibraryRepository.markFailed(
-        nzbHash,
-        reason,
-        name,
-        code
-      ).catch(() => {});
-    }
-  };
   try {
-    const engine = await usenetEngine();
-    if (!engine) throw noEngine();
+    const engine = usenetEngineRegistry.get(spec.providers, spec.options);
     // Dispatch (not schedule) time, so `importMs` measures the inspect
     // itself, not time spent queued behind other imports.
     const inspectStart = Date.now();
@@ -437,32 +483,32 @@ async function importNzb(
       () => {}
     );
 
-    let release: EngineRelease;
+    let content;
     try {
-      if (spec.fresh) await engine.remove(nzbHash);
-      release = await engine.add(
-        spec.xml,
-        extractNzbPassword(nzb.meta, name),
-        jobSignal
-      );
+      content = await engine.inspect(nzb, { mode: 'quick', signal: jobSignal });
     } catch (err) {
       if (jobSignal.aborted) throw toDebridError(err);
       const friendly = friendlyUsenetError(err);
+      await UsenetLibraryRepository.markFailed(
+        nzbHash,
+        friendly.reason,
+        name,
+        friendly.code
+      ).catch(() => {});
       recordOnce('failed', { errorCode: friendly.code });
-      // Only a malformed NZB is a verdict; the engine stopping or timing out isn't.
-      if (err instanceof EngineError && err.status === 400) {
-        await UsenetLibraryRepository.markFailed(
-          nzbHash,
-          friendly.reason,
-          name,
-          friendly.code
-        ).catch(() => {});
-      } else {
-        await leaveForRetry(friendly.reason, friendly.code);
+      if (err instanceof ArticleNotFoundError && err.allProviders) {
+        markReleaseDead(spec.releaseKey, nzbContentKey(nzbHash));
+      } else if (err instanceof NotStreamableError) {
+        // A compressed/solid/unsupported archive is dead for everyone; other
+        // NotStreamable codes route to a no-op.
+        markReleaseDeadForCode(
+          err.code,
+          spec.releaseKey,
+          nzbContentKey(nzbHash)
+        );
       }
       throw toDebridError(err);
     }
-    noteCheck(nzbHash, release.damage);
     if (spec.timings) {
       const inspectedAt = Date.now();
       logger.debug(
@@ -471,37 +517,22 @@ async function importNzb(
           grabMs: spec.timings.grabbedAt - spec.timings.importStart,
           parseMs: spec.timings.parsedAt - spec.timings.grabbedAt,
           inspectMs: inspectedAt - inspectStart,
-          engineMs: release.importMs,
-          kept: release.kept,
           latency: inspectedAt - spec.timings.importStart,
-          nzbFiles: nzb.files,
-          streamableCount: release.files.filter((f) => f.streamable).length,
+          nzbFiles: nzb.files.length,
+          streamableCount: content.files.filter((f) => f.streamable).length,
         },
         'usenet import phase breakdown'
       );
     }
 
-    if (release.unavailable) {
-      const reason = `Providers unavailable: ${release.unavailable}`;
-      recordOnce('failed', { errorCode: 'inspect_failed' });
-      await leaveForRetry(reason, 'inspect_failed');
-      throw new DebridError(reason, {
-        statusCode: 503,
-        statusText: 'Service Unavailable',
-        code: 'SERVICE_UNAVAILABLE',
-        headers: {},
-        body: { reasonCode: 'inspect_failed' },
-        type: 'api_error',
-      });
-    }
-
     // A sampled segment missing on every provider means the stream would die
     // mid-playback; fail the import now with a dedicated code (Export NZB on
     // the dashboard remains available) instead of serving a doomed stream.
-    const availFail = classifyAvailability(release);
+    const availFail = classifyAvailability(content);
     if (availFail) {
+      content.census?.cancel();
       logger.warn(
-        { nzbHash, sampled: release.dead?.[0], missing: release.dead?.[1] },
+        { nzbHash, ...content.availability },
         'nzb failed availability verification'
       );
       markReleaseDead(spec.releaseKey, nzbContentKey(nzbHash));
@@ -515,30 +546,33 @@ async function importNzb(
       (nzb.meta.name ?? '').trim() ||
       stripReleaseExt((name ?? '').trim()) ||
       undefined;
-    const files = collectLibraryFiles(release, releaseName, {
+    const files = collectLibraryFiles(content, releaseName, {
       eligibleOnly: spec.eligibleOnly,
     });
     const playable = files.filter(isPlaybackTarget);
     if (playable.length === 0) {
+      content.census?.cancel();
       const byCategory: Record<string, number> = {};
-      for (const f of release.files)
+      for (const f of content.files)
         byCategory[f.category] = (byCategory[f.category] ?? 0) + 1;
-      const archiveInner = release.files.reduce(
-        (n, f) => n + f.inner.length,
+      const archiveInner = content.files.reduce(
+        (n, f) => n + (f.archiveInner?.length ?? 0),
         0
       );
       logger.warn(
         {
           nzbHash,
-          fileCount: release.files.length,
+          fileCount: content.files.length,
           byCategory,
           archiveInner,
-          missing: release.files.filter((f) => f.error === 'article_not_found')
+          missing: content.files.filter((f) => f.error === 'article_not_found')
+            .length,
+          openFailed: content.files.filter((f) => f.error === 'open_failed')
             .length,
         },
         'no streamable files in nzb'
       );
-      const { reason, code } = classifyNoStreamable(release);
+      const { reason, code } = classifyNoStreamable(content);
       // A provider-verified article miss is backbone-scoped; a compressed/
       // solid/unsupported archive is dead for everyone (global). Other codes
       // never feed the blocklist.
@@ -551,9 +585,23 @@ async function importNzb(
       });
     }
 
+    if (
+      (await verifyImportContent(engine, nzb, playable, jobSignal)) === 'bad'
+    ) {
+      const { code, reason } = CONTENT_MISMATCH;
+      content.census?.cancel();
+      recordOnce('failed', { errorCode: code });
+      throw await failImport(nzbHash, name, reason, code, {
+        reasonCode: code,
+      });
+    }
+
     const best = playable.reduce((a, b) => (b.size > a.size ? b : a));
-    // Damage the census confirmed within the blocking window.
-    const degraded = release.damage?.verdict === 'degraded';
+    engine.warmTarget(nzb, { index: best.index, layout: best.layout });
+    // Small damage the census confirmed within the blocking window: the entry
+    // lands as degraded with its per-file hole map attached (playback
+    // pre-pads).
+    const degraded = attachProvisionalHoles(engine, nzb, content, files);
     const doneAt = Date.now();
     await UsenetLibraryRepository.upsertAvailable({
       nzbHash,
@@ -585,13 +633,33 @@ async function importNzb(
       const row = await UsenetLibraryRepository.get(nzbHash);
       if (row) onArrDownloadReady(row);
     }
-    // The engine's census carries on behind the import; its verdict reaches
-    // the entry through `standing.ts`.
+    // The census tail keeps auditing in the background; its final verdict
+    // updates the entry (degraded/failed/promoted) when it completes.
+    spawnCensusShadow({
+      nzbHash,
+      name,
+      nzb,
+      content,
+      engine,
+      releaseKey: spec.releaseKey,
+      onSettled: async (outcome) => {
+        if (origin === 'sabnzbd') {
+          await handleArrCensusSettled(nzbHash, outcome);
+        }
+      },
+    });
     scheduleArrHoldExpiryNudge(nzbHash, origin);
     return { files, status: degraded ? 'degraded' : 'available' };
   } catch (err) {
-    // An abort proves the grab neither good nor bad.
-    if (!jobSignal.aborted) {
+    if (jobSignal.aborted) {
+      // Aborted because every waiter is gone (parallel failover won, players
+      // disconnected): the NZB was never proven unstreamable, so don't leave
+      // a dead "inspecting" row behind for a resolve-created entry. The grab
+      // was neither proven good nor bad, so no outcome is recorded either.
+      if (spec.deleteOnAbort) {
+        UsenetLibraryRepository.delete(nzbHash).catch(() => {});
+      }
+    } else {
       if (spec.internalErrorsFailRow && !(err instanceof DebridError)) {
         // Verdicts above already persisted their failure; anything else would
         // leave the row wedged in `inspecting`.
@@ -642,12 +710,6 @@ async function handleArrCensusSettled(
   }
 }
 
-onCensusSettled(async (entry, outcome) => {
-  if (entry.origin === 'sabnzbd') {
-    await handleArrCensusSettled(entry.nzbHash, outcome);
-  }
-});
-
 /**
  * The hold timeout flips a still-auditing download-client row to Completed
  * with no event announcing it; poke the arrs when it lapses so the hand-off
@@ -658,12 +720,12 @@ function scheduleArrHoldExpiryNudge(
   nzbHash: string,
   origin: UsenetLibraryOrigin
 ): void {
-  if (origin !== 'sabnzbd' || !isCensusLive(nzbHash)) return;
+  if (origin !== 'sabnzbd' || !isCensusShadowLive(nzbHash)) return;
   // Without a linked arr the hold lasts the whole census (no repair path).
   if (!appConfig.usenet.arrWaitForCensus || !arrConfigured()) return;
   const timer = setTimeout(
     () => {
-      if (!isCensusLive(nzbHash)) return;
+      if (!isCensusShadowLive(nzbHash)) return;
       UsenetLibraryRepository.get(nzbHash)
         .then((entry) => entry && nudgeArrs(entry.category))
         .catch(() => {});
@@ -685,6 +747,8 @@ function scheduleArrHoldExpiryNudge(
 export async function resolveFileList(
   playbackInfo: PlaybackInfo & { type: 'usenet' },
   nzbHash: string,
+  providers: ProviderConfig[],
+  options: Partial<EngineOptions>,
   owner: string | undefined,
   cached?: DebridFile[],
   signal?: AbortSignal
@@ -694,14 +758,6 @@ export async function resolveFileList(
   status?: UsenetLibraryEntry['status'];
 }> {
   if (cached?.length) return { files: cached, nzbHash };
-  // A link grabbed before names its post, even with no entry made or kept.
-  const known =
-    (await UsenetLibraryRepository.aliasTarget(nzbHash).catch(
-      () => undefined
-    )) ?? nzbHash;
-  const running = inspectScheduler.join<Imported>(known, 'interactive', signal);
-  if (running) return importedFiles(known, running);
-  await assertNotBlocklisted(known);
 
   const importStart = Date.now();
   let xml: Buffer;
@@ -718,17 +774,20 @@ export async function resolveFileList(
     throw err;
   }
   const grabbedAt = Date.now();
-  const nzb = await identifyNzb(
-    xml,
-    indexerLabelFor(playbackInfo.indexer, playbackInfo.nzb)
-  );
+  let nzb: Nzb;
+  try {
+    nzb = await parseNzbCached(nzbHash, xml);
+  } catch (err) {
+    recordGrabOutcome({
+      indexer: indexerLabelFor(playbackInfo.indexer, playbackInfo.nzb),
+      outcome: 'failed',
+      errorCode: 'nzb_parse_failed',
+    });
+    throw err;
+  }
   const parsedAt = Date.now();
 
-  const contentHash = await canonicaliseNzbHash(
-    nzbHash,
-    nzb.hash,
-    playbackInfo.nzb
-  );
+  const contentHash = await canonicaliseNzbHash(nzbHash, nzb, playbackInfo.nzb);
 
   // The canonical row may already exist: reuse its verdict before paying
   // for an inspect. The alias recorded above makes the next attempt for this
@@ -768,11 +827,6 @@ export async function resolveFileList(
     existing.files.length
   ) {
     UsenetLibraryRepository.touch(contentHash).catch(() => {});
-    await holdRelease(
-      contentHash,
-      xml,
-      existing.password ?? extractNzbPassword(nzb.meta, playbackInfo.filename)
-    ).catch(() => undefined);
     return {
       files: toDebridFiles(existing.files),
       nzbHash: contentHash,
@@ -780,29 +834,57 @@ export async function resolveFileList(
     };
   }
 
-  await assertNotBlocklisted(contentHash);
+  const contentKey = nzbContentKey(contentHash);
+  if (contentKey) {
+    const verdict = await ReleaseBlocklistRepository.evaluateKeys(
+      [contentKey],
+      blocklistEvalOptions()
+    )
+      .then((verdicts) => verdicts.get(contentKey))
+      .catch(() => undefined);
+    if (verdict?.filtered) {
+      logger.debug(
+        { hash: contentHash, key: contentKey, reason: verdict.reason },
+        'skipping nzb: post is blocklisted'
+      );
+      throw new DebridError(
+        `nzb is blocklisted (${verdict.reason ?? verdict.verdict})`,
+        {
+          statusCode: 404,
+          statusText: 'Not Found',
+          code: 'NOT_FOUND',
+          headers: {},
+          body: null,
+          type: 'api_error',
+        }
+      );
+    }
+  }
   const existedBefore = !!existing;
 
-  return importedFiles(
-    contentHash,
-    inspectScheduler.schedule({
+  let imported: {
+    files: UsenetLibraryFile[];
+    status: 'available' | 'degraded';
+  };
+  try {
+    imported = await inspectScheduler.schedule({
       contentHash,
       priority: 'interactive',
-      // No signal: a grabbed NZB's import must outlive a lost failover race,
-      // or every later resolve grabs it again.
+      signal,
       run: (jobSignal) =>
         importNzb(
           {
             nzbHash: contentHash,
             nzb,
-            xml,
             name: playbackInfo.filename,
             owner,
             source: 'auto',
             origin: 'playback',
             nzbUrl: playbackInfo.nzb,
+            providers,
+            options,
             eligibleOnly: true,
-            dropWithoutVerdict: !existedBefore,
+            deleteOnAbort: !existedBefore,
             timings: { importStart, grabbedAt, parsedAt },
             indexer: playbackInfo.indexer,
             grabMs: grabbedAt - importStart,
@@ -811,69 +893,26 @@ export async function resolveFileList(
           },
           jobSignal
         ),
-    })
-  );
-}
-
-/**
- * Hands the engine a library entry's release it lost or never had, so the
- * stream doesn't grab the NZB again.
- */
-async function holdRelease(
-  hash: string,
-  xml: Buffer,
-  password: string | undefined
-): Promise<void> {
-  const engine = await usenetEngine();
-  if (!engine || (await engine.get(hash))) return;
-  noteCheck(hash, (await engine.add(xml, password)).damage);
-}
-
-async function importedFiles(
-  nzbHash: string,
-  imported: Promise<Imported>
-): Promise<{
-  files: DebridFile[];
-  nzbHash: string;
-  status: Imported['status'];
-}> {
-  try {
-    const { files, status } = await imported;
-    return { files: toDebridFiles(files), nzbHash, status };
+    });
   } catch (err) {
     throw toDebridError(err);
   }
+  return {
+    files: toDebridFiles(imported.files),
+    nzbHash: contentHash,
+    status: imported.status,
+  };
 }
 
-/** Every removal path goes through here so the engine forgets the release too. */
+/** Every removal path goes through here so a background audit never outlives its row. */
 export async function deleteUsenetLibraryEntry(nzbHash: string): Promise<void> {
-  forgetCensus(nzbHash);
-  forgetRebuild(nzbHash);
+  cancelCensusShadow(nzbHash);
   await UsenetLibraryRepository.delete(nzbHash);
-  await forgetRelease(nzbHash);
 }
 
-/** Every unprotected entry out of the library and the engine. */
 export async function clearUsenetLibrary(): Promise<void> {
-  const hashes = await UsenetLibraryRepository.unprotectedHashes();
-  for (const hash of hashes) {
-    forgetCensus(hash);
-    forgetRebuild(hash);
-  }
-  await UsenetLibraryRepository.clearUnprotected();
-  for (const hash of hashes) await forgetRelease(hash);
-}
-
-async function forgetRelease(nzbHash: string): Promise<void> {
-  const engine = await usenetEngine().catch(() => undefined);
-  await engine
-    ?.remove(nzbHash)
-    .catch((err) =>
-      logger.debug(
-        { nzbHash, err: (err as Error)?.message },
-        'engine kept a release its entry left'
-      )
-    );
+  cancelAllCensusShadows();
+  await UsenetLibraryRepository.clear();
 }
 
 /**
@@ -931,14 +970,14 @@ export async function selectStreamFile(
  */
 async function importNzbInBackground(args: {
   nzbHash: string;
-  nzb: NzbIdentity;
-  xml: Buffer;
+  nzb: Nzb;
   name: string;
   sourceUrl?: string;
   owner?: string;
   origin: UsenetLibraryOrigin;
   category?: string;
-  fresh?: boolean;
+  providers: ProviderConfig[];
+  options: Partial<EngineOptions>;
   priority?: InspectPriority;
   grabMs?: number;
   prepMs?: number;
@@ -952,14 +991,14 @@ async function importNzbInBackground(args: {
           {
             nzbHash: args.nzbHash,
             nzb: args.nzb,
-            xml: args.xml,
             name: args.name,
             owner: args.owner,
             source: 'manual',
             origin: args.origin,
             nzbUrl: args.sourceUrl,
             category: args.category,
-            fresh: args.fresh,
+            providers: args.providers,
+            options: args.options,
             internalErrorsFailRow: true,
             prepMs: args.prepMs,
             grabMs: args.grabMs,
@@ -1002,7 +1041,8 @@ export async function addUsenetNzb(opts: {
   skipBlocklist?: boolean;
 }): Promise<UsenetLibraryEntry> {
   const origin = opts.origin ?? 'dashboard';
-  if (usenetEngineConfig().providers.length === 0) {
+  const { providers, options } = getUsenetEngineConfig();
+  if (providers.length === 0) {
     throw new DebridError('no usenet providers are configured', {
       statusCode: 503,
       statusText: 'Service Unavailable',
@@ -1024,10 +1064,10 @@ export async function addUsenetNzb(opts: {
   }
 
   const startedAt = Date.now();
-  let xml: Buffer;
+  let xml: string | Buffer;
   let grabMs: number | undefined;
   if (opts.xml != null) {
-    xml = Buffer.isBuffer(opts.xml) ? opts.xml : Buffer.from(opts.xml);
+    xml = opts.xml;
   } else {
     try {
       xml = await fetchNzb(opts.url!);
@@ -1043,11 +1083,22 @@ export async function addUsenetNzb(opts: {
     }
     grabMs = Date.now() - startedAt;
   }
-  const nzb = await identifyNzb(xml, indexerLabelFor(undefined, opts.url));
+  let nzb: Nzb;
+  try {
+    // Cached under the content hash so the first play does not re-parse the XML.
+    nzb = await parseNzbCached('', xml);
+  } catch (err) {
+    recordGrabOutcome({
+      indexer: indexerLabelFor(undefined, opts.url),
+      outcome: 'failed',
+      errorCode: 'nzb_parse_failed',
+    });
+    throw err;
+  }
   const prepMs = Date.now() - startedAt;
   // An explicitly supplied password (SABnzbd `addurl&password=`) wins over the
-  // NZB's own `<meta password>`: import and persistence both read
-  // `nzb.meta.password`.
+  // NZB's own `<meta password>`: the engine and `extractNzbPassword` both read
+  // `nzb.meta.password`, so injecting it here covers inspect + persistence.
   if (opts.password) {
     nzb.meta = { ...nzb.meta, password: opts.password };
   }
@@ -1057,14 +1108,15 @@ export async function addUsenetNzb(opts: {
   if (!opts.skipBlocklist) await assertNotBlocklisted(nzbHash);
   const name = stripNzbExt(
     opts.name?.trim() ||
-      nzbReleaseName(nzb.meta, nzb.name ?? undefined) ||
+      nzbReleaseName(nzb.meta, nzb.files[0]?.filename) ||
       nzbHash
   );
 
-  // Uploaded NZBs have no indexer URL to fetch them from again.
+  // Uploaded NZBs have no indexer URL; persist the contents under a synthetic
+  // `local-nzb://` source so the entry stays streamable after upload.
   let sourceUrl = opts.url;
   if (opts.xml != null) {
-    await identifyNzb(xml, indexerLabelFor(), true);
+    await saveLocalNzb(nzbHash, opts.xml);
     sourceUrl = localNzbUrl(nzbHash);
   }
 
@@ -1076,7 +1128,7 @@ export async function addUsenetNzb(opts: {
     origin,
     nzbUrl: sourceUrl,
     category: opts.category,
-    postedAt: nzb.posted ?? undefined,
+    postedAt: nzbPostedAt(nzb),
   });
   // Record the search-time hash of the source URL so a later auto-resolve of
   // the same indexer link converges on this row instead of creating a second
@@ -1093,17 +1145,29 @@ export async function addUsenetNzb(opts: {
   void importNzbInBackground({
     nzbHash,
     nzb,
-    xml,
     name,
     sourceUrl,
     owner: opts.owner,
     origin,
     category: opts.category,
+    providers,
+    options,
     prepMs,
     grabMs,
   });
 
   return (await UsenetLibraryRepository.get(nzbHash))!;
+}
+
+/** Earliest `<file date>` in an NZB, epoch seconds. */
+export function nzbPostedAt(nzb: Nzb): number | undefined {
+  let min: number | undefined;
+  for (const file of nzb.files) {
+    if (file.date && file.date > 0 && (min === undefined || file.date < min)) {
+      min = file.date;
+    }
+  }
+  return min;
 }
 
 /** Refuse a post the release blocklist knows is dead. */
@@ -1119,7 +1183,7 @@ async function assertNotBlocklisted(nzbHash: string): Promise<void> {
   if (!verdict?.filtered) return;
   logger.debug(
     { hash: nzbHash, key: contentKey, reason: verdict.reason },
-    'refusing nzb: post is blocklisted'
+    'refusing nzb add: post is blocklisted'
   );
   throw new DebridError(
     `nzb is blocklisted (${verdict.reason ?? verdict.verdict})`,
@@ -1139,7 +1203,7 @@ async function assertNotBlocklisted(nzbHash: string): Promise<void> {
  * hidden rather than deleted: the arr's library now holds a link into
  * `by-id/`, so the row must stay a valid stream target. Rows that were never
  * imported (failed, still queued) and `content`-mode rows the arr copied
- * out of are really gone, unless protected.
+ * out of are really gone.
  */
 export async function removeForArr(
   nzbHash: string,
@@ -1149,7 +1213,7 @@ export async function removeForArr(
   if (!entry) return 'missing';
   const imported = entry.status === 'available' || entry.status === 'degraded';
   const copied = appConfig.arr.importMode === 'content' && opts.deleteFiles;
-  if ((!imported || copied) && !entry.protected) {
+  if (!imported || copied) {
     await deleteUsenetLibraryEntry(nzbHash);
     return 'deleted';
   }
@@ -1175,10 +1239,9 @@ export function selectLibraryFile(
   if (!file) {
     file = entry.files
       .filter((f) => f.streamable !== false)
-      .reduce<UsenetLibraryFile | undefined>(
-        (a, b) => (a && a.size > b.size ? a : b),
-        undefined
-      );
+      .reduce<
+        UsenetLibraryFile | undefined
+      >((a, b) => (a && a.size > b.size ? a : b), undefined);
   }
   return file;
 }
@@ -1249,20 +1312,18 @@ export async function mintUsenetLibraryToken(
 
 /**
  * Return the raw NZB XML for a library entry, for the dashboard "export NZB"
- * action: the engine's kept copy, else its source fetched again. Returns
- * `undefined` when the entry is unknown or neither has it. Especially useful
- * for entries that failed because their articles are missing on every
- * provider; the user can take the NZB elsewhere.
+ * action. Uploaded NZBs are read from disk; indexer-sourced ones are grabbed
+ * via the cached download manager. Returns `undefined` when the entry or its
+ * source URL is unknown. Especially useful for entries that failed because
+ * their articles are missing on every provider; the user can take the NZB
+ * elsewhere.
  */
 export async function exportUsenetLibraryNzb(
   nzbHash: string
 ): Promise<{ xml: Buffer; filename: string } | undefined> {
   const entry = (await UsenetLibraryRepository.getResolved(nzbHash))?.entry;
-  if (!entry) return undefined;
-  const engine = await usenetEngine();
-  const kept = await engine?.keptNzb(entry.nzbHash).catch(() => undefined);
-  if (!kept && !entry.nzbUrl) return undefined;
-  const xml = kept ?? (await fetchNzb(entry.nzbUrl!));
+  if (!entry?.nzbUrl) return undefined;
+  const xml = await fetchNzb(entry.nzbUrl);
   const base = (entry.name ?? entry.nzbHash).replace(/\.nzb$/i, '');
   const safe = base.replace(/[^\w.\- ]+/g, '_').slice(0, 180) || entry.nzbHash;
   return { xml, filename: `${safe}.nzb` };
@@ -1277,7 +1338,9 @@ export async function exportUsenetLibraryNzb(
  */
 async function requeueEntry(
   entry: UsenetLibraryEntry,
-  nzbUrl: string
+  nzbUrl: string,
+  providers: ProviderConfig[],
+  options: Partial<EngineOptions>
 ): Promise<void> {
   const fetchStart = Date.now();
   let xml: Buffer;
@@ -1294,14 +1357,24 @@ async function requeueEntry(
     throw err;
   }
   const grabMs = Date.now() - fetchStart;
-  const nzb = await identifyNzb(xml, indexerLabelFor(undefined, nzbUrl));
+  let nzb: Nzb;
+  try {
+    nzb = await parseNzbCached(entry.nzbHash, xml);
+  } catch (err) {
+    recordGrabOutcome({
+      indexer: indexerLabelFor(undefined, nzbUrl),
+      outcome: 'failed',
+      errorCode: 'nzb_parse_failed',
+    });
+    throw err;
+  }
   const prepMs = Date.now() - fetchStart;
   if (entry.password) {
     nzb.meta = { ...nzb.meta, password: entry.password };
   }
   const name =
     entry.name ??
-    (stripNzbExt(nzbReleaseName(nzb.meta, nzb.name ?? undefined) ?? '') ||
+    (stripNzbExt(nzbReleaseName(nzb.meta, nzb.files[0]?.filename) ?? '') ||
       nzb.hash);
   // The source URL may serve different content than when the row was
   // created; trust the fresh parse
@@ -1324,18 +1397,18 @@ async function requeueEntry(
     nzbUrl,
     category: entry.category,
     releaseKey: entry.releaseKey,
-    postedAt: nzb.posted ?? undefined,
+    postedAt: nzbPostedAt(nzb),
   });
   void importNzbInBackground({
     nzbHash: nzb.hash,
     nzb,
-    xml,
     name,
     sourceUrl: nzbUrl,
     owner: entry.owner,
     origin: entry.origin,
     category: entry.category,
-    fresh: true,
+    providers,
+    options,
     priority: 'requeue',
     prepMs,
     grabMs,
@@ -1348,7 +1421,8 @@ async function requeueEntry(
  * available, and a dead source URL is no reason to discard what it has.
  */
 export async function requeueUsenetNzb(nzbHash: string): Promise<void> {
-  if (usenetEngineConfig().providers.length === 0) {
+  const { providers, options } = getUsenetEngineConfig();
+  if (providers.length === 0) {
     throw new DebridError('no usenet providers are configured', {
       statusCode: 503,
       statusText: 'Service Unavailable',
@@ -1380,7 +1454,7 @@ export async function requeueUsenetNzb(nzbHash: string): Promise<void> {
       type: 'api_error',
     });
   }
-  await requeueEntry(entry, entry.nzbUrl);
+  await requeueEntry(entry, entry.nzbUrl, providers, options);
 }
 
 /**
@@ -1408,42 +1482,6 @@ export async function backfillProxiedNzbAliases(): Promise<{
 }
 
 /**
- * Hands NZBs uploaded before the engine kept them to the engine, dropping
- * those whose entry is gone; left for a later start while it has no providers.
- */
-export async function moveUploadedNzbs(): Promise<void> {
-  const dir = path.join(getDataFolder(), 'usenet-nzbs');
-  const names = await fs.readdir(dir).catch(() => undefined);
-  if (!names) return;
-  const engine = await usenetEngine();
-  if (!engine) return;
-  let moved = 0;
-  for (const name of names) {
-    const file = path.join(dir, name);
-    try {
-      const entry = await UsenetLibraryRepository.get(
-        name.replace(/\.nzb$/, '')
-      );
-      if (entry) {
-        await engine.identify(await fs.readFile(file), { keep: true });
-        moved++;
-      }
-      await fs.rm(file);
-    } catch (err) {
-      logger.warn(
-        { file: name, err: (err as Error).message },
-        'uploaded nzb not moved to the engine'
-      );
-    }
-  }
-  await fs.rmdir(dir).catch(() => {});
-  logger.info(
-    { moved, files: names.length },
-    'moved uploaded nzbs to the engine'
-  );
-}
-
-/**
  * Boot-time recovery for inspects interrupted by a restart. Any row still in
  * `queued`/`inspecting` at startup is stale
  */
@@ -1454,7 +1492,8 @@ export async function requeueInterruptedInspects(): Promise<void> {
       limit: 500,
     });
     if (entries.length === 0) return;
-    if (usenetEngineConfig().providers.length === 0) {
+    const { providers, options } = getUsenetEngineConfig();
+    if (providers.length === 0) {
       logger.warn(
         { stale: entries.length },
         'interrupted usenet inspects found but no providers are configured; leaving them untouched'
@@ -1481,7 +1520,7 @@ export async function requeueInterruptedInspects(): Promise<void> {
         continue;
       }
       try {
-        await requeueEntry(entry, entry.nzbUrl);
+        await requeueEntry(entry, entry.nzbUrl, providers, options);
         requeued++;
       } catch (err) {
         logger.warn(

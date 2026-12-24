@@ -25,7 +25,6 @@ import {
   startRemuxDbLookup,
 } from '../remuxdb/wrap.js';
 import { resolveStoredMediaInfo } from '../media-info/lookup.js';
-import { applyLiveSeeders } from '../torrent/integration/seeders.js';
 
 /**
  * Per-addon outcome tracked through {@link StreamFetcher.fetch} and surfaced
@@ -253,8 +252,6 @@ class StreamFetcher {
         .flatMap((r) => r.statistic)
         .filter((s) => s !== undefined);
 
-      const seeders = applyLiveSeeders(groupStreams);
-
       // Run SeaDex precompute BEFORE filter so seadex() works in Included SEL
       // Now uses context's cached SeaDex data when available
       await this.precompute.precomputeSeaDexOnly(groupStreams, context);
@@ -263,7 +260,6 @@ class StreamFetcher {
       await resolveStoredMediaInfo(groupStreams, context);
       await resolveRemuxDbMediaInfo(groupStreams, context, this.userData);
       mediaInfoMs += Date.now() - mediaInfoStart;
-      await seeders;
 
       // Blocklist runs before dedup so a flagged candidate never survives
       // as a failover variant harvested from discarded duplicates.

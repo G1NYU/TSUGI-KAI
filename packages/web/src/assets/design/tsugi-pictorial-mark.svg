@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <title>Tsugi pictorial mark</title>
+  <!-- Both paths sit inside an equal four-unit safe area. Parallel cuts leave a transparent seam. -->
+  <g stroke="#F5E7CF" stroke-width="3.2" stroke-linejoin="miter">
+    <path d="M5.6 5.6H65.23L14.07 94.4H5.6Z" fill="#FF6B5E"/>
+    <path d="M79.93 5.6H94.4V94.4H28.77Z" fill="#0B0D12"/>
+  </g>
+</svg>

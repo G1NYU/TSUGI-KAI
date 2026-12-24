@@ -1,10 +1,10 @@
+import { CompactSearch } from '@/components/shell/search-controls';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
 import { LuEar, LuEye, LuX } from 'react-icons/lu';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
-import { TextInput } from '@aiostreams/ui/text-input';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
 import { clock } from '@/lib/format';
@@ -217,10 +217,10 @@ export function SyncToLine({
         </div>
       ) : (
         <div className="space-y-3">
-          <TextInput
-            placeholder={t`Search the lines`}
+          <CompactSearch
+            placeholder={t`Search the lines`} aria-label={t`Search the lines`}
             value={search}
-            onValueChange={setSearch}
+            onChange={event=>setSearch(event.currentTarget.value)}
           />
           <div
             data-ui="sync-lines"

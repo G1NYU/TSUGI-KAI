@@ -4,7 +4,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BiErrorCircle, BiSearch, BiX } from 'react-icons/bi';
 import { Alert } from '@aiostreams/ui/alert';
 import { Card } from '@aiostreams/ui/card';
-import { Button, IconButton } from '@aiostreams/ui/button';
+import { IconButton } from '@aiostreams/ui/button';
 import { Select } from '@aiostreams/ui/select';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Tooltip } from '@aiostreams/ui/tooltip';
@@ -28,7 +28,7 @@ import {
   formatPercent,
   relativeTime,
 } from '@aiostreams/ui/core/format';
-import { DashboardPage } from '@/app/dashboard/dashboard-page';
+import { PageWrapper } from '@/components/shared/page-wrapper';
 import { DashboardQueryBoundary } from '@/components/shared/dashboard-query-boundary';
 import {
   useCancelProbe,
@@ -36,7 +36,6 @@ import {
   useMediaInfoSummary,
   useProbeAttempts,
   useProbedFiles,
-  useShareStored,
   type MediaInfoKind,
   type MediaInfoSummary,
   type ProbeAttempt,
@@ -87,7 +86,6 @@ const ORIGIN_NAME: Record<string, string> = {
 
 const OUTCOME: Record<ProbeOutcome, { label: string; dot: string }> = {
   stored: { label: 'Stored', dot: 'bg-emerald-500' },
-  sent: { label: 'Sent, not stored', dot: 'bg-teal-400' },
   applied: { label: 'Used, not stored', dot: 'bg-sky-400' },
   empty: { label: 'No tracks', dot: 'bg-amber-500' },
   failed: { label: 'Failed', dot: 'bg-red-400' },
@@ -246,11 +244,7 @@ function sourceRows(summary: MediaInfoSummary): SourceRow[] {
   const rows: SourceRow[] = [
     {
       name: 'Probed here',
-      note: !summary.probing
-        ? 'Probing is off'
-        : summary.storingProbes
-          ? undefined
-          : 'Sent to the community site, not stored',
+      note: summary.probing ? undefined : 'Probing is off',
       files: origin('local')?.files ?? 0,
       lastDay: origin('local')?.lastDay ?? 0,
       filled: lookups.bySource.local ?? 0,
@@ -292,41 +286,6 @@ function sourceRows(summary: MediaInfoSummary): SourceRow[] {
 const count = (n: number | undefined) =>
   n === undefined ? '–' : formatCompact(n);
 
-function ShareStored({
-  stored,
-}: {
-  stored: MediaInfoSummary['sharing']['stored'];
-}) {
-  const share = useShareStored();
-  const status = stored?.running
-    ? `Sending: ${formatCompact(stored.files)} files so far`
-    : stored?.error
-      ? `Stopped: ${stored.error}`
-      : stored?.finishedAt
-        ? `Sent ${formatCompact(stored.files)} files ${relativeTime(stored.finishedAt)}`
-        : 'Send the tracks stored here, so other instances can show them too.';
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3">
-      <p className="text-xs text-[--muted]">{status}</p>
-      <Button
-        size="sm"
-        intent="gray-outline"
-        rounded
-        loading={stored?.running || share.isPending}
-        onClick={() =>
-          share
-            .mutateAsync()
-            .catch((err: any) =>
-              toast.error(err?.message ?? 'Could not start sending')
-            )
-        }
-      >
-        Send to the community site
-      </Button>
-    </div>
-  );
-}
-
 function SourcesCard({ summary }: { summary: MediaInfoSummary }) {
   return (
     <Card className="space-y-3 p-4">
@@ -356,8 +315,10 @@ function SourcesCard({ summary }: { summary: MediaInfoSummary }) {
           </React.Fragment>
         ))}
       </div>
-      {summary.sharing.enabled && (
-        <ShareStored stored={summary.sharing.stored} />
+      {summary.serving && (
+        <p className="text-xs text-[--muted]">
+          Shared read-only with other instances.
+        </p>
       )}
     </Card>
   );
@@ -431,7 +392,7 @@ function SummaryTiles({ summary }: { summary: MediaInfoSummary }) {
   const failures = day.failed + day.timeout;
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 page-lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label="Files with tracks"
           value={formatCompact(stored.total)}
@@ -471,7 +432,7 @@ function SummaryTiles({ summary }: { summary: MediaInfoSummary }) {
           spark={summary.recentMs.length > 1 ? summary.recentMs : undefined}
         />
       </div>
-      <div className="grid gap-3 page-lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <SourcesCard summary={summary} />
         <ProbingCard summary={summary} />
       </div>
@@ -619,7 +580,7 @@ function ViewToggle({
       aria-pressed={value === v}
       onClick={() => onChange(v)}
       className={cn(
-        'flex-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors page-sm:flex-none',
+        'flex-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors sm:flex-none',
         value === v
           ? 'bg-brand/10 text-brand'
           : 'text-[--muted] hover:text-[--foreground]'
@@ -629,7 +590,7 @@ function ViewToggle({
     </button>
   );
   return (
-    <div className="flex items-center gap-1 rounded-full border border-[--border] p-1 page-sm:inline-flex">
+    <div className="flex items-center gap-1 rounded-full border border-[--border] p-1 sm:inline-flex">
       {item('files', 'Probed files')}
       {item('attempts', 'Attempts')}
     </div>
@@ -699,18 +660,7 @@ function FileRow({
   );
 }
 
-interface ReleaseFilter {
-  kind: MediaInfoKind;
-  hash: string;
-}
-
-function ProbedFiles({
-  release,
-  origins,
-}: {
-  release?: ReleaseFilter;
-  origins: string[];
-}) {
+function ProbedFiles({ nzb, origins }: { nzb?: string; origins: string[] }) {
   const navigate = useNavigate();
   const [searchInput, setSearchInput] = React.useState('');
   const search = useDebounce(searchInput, 300);
@@ -718,12 +668,12 @@ function ProbedFiles({
   const [origin, setOrigin] = React.useState('all');
   const [page, setPage] = React.useState(1);
   const [open, setOpen] = React.useState<ProbedFile | null>(null);
-  React.useEffect(() => setPage(1), [search, release?.hash, kind, origin]);
+  React.useEffect(() => setPage(1), [search, nzb, kind, origin]);
   const query = useProbedFiles({
     limit: PAGE_SIZE,
     offset: (page - 1) * PAGE_SIZE,
     search,
-    release,
+    nzb,
     kind: kind === 'all' ? undefined : kind,
     origin: origin === 'all' ? undefined : origin,
   });
@@ -736,25 +686,23 @@ function ProbedFiles({
   ];
   const filtered = !!search.trim() || kind !== 'all' || origin !== 'all';
   const items = query.data?.items ?? [];
-  const releaseName = release
-    ? (items[0]?.title ?? items[0]?.nzbName ?? release.hash)
-    : undefined;
+  const nzbName = nzb ? items[0]?.nzbName : undefined;
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2 page-sm:flex-row page-sm:items-center">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <TextInput
           leftIcon={<BiSearch />}
           placeholder="Search by name, hash or release key…"
           value={searchInput}
           onValueChange={setSearchInput}
-          fieldClass="page-sm:flex-1 page-sm:min-w-0"
+          fieldClass="sm:flex-1 sm:min-w-0"
         />
-        {!release && (
+        {!nzb && (
           <Select
             value={kind}
             options={KIND_OPTIONS}
             onValueChange={(v) => setKind(v as MediaInfoKind | 'all')}
-            fieldClass="page-sm:w-48 page-sm:shrink-0"
+            fieldClass="sm:w-48 sm:shrink-0"
           />
         )}
         {origins.length > 0 && (
@@ -762,16 +710,14 @@ function ProbedFiles({
             value={origin}
             options={originOptions}
             onValueChange={setOrigin}
-            fieldClass="page-sm:w-40 page-sm:shrink-0"
+            fieldClass="sm:w-40 sm:shrink-0"
           />
         )}
-        {release && (
-          <div className="flex min-w-0 items-center gap-1 rounded-full border border-[--border] py-1 pl-3 pr-1 text-xs page-sm:max-w-[50%]">
-            <span className="shrink-0 text-[--muted]">
-              {release.kind === 'usenet' ? 'NZB' : 'Torrent'}
-            </span>
-            <span className="min-w-0 truncate" title={releaseName}>
-              {releaseName}
+        {nzb && (
+          <div className="flex min-w-0 items-center gap-1 rounded-full border border-[--border] py-1 pl-3 pr-1 text-xs sm:max-w-[50%]">
+            <span className="shrink-0 text-[--muted]">NZB</span>
+            <span className="min-w-0 truncate" title={nzbName ?? nzb}>
+              {nzbName ?? nzb}
             </span>
             <IconButton
               size="xs"
@@ -792,8 +738,8 @@ function ProbedFiles({
             <Card className="p-8 text-center text-sm text-[--muted]">
               {filtered
                 ? 'No files match this filter.'
-                : release
-                  ? `No file of this ${release.kind === 'usenet' ? 'NZB' : 'torrent'} has been probed yet. Files are probed when they are played.`
+                : nzb
+                  ? 'No file of this NZB has been probed yet. Files are probed when they are played.'
                   : 'No files yet. Files are probed when they are played.'}
             </Card>
           ) : (
@@ -803,7 +749,7 @@ function ProbedFiles({
                   <FileRow
                     key={`${file.releaseKey}:${file.file}`}
                     file={file}
-                    showRelease={!release}
+                    showRelease={!nzb}
                     onOpen={setOpen}
                   />
                 ))}
@@ -896,25 +842,25 @@ function Attempts() {
   });
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2 page-sm:flex-row page-sm:items-center">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <TextInput
           leftIcon={<BiSearch />}
           placeholder="Search by file name…"
           value={searchInput}
           onValueChange={setSearchInput}
-          fieldClass="page-sm:flex-1 page-sm:min-w-0"
+          fieldClass="sm:flex-1 sm:min-w-0"
         />
         <Select
           value={path}
           options={PATH_OPTIONS}
           onValueChange={(v) => setPath(v as ProbePath | 'all')}
-          fieldClass="page-sm:w-40 page-sm:shrink-0"
+          fieldClass="sm:w-40 sm:shrink-0"
         />
         <Select
           value={outcome}
           options={OUTCOME_OPTIONS}
           onValueChange={(v) => setOutcome(v as ProbeOutcome | 'all')}
-          fieldClass="page-sm:w-44 page-sm:shrink-0"
+          fieldClass="sm:w-44 sm:shrink-0"
         />
       </div>
       <DashboardQueryBoundary
@@ -951,25 +897,23 @@ function Attempts() {
 }
 
 export function MediaInfoPage() {
-  const { nzb, torrent } = useSearch({ from: '/dashboard/media-info' });
-  const release = React.useMemo<ReleaseFilter | undefined>(
-    () =>
-      nzb
-        ? { kind: 'usenet', hash: nzb }
-        : torrent
-          ? { kind: 'torrent', hash: torrent }
-          : undefined,
-    [nzb, torrent]
-  );
+  const { nzb } = useSearch({ from: '/dashboard/media-info' });
   const summary = useMediaInfoSummary();
   const live = useMediaInfoLive();
   const [view, setView] = React.useState<View>('files');
   React.useEffect(() => {
-    if (release) setView('files');
-  }, [release]);
+    if (nzb) setView('files');
+  }, [nzb]);
 
   return (
-    <DashboardPage className="space-y-4">
+    <PageWrapper className="p-4 sm:p-8 space-y-4">
+      <div>
+        <h2>Media info</h2>
+        <p className="text-[--muted]">
+          The tracks inside played files, probed here or read from other
+          sources, so clients see real audio and subtitle lists.
+        </p>
+      </div>
       <StatusAlert summary={summary.data} live={live.data} />
       <DashboardQueryBoundary
         query={summary}
@@ -983,13 +927,13 @@ export function MediaInfoPage() {
       <ViewToggle value={view} onChange={setView} />
       {view === 'files' ? (
         <ProbedFiles
-          release={release}
+          nzb={nzb}
           origins={summary.data?.stored.byOrigin.map((s) => s.origin) ?? EMPTY}
         />
       ) : (
         <Attempts />
       )}
-    </DashboardPage>
+    </PageWrapper>
   );
 }
 

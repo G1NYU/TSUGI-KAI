@@ -1,0 +1,13 @@
+/* Only the reference's highlighted cell follows the pointer. No static or
+   moving grid, noise layer, wallpaper alteration, or pointer interception. */
+.tsugi-home-pointer-glow {
+  position:fixed;inset:0 auto auto 0;z-index:-1;pointer-events:none;box-sizing:border-box;opacity:0;
+  border:1px solid #91baff99;
+  background:linear-gradient(145deg,#ffffff1c,#2563eb20);
+  box-shadow:inset 0 0 12px #80abff36,0 0 16px #2563eb50;
+  transition:opacity 180ms ease-out;will-change:transform,opacity;
+}
+@media (hover:none),(pointer:coarse),(prefers-reduced-motion:reduce),(forced-colors:active),(max-width:780px) {
+  .tsugi-home-pointer-glow {display:none;}
+}
+.tsugi-home-desk[data-motion=still] .tsugi-home-pointer-glow {display:none;}

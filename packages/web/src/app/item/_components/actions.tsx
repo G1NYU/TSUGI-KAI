@@ -1,3 +1,4 @@
+import { BrushHeart } from '@/components/tsugi-icons';
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -6,11 +7,9 @@ import {
   BiCheck,
   BiDislike,
   BiGroup,
-  BiHeart,
   BiListPlus,
   BiShuffle,
   BiSolidDislike,
-  BiSolidHeart,
 } from 'react-icons/bi';
 import { IconButton } from '@aiostreams/ui/button';
 import { Tooltip } from '@aiostreams/ui/tooltip';
@@ -313,7 +312,8 @@ const ItemToggles = React.memo(function ItemToggles({
                 data-active={favorite || undefined}
                 intent={favorite ? 'alert-subtle' : 'gray-subtle'}
                 className="rounded-full"
-                icon={favorite ? <BiSolidHeart /> : <BiHeart />}
+                icon={<BrushHeart fill={favorite ? 'currentColor' : 'none'}/>}
+                aria-pressed={favorite}
                 aria-label={favorite ? t`Remove favourite` : t`Add favourite`}
                 loading={setFavorite.isPending}
                 onClick={() =>

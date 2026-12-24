@@ -1,0 +1,15 @@
+# December 14 screenshots: Music Search and INK
+
+The approved [Manga chapter list](2026-12-13-manga-chapter-bands.md) and [accent-tinted count](2026-12-14-appearance-reader-follow-up.md#final-manga-markup) are the reference for Music Search. The actual Music search bar is the reference for the Manga header search: a dark pill with one visible boundary, the shared circular right-arrow submit and the same small inset. Keep the existing Manga header lane aligned with the Series hero and chapter body.
+
+| Screen | Acceptance |
+| --- | --- |
+| Music Search | The real visible track count uses the Reader's circular geometry and accent treatment. Each alternating band runs from the leading track edge through queue, download and save actions, without nested paint or an inset rule. Hover, focus and currently playing treatments cover the whole row. |
+| Music Search source | The selected catalogue is always shown beside the search field. With several connected sources, the first submit opens the three-dot chooser without sending the term; selecting a source runs the query once, and Escape leaves the draft in place. Subsequent searches reuse the explicit choice. Changing the chooser re-runs a submitted query on that catalogue, leaves unsubmitted edits local, and preserves attribution in saved results and browser-style history. Switching does not change the Discover default, current playback, or queue. |
+| Count badges | Use the approved Manga treatment consistently for trailing counts on Music and Reader section titles, tabs and navigation. Shared accent colors and a 34 px circle identify heading counts. Compact controls use the same material at 22 px; longer numerals widen without clipping or raising the row. Optically centre the numeral ink inside the existing rim without moving or resizing the badge, changing the label gap, or changing tab wrapping. This is not a style for durations, rating scores, dates, track/chapter numbers or counts embedded in prose. |
+| INK video | Before selection, results stay aligned with the inline field. Once opened, the established video player and its result list are centered in the available hub, not in the window or sidebar. Close returns focus to the selected result; the ordinary YouTube link remains. |
+| INK recorded shelves | The native horizontal bars are hidden. Trackpad, touch and keyboard use can still reach the whole shelf. Leave unrelated vertical scrolling alone. |
+| Manga header search | Uses the same 52 px shared bar, 44 px action, right-arrow glyph and small inset as Music. Keep the Reader's readable border, existing provider search, keyboard submission and compact layout. |
+| Music Library detail filter | The inline live filter uses the shared compact padding and a visible focus ring, aligned with the All sources control. Typing still filters only the selected Library view; there is no duplicate submit flow. |
+
+No change to the Reader chapter UI itself, provider search or media ownership. Verify the actual rendered controls at desktop and compact sizes before packaging; an installed Windows build and a live video source are separate checks.

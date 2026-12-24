@@ -1,0 +1,51 @@
+import { test } from 'vitest';
+import assert from 'node:assert/strict';
+import { captureReadingQuote } from '../src/app/read/reading-note-anchor';
+import { readNovelPositionMarks, removeNovelPositionMark, saveNovelResumeLine, toggleNovelPositionMark } from '../src/app/read/novel-reader-desk-marks';
+const fixture=()=>{let raw:string|null=null;return {getItem:()=>raw,setItem:(_:string,value:string)=>{raw=value;}};};
+const a={edition:'a'.repeat(64),section:'1'.repeat(64),paragraph:20,at:1};
+const b={...a,edition:'b'.repeat(64),paragraph:5};
+const c={...a,section:'2'.repeat(64),paragraph:7};
+test('marks are scoped to exact novel edition and chapter and survive reads',()=>{
+  const storage=fixture();
+  assert.deepEqual(readNovelPositionMarks(storage),[]);
+  assert.deepEqual(toggleNovelPositionMark(a,storage),[a]);
+  toggleNovelPositionMark(b,storage);
+  toggleNovelPositionMark(c,storage);
+  assert.deepEqual(readNovelPositionMarks(storage),[a,b,c]);
+  const later={...a,paragraph:72};
+  toggleNovelPositionMark(later,storage);
+  assert.deepEqual(readNovelPositionMarks(storage),[a,b,c,later]);
+  toggleNovelPositionMark({...a,at:2},storage);
+  assert.deepEqual(readNovelPositionMarks(storage),[b,c,later]);
+});
+test('malformed storage is rejected without replacing the existing marks',()=>{
+  const storage=fixture();
+  const original='[{"chapter":"not a scoped position"}]';
+  storage.setItem('',original);
+  assert.throws(()=>readNovelPositionMarks(storage),/novel-position-marks/);
+  assert.throws(()=>toggleNovelPositionMark(a,storage),/novel-position-marks/);
+  assert.equal(storage.getItem(),original);
+});
+
+test('exact passage marks are distinct from the ordinary paragraph bookmark and from the resume pin',()=>{
+  const storage=fixture();
+  const section='A long line beside the window. An independent passage.';
+  const first=captureReadingQuote(section,2,11)!;
+  const second=captureReadingQuote(section,13,26)!;
+  const markA={...a,kind:'bookmark' as const,quote:first};
+  const markB={...a,kind:'bookmark' as const,quote:second};
+  toggleNovelPositionMark(a,storage);
+  toggleNovelPositionMark(markA,storage);
+  toggleNovelPositionMark(markB,storage);
+  const savedA={...a,kind:'resume' as const,quote:first};
+  const savedB={...a,kind:'resume' as const,quote:second};
+  const otherEdition={...savedB,edition:b.edition};
+  saveNovelResumeLine(savedA,storage);
+  saveNovelResumeLine(otherEdition,storage);
+  saveNovelResumeLine(savedB,storage);
+  assert.deepEqual(readNovelPositionMarks(storage),[a,markA,markB,otherEdition,savedB]);
+  toggleNovelPositionMark(markA,storage);
+  removeNovelPositionMark(savedB,storage);
+  assert.deepEqual(readNovelPositionMarks(storage),[a,markB,otherEdition]);
+});

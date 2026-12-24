@@ -19,6 +19,7 @@ import { party } from '@/lib/party/party';
 import { lastVersions } from '@/lib/playback/sources';
 import { zapTo } from '@/lib/playback/session';
 import type { PlayerController } from '@/lib/playback/controller';
+import { useRestoreFocus } from '@/lib/input';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { ChannelList, useRowSchedules } from '@/features/live-tv/channel-list';
 
@@ -229,6 +230,7 @@ export function ChannelsSheet({
 }) {
   const { lineup } = channel;
   const now = useNow();
+  const restoreFocus = useRestoreFocus(open);
   const { schedules, onRange } = useRowSchedules(lineup);
   const playingAt = Math.max(
     0,
@@ -241,6 +243,7 @@ export function ChannelsSheet({
       data-name="channels"
       open={open}
       onOpenChange={(next) => !next && onClose()}
+      onCloseAutoFocus={restoreFocus}
       title={t`Channels`}
       headerClass="sr-only"
       side="right"

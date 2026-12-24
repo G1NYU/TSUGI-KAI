@@ -59,8 +59,6 @@ export type TorboxSearchApiIdType =
 
 const logger = createLogger('torbox-search');
 
-const SearchResponseSchema = TorBoxApiResponseSchema(TorBoxSearchApiDataSchema);
-
 function isErrorResponse<T>(
   response: TorboxResponse<T>
 ): response is TorboxErrorResponse {
@@ -108,7 +106,7 @@ class TorboxSearchApi {
 
   async request<T>(
     endpoint: string,
-    responseSchema: z.ZodType,
+    schema: z.ZodSchema<T>,
     {
       body,
       method = 'GET',
@@ -159,7 +157,7 @@ class TorboxSearchApi {
 
     const data = await response.json();
 
-    const parsedResponse = responseSchema.safeParse(data);
+    const parsedResponse = TorBoxApiResponseSchema(schema).safeParse(data);
 
     if (!parsedResponse.success) {
       throw new TorboxSearchApiError(
@@ -212,7 +210,7 @@ class TorboxSearchApi {
     return this.createRequestLock(lockKey, () =>
       this.request<z.infer<typeof TorBoxSearchApiDataSchema>>(
         endpoint,
-        SearchResponseSchema,
+        TorBoxSearchApiDataSchema,
         {
           params: new URLSearchParams(
             Object.fromEntries(
@@ -249,7 +247,7 @@ class TorboxSearchApi {
     return this.createRequestLock(lockKey, () =>
       this.request<z.infer<typeof TorBoxSearchApiDataSchema>>(
         endpoint,
-        SearchResponseSchema,
+        TorBoxSearchApiDataSchema,
         {
           params: new URLSearchParams(
             Object.fromEntries(

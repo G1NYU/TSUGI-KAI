@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import {
   LibraryAddon,
   fromUrlSafeBase64,
+  preWarmLibraryCaches,
   refreshLibraryCacheForService,
   decryptString,
   BuiltinServiceId,
@@ -44,7 +45,9 @@ router.get(
       res.json(manifest);
 
       // Pre-warm library caches in the background after responding
-      addon.preWarmCaches();
+      if (config?.services) {
+        preWarmLibraryCaches(config.services, req.userIp, config.sources);
+      }
     } catch (error) {
       next(error);
     }

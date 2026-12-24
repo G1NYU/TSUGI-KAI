@@ -1,0 +1,42 @@
+.tsugi-reader-desk .rd-audio-scope { margin-block: 14px; }
+.tsugi-reader-desk .rd-audio-scope .rd-setting-actions button[aria-pressed=true] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+}
+.tsugi-reader-desk .rd-audio .rd-audio-actions { margin-block-end: 14px; }
+.tsugi-reader-desk .rd-audio .rd-audio-actions button { min-block-size: 40px; }
+.tsugi-reader-desk .rd-narration-transport:not([data-state="idle"]) { color: var(--accent); }
+.tsugi-reader-desk[data-focus=true] .rd-top-actions button.rd-narration-top { display: inline-flex; }
+@media (min-width: 561px) {
+  .tsugi-reader-desk .rd-reader-actions .rd-book-compact-narration { display: none; }
+}
+.tsugi-reader-desk .rd-audio .rd-audio-reset { font-size: 11px; margin-block-start: 4px; }
+.tsugi-reader-desk .rd-audio-pack {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--line);
+}
+.tsugi-reader-desk .rd-audio-pack strong { color: var(--text); font-size: 13px; font-weight: 600; }
+.tsugi-reader-desk .rd-audio-pack .rd-hint { margin: 0; }
+.tsugi-reader-desk .rd-audio-pack progress { inline-size: 100%; accent-color: var(--accent); }
+@media (max-width: 880px) {
+  .tsugi-reader-desk .rd-audio :is(button, select) { min-block-size: 44px; }
+}
+
+
+.tsugi-reader-desk .rd-narration-notice {
+  position: absolute; z-index: 6;
+  inset-inline-end: 14px; inset-block-end: 76px;
+  max-inline-size: min(390px, calc(100% - 28px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--panel); color: var(--text);
+  box-shadow: 0 7px 20px rgb(0 0 0 / .2);
+}
+@media (max-width: 880px) {
+  .tsugi-reader-desk .rd-narration-notice { inset-block-end: 68px; }
+  .tsugi-reader-desk .rd-narration-notice button { min-block-size: 44px; }
+}

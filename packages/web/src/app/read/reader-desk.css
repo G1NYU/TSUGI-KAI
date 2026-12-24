@@ -1,0 +1,411 @@
+/* Reader Desk geometry follows the supplied HTML. Chrome takes the app
+ * palette; the nested reading canvas owns explicit paper overrides. */
+.tsugi-reader-desk{
+  --ink:var(--tsugi-canvas);--panel:var(--tsugi-surface);--raised:var(--tsugi-panel);--line:var(--tsugi-line);
+  --text:var(--tsugi-ink);--muted:var(--tsugi-muted);--faint:var(--tsugi-muted);--accent:var(--tsugi-accent);
+  --rd-hover:var(--tsugi-row-hover);--rd-active:var(--tsugi-row-active);--rd-track:color-mix(in srgb,var(--text) 20%,var(--panel));
+  --ease:cubic-bezier(.23,1,.32,1);--paper:var(--tsugi-canvas);--paper-ink:var(--tsugi-ink);
+  --page-size:20px;--leading:1.75;--letter:0px;--para:1em;--measure:650px;--reader-font:Georgia,serif;
+  --reader-weight:400;--alignment:left;--indent:0em;--margin:32px;--cols:1;--gap:56px;--brightness:1;
+  font-family:var(--tsugi-font,Inter,system-ui,sans-serif);line-height:1.45;color:var(--text);background:var(--ink);
+  font-size:13px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+}
+.tsugi-reader-desk *{box-sizing:border-box}
+.tsugi-reader-desk button,.tsugi-reader-desk input,.tsugi-reader-desk select,.tsugi-reader-desk textarea{font:inherit}
+.tsugi-reader-desk button{color:inherit;cursor:pointer;background:transparent;border:0;border-radius:7px;min-height:40px;padding:8px 12px;transition:background 120ms ease,color 120ms ease,transform 120ms var(--ease);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.tsugi-reader-desk button:hover{background:var(--rd-hover)}
+.tsugi-reader-desk button:active{transform:scale(.96)}
+.tsugi-reader-desk button:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.tsugi-reader-desk button:focus-visible,.tsugi-reader-desk input:focus-visible,.tsugi-reader-desk select:focus-visible,.tsugi-reader-desk textarea:focus-visible,.tsugi-reader-desk [tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.tsugi-reader-desk input,.tsugi-reader-desk select,.tsugi-reader-desk textarea{color:var(--text);background:var(--ink);border:1px solid var(--line);border-radius:7px;min-height:40px;padding:8px 10px;max-width:100%}
+.tsugi-reader-desk input[type=range]{appearance:none;width:100%;height:4px;min-height:4px;background:var(--rd-track);padding:0;border:0;border-radius:2px;accent-color:var(--accent);cursor:pointer}
+.tsugi-reader-desk input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border:2px solid var(--panel);background:var(--accent);border-radius:50%;box-shadow:0 0 0 1px var(--accent)}
+.tsugi-reader-desk input[type=range]::-moz-range-thumb{width:12px;height:12px;border:2px solid var(--panel);background:var(--accent);border-radius:50%}
+.tsugi-reader-desk input[type=color]{padding:4px;width:44px;height:40px}
+/* Reader toolbar glyph defaults must not shrink or recolor the book's ink-cat artwork. */
+.tsugi-reader-desk svg:where(:not([data-mascot-art])){width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tsugi-reader-desk h1,.tsugi-reader-desk h2,.tsugi-reader-desk h3,.tsugi-reader-desk p{margin:0}
+.tsugi-reader-desk h1,.tsugi-reader-desk h2,.tsugi-reader-desk h3{text-wrap:balance;font-weight:500}
+.tsugi-reader-desk p{text-wrap:pretty}
+.tsugi-reader-desk a{color:var(--accent)}
+.tsugi-reader-desk .rd-muted{color:var(--muted)}
+.tsugi-reader-desk .rd-faint{color:var(--faint)}
+.tsugi-reader-desk .rd-small{font-size:12px}
+.tsugi-reader-desk .rd-num{font-variant-numeric:tabular-nums}
+.tsugi-reader-desk .rd-icon-button{width:40px;padding:0;flex:none;color:var(--muted)}
+.tsugi-reader-desk .rd-icon-button.rd-active,.tsugi-reader-desk .rd-icon-button[aria-pressed=true]{color:var(--accent);background:var(--rd-active)}
+.tsugi-reader-desk .rd-primary{color:var(--ink);background:var(--text);font-weight:600}
+.tsugi-reader-desk .rd-primary:hover{background:color-mix(in srgb,var(--text) 88%,var(--accent))}
+.tsugi-reader-desk .rd-outline{border:1px solid var(--line);color:var(--muted)}
+.tsugi-reader-desk .rd-danger{color:#f18a7d}
+.tsugi-reader-desk .rd-spacer{flex:1}
+.tsugi-reader-desk .rd-hidden,.tsugi-reader-desk [hidden]{display:none!important}
+.tsugi-reader-desk .rd-tag{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 6px;border-radius:4px;white-space:nowrap}
+.tsugi-reader-desk kbd{font:11px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:2px 5px;white-space:nowrap}
+.tsugi-reader-desk .rd-divider{height:1px;background:var(--line);margin:16px 0}
+.tsugi-reader-desk .rd-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.tsugi-reader-desk{height:100%;display:grid;grid-template-rows:64px minmax(0,1fr) 68px;background:var(--ink);position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.tsugi-reader-desk .rd-topbar{display:flex;align-items:center;padding:0 20px;gap:12px;min-width:0;background:var(--panel);z-index:6}
+.tsugi-reader-desk .rd-brand{display:flex;align-items:center;padding-inline-end:16px;flex:none}
+:root[data-host=desktop] .tsugi-reader-desk .rd-brand .tsugi-brand-wordmark{width:53px}
+.tsugi-reader-desk .rd-home-link{min-block-size:44px;padding-inline:4px;margin-inline:-4px;display:inline-flex;align-items:center}
+.tsugi-reader-desk .rd-top-title{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.tsugi-reader-desk .rd-top-title strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.tsugi-reader-desk .rd-top-title span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsugi-reader-desk .rd-top-actions{display:flex;align-items:center;gap:2px;flex:none}
+.tsugi-reader-desk .rd-top-actions .rd-open-label{margin-right:6px}
+.tsugi-reader-desk .rd-workbench{display:grid;grid-template-columns:258px minmax(0,1fr) 320px;min-height:0;position:relative;overflow:hidden}
+.tsugi-reader-desk .rd-sidebar,.tsugi-reader-desk .rd-inspector{min-width:0;background:var(--panel);display:flex;flex-direction:column;min-height:0;position:relative;z-index:4}
+.tsugi-reader-desk .rd-side-top{padding:18px 16px 16px;border-bottom:1px solid var(--line)}
+.tsugi-reader-desk .rd-book{display:flex;align-items:center;gap:12px}
+.tsugi-reader-desk .rd-book-cover{width:56px;height:76px;flex:none;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px var(--line);position:relative;background:var(--raised)}
+.tsugi-reader-desk .rd-book-cover svg{display:block;width:100%;height:100%}
+.tsugi-reader-desk .rd-book-meta{min-width:0}
+.tsugi-reader-desk .rd-book-meta h2{font-size:14px;line-height:1.4;margin-bottom:4px;overflow-wrap:anywhere}
+.tsugi-reader-desk .rd-book-meta p{font-size:11px;color:var(--muted)}
+.tsugi-reader-desk .rd-book-meta .rd-tag{display:inline-block;margin-top:8px}
+.tsugi-reader-desk .rd-book-progress{display:flex;align-items:center;gap:9px;margin-top:16px;color:var(--muted);font-size:11px}
+.tsugi-reader-desk .rd-track{height:3px;background:var(--rd-track);flex:1;border-radius:2px;overflow:hidden}
+.tsugi-reader-desk .rd-track span{display:block;height:100%;background:var(--accent);width:0}
+.tsugi-reader-desk .rd-side-tabs{display:grid;grid-template-columns:repeat(4,1fr);padding:4px 8px;gap:2px;border-bottom:1px solid var(--line)}
+.tsugi-reader-desk .rd-side-tabs button{font-size:11px;gap:4px;flex-direction:column;padding:8px 2px;min-height:56px;color:var(--muted);border-radius:4px}
+.tsugi-reader-desk .rd-side-tabs button.rd-active{background:var(--rd-hover);color:var(--text)}
+.tsugi-reader-desk .rd-side-tabs button.rd-active svg{color:var(--accent)}
+.tsugi-reader-desk .rd-side-content{overflow:auto;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:var(--rd-track) transparent;padding:12px 8px}
+.tsugi-reader-desk .rd-side-heading{padding:6px 8px 12px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+.tsugi-reader-desk .rd-chapter-list{display:flex;flex-direction:column;gap:3px}
+.tsugi-reader-desk .rd-chapter-row{min-height:56px;padding:9px 10px;width:100%;justify-content:flex-start;text-align:left;gap:10px;position:relative;color:var(--muted);border:1px solid transparent}
+.tsugi-reader-desk .rd-chapter-row.rd-active{background:var(--rd-active);border-color:var(--line);color:var(--text)}
+.tsugi-reader-desk .rd-chapter-row.rd-active:before{content:"";width:2px;height:28px;position:absolute;left:0;top:50%;transform:translateY(-50%);background:var(--accent);border-radius:2px}
+.tsugi-reader-desk .rd-chapter-no{font-size:11px;width:22px;flex:none;text-align:center;color:var(--faint)}
+.tsugi-reader-desk .rd-chapter-row.rd-active .rd-chapter-no{color:var(--accent)}
+.tsugi-reader-desk .rd-chapter-label{flex:1;min-width:0;overflow-wrap:anywhere}
+.tsugi-reader-desk .rd-chapter-label strong{font-size:12px;font-weight:500;display:block}
+.tsugi-reader-desk .rd-chapter-label small{font-size:10px;color:var(--faint);display:block;margin-top:3px}
+.tsugi-reader-desk .rd-chapter-row .rd-icon{width:14px;height:14px}
+.tsugi-reader-desk .rd-side-bottom{padding:12px 16px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}
+.tsugi-reader-desk .rd-side-bottom svg{width:15px;height:15px;color:var(--accent)}
+.tsugi-reader-desk .rd-annotation-list{display:flex;flex-direction:column;gap:8px;padding:4px}
+.tsugi-reader-desk .rd-annotation{border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:6px;text-align:left}
+.tsugi-reader-desk .rd-annotation p{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.tsugi-reader-desk .rd-annotation .rd-quote{border-left:2px solid var(--accent);padding-left:8px;color:var(--text)}
+.tsugi-reader-desk .rd-annotation .rd-annotation-actions{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.tsugi-reader-desk .rd-annotation-actions button{min-height:36px;font-size:11px;padding:4px 8px}
+.tsugi-reader-desk .rd-empty{padding:24px 12px;text-align:left;color:var(--muted);font-size:12px;line-height:1.65}
+.tsugi-reader-desk .rd-empty strong{display:block;color:var(--text);font-weight:500;margin-bottom:6px}
+.tsugi-reader-desk .rd-search-box{display:flex;align-items:center;gap:8px;margin:4px 4px 12px}
+.tsugi-reader-desk .rd-search-box input{width:100%;min-width:0}
+.tsugi-reader-desk .rd-search-result{display:block;width:100%;text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);border-radius:0;font-size:12px;line-height:1.6;color:var(--muted)}
+.tsugi-reader-desk .rd-search-result strong{display:block;color:var(--text);font-weight:500;font-size:11px;margin-bottom:4px}
+.tsugi-reader-desk .rd-search-result mark{color:var(--accent);background:transparent}
+.tsugi-reader-desk .rd-reading-area{min-height:0;min-width:0;position:relative;display:flex;flex-direction:column;background:var(--paper);color:var(--paper-ink);overflow:hidden}
+.tsugi-reader-desk .rd-reading-head{height:48px;flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 28px;color:var(--paper-ink);font-size:11px;opacity:.72;border-bottom:1px solid color-mix(in srgb,var(--paper-ink) 9%,transparent)}
+.tsugi-reader-desk .rd-reading-head span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsugi-reader-desk .rd-reading-head .rd-head-chapter{min-width:0;flex:1;text-align:right}
+.tsugi-reader-desk .rd-reading-frame{flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;padding:var(--margin) clamp(16px,3vw,48px);position:relative;filter:brightness(var(--brightness))}
+.tsugi-reader-desk .rd-reader-viewport{width:100%;max-width:calc(var(--measure)*var(--cols) + var(--gap)*(var(--cols) - 1));height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;outline:none;scroll-snap-type:none;overscroll-behavior:contain}
+.tsugi-reader-desk .rd-reader-viewport::-webkit-scrollbar{display:none}
+.tsugi-reader-desk .rd-reader-viewport.rd-scroll-mode{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--paper-ink) 20%,transparent) transparent}
+.tsugi-reader-desk .rd-chapter-text{height:100%;width:100%;column-count:var(--cols);column-gap:var(--gap);column-fill:auto;font-family:var(--reader-font);font-weight:var(--reader-weight);font-size:var(--page-size);line-height:var(--leading);letter-spacing:var(--letter);text-align:var(--alignment);overflow-wrap:break-word;hyphens:auto}
+.tsugi-reader-desk .rd-scroll-mode .rd-chapter-text{height:auto;column-count:1;max-width:var(--measure);margin:auto;padding-bottom:24px}
+.tsugi-reader-desk .rd-chapter-text h1{font-size:calc(var(--page-size)*1.75);letter-spacing:-.025em;line-height:1.2;font-family:var(--reader-font);font-weight:400;margin:6px 0 30px;break-after:avoid}
+.tsugi-reader-desk .rd-chapter-text .rd-chapter-kicker{display:flex;align-items:center;gap:10px;color:color-mix(in srgb,var(--paper-ink) 65%,transparent);font:500 11px/1.5 system-ui,sans-serif;letter-spacing:.015em;margin-bottom:12px;break-after:avoid}
+.tsugi-reader-desk .rd-chapter-kicker:before{content:"";width:18px;height:1px;background:currentColor}
+.tsugi-reader-desk .rd-chapter-text p{margin:0 0 var(--para);text-indent:var(--indent);orphans:2;widows:2}
+.tsugi-reader-desk .rd-chapter-text p:first-of-type{text-indent:0}
+.tsugi-reader-desk .rd-chapter-text.rd-dropcap p:first-of-type:first-letter{float:left;font-size:3.1em;line-height:.85;padding:5px 8px 0 0;color:var(--paper-ink)}
+.tsugi-reader-desk .rd-chapter-text .rd-end-mark{text-align:center;color:color-mix(in srgb,var(--paper-ink) 55%,transparent);font-size:.9em;letter-spacing:.3em;padding:12px 0}
+.tsugi-reader-desk .rd-chapter-text mark{background:color-mix(in srgb,var(--highlight,#f1bc69) 40%,transparent);color:inherit;border-radius:2px;padding:0 1px}
+.tsugi-reader-desk .rd-chapter-text mark.rd-search-hit{outline:2px solid var(--accent)}
+.tsugi-reader-desk .rd-chapter-text .rd-speaking{background:color-mix(in srgb,var(--accent) 15%,transparent);border-radius:3px}
+.tsugi-reader-desk .rd-chapter-text img{display:block;max-width:100%;max-height:60vh;object-fit:contain;break-inside:avoid;margin:12px auto}
+.tsugi-reader-desk .rd-chapter-text.rd-high-contrast{filter:contrast(1.15)}
+.tsugi-reader-desk .rd-reader-page-foot{height:42px;display:flex;align-items:center;justify-content:center;gap:14px;color:var(--paper-ink);opacity:.65;font-size:11px;flex:none}
+.tsugi-reader-desk .rd-reader-page-foot .rd-dash{width:22px;height:1px;background:currentColor;opacity:.5}
+.tsugi-reader-desk .rd-reading-area[data-spread=true] .rd-reading-frame:after{content:"";position:absolute;top:var(--margin);bottom:var(--margin);left:50%;width:1px;background:color-mix(in srgb,var(--paper-ink) 11%,transparent);pointer-events:none}
+.tsugi-reader-desk .rd-reading-area[data-spread=true] .rd-reading-frame{padding-left:30px;padding-right:30px}
+.tsugi-reader-desk .rd-reading-tools{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:4px;z-index:8;box-shadow:0 8px 28px #0005;display:flex;align-items:center;gap:2px}
+.tsugi-reader-desk .rd-reading-tools button{min-height:36px;font-size:12px;white-space:nowrap;padding:6px 9px}
+.tsugi-reader-desk .rd-reading-tools .rd-selection-color{width:18px;height:18px;border-radius:50%;background:#e8bc78;border:2px solid var(--raised);box-shadow:0 0 0 1px #e8bc78}
+.tsugi-reader-desk .rd-reading-tools .rd-swatches{display:flex;gap:5px;padding:0 5px}
+.tsugi-reader-desk .rd-reading-tools .rd-swatches button{min-height:30px;width:26px;padding:0}
+.tsugi-reader-desk .rd-reading-tools .rd-swatches button span{width:15px;height:15px;border-radius:50%;background:var(--swatch);border:1px solid var(--line)}
+.tsugi-reader-desk .rd-reading-tools .rd-swatches button[aria-pressed=true]{background:var(--rd-active)}
+.tsugi-reader-desk .rd-focus-toggle{display:none}
+.tsugi-reader-desk .rd-edge-nav{display:none;position:absolute;top:50%;z-index:3;transform:translateY(-50%);color:var(--paper-ink);opacity:.5;background:transparent}
+.tsugi-reader-desk .rd-edge-nav.rd-prev{left:4px}
+.tsugi-reader-desk .rd-edge-nav.rd-next{right:4px}
+.tsugi-reader-desk .rd-edge-nav:hover{opacity:1;background:color-mix(in srgb,var(--paper-ink) 10%,transparent)}
+.tsugi-reader-desk .rd-inspector-header{display:flex;align-items:center;padding:14px 14px 10px 16px;gap:8px;min-height:54px}
+.tsugi-reader-desk .rd-inspector-header h2{font-size:15px;flex:1}
+.tsugi-reader-desk .rd-inspector-header .rd-icon-button{width:36px;min-height:36px}
+/* Keep the selected rim and focus cue clear of the header and scroll divider. */
+.tsugi-reader-desk .rd-settings-tabs{display:flex;padding-block:6px 8px;padding-inline:12px;gap:2px;overflow:auto;scrollbar-width:none;border-bottom:1px solid var(--line);flex:none}
+.tsugi-reader-desk .rd-settings-tabs button{font-size:11px;min-height:38px;white-space:nowrap;border-radius:7px;padding:8px 10px;color:var(--muted);box-shadow:inset 0 0 0 1px transparent}
+
+.tsugi-reader-desk .rd-settings-content{padding:16px 16px 24px;overflow:auto;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:var(--rd-track) transparent}
+.tsugi-reader-desk .rd-setting-group{padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.tsugi-reader-desk .rd-setting-group:last-child{padding-bottom:0;margin-bottom:0;border-bottom:0}
+.tsugi-reader-desk .rd-setting-group h3{font-size:13px;color:var(--text);margin:0 0 12px}
+.tsugi-reader-desk .rd-setting-group .rd-hint{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.55}
+.tsugi-reader-desk .rd-setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
+.tsugi-reader-desk .rd-setting-row label,.tsugi-reader-desk .rd-setting-row .rd-setting-label{font-size:12px;color:var(--muted);flex:1;min-width:0}
+.tsugi-reader-desk .rd-setting-row label strong{display:block;font-weight:500;color:var(--text)}
+.tsugi-reader-desk .rd-setting-row select{min-width:0;width:54%;font-size:12px;min-height:38px}
+.tsugi-reader-desk .rd-setting-row output{font-size:12px;color:var(--text);min-width:44px;text-align:right}
+.tsugi-reader-desk .rd-range-row{margin:0 0 15px}
+.tsugi-reader-desk .rd-range-row:last-child{margin-bottom:0}
+.tsugi-reader-desk .rd-range-row .rd-setting-row{margin:0 0 10px}
+.tsugi-reader-desk .rd-range-row input{margin:4px 0 6px}
+.tsugi-reader-desk .rd-theme-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tsugi-reader-desk .rd-theme-choice{display:flex;flex-direction:column;gap:5px;padding:0 0 5px;min-width:0;color:var(--muted);font-size:10px;min-height:66px}
+.tsugi-reader-desk .rd-theme-choice .rd-sample{width:100%;height:44px;border-radius:6px;display:flex;justify-content:center;align-items:center;border:1px solid var(--line);font:19px Georgia,serif;background:var(--sw-bg);color:var(--sw-fg)}
+.tsugi-reader-desk .rd-theme-choice[aria-pressed=true]{color:var(--text)}
+.tsugi-reader-desk .rd-theme-choice[aria-pressed=true] .rd-sample{outline:2px solid var(--accent);outline-offset:2px}
+.tsugi-reader-desk .rd-preview-type{background:var(--paper);color:var(--paper-ink);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px;display:flex;align-items:center;gap:12px;min-height:72px}
+.tsugi-reader-desk .rd-preview-type .rd-aa{font:calc(var(--page-size)*1.45)/1 var(--reader-font);font-weight:var(--reader-weight);min-width:44px;letter-spacing:var(--letter)}
+.tsugi-reader-desk .rd-preview-type .rd-sample-copy{font:calc(var(--page-size)*.7)/1.5 var(--reader-font);font-weight:var(--reader-weight);overflow-wrap:anywhere}
+.tsugi-reader-desk .rd-preview-type .rd-sample-copy small{display:block;font:10px system-ui,sans-serif;opacity:.65;margin-top:4px}
+.tsugi-reader-desk .rd-stepper{display:flex;border:1px solid var(--line);border-radius:7px;align-items:center;overflow:hidden}
+.tsugi-reader-desk .rd-stepper button{width:36px;padding:0;min-height:36px;border-radius:0}
+.tsugi-reader-desk .rd-stepper output{min-width:48px;padding:0 8px;font-size:12px;text-align:center}
+.tsugi-reader-desk .rd-stepper button+output,.tsugi-reader-desk .rd-stepper output+button{border-left:1px solid var(--line)}
+.tsugi-reader-desk .rd-segments{display:flex;gap:3px;background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:3px;min-width:0}
+.tsugi-reader-desk .rd-segments button{flex:1;min-height:34px;padding:5px 6px;font-size:11px;gap:5px;color:var(--muted);min-width:0}
+.tsugi-reader-desk .rd-segments button[aria-pressed=true]{background:var(--raised);color:var(--text);box-shadow:0 1px 2px #0005}
+.tsugi-reader-desk .rd-segments .rd-icon{width:15px;height:15px}
+.tsugi-reader-desk .rd-segments.rd-layout-modes button{flex-direction:column;padding:8px 4px;min-height:58px}
+.tsugi-reader-desk .rd-layout-modes .rd-icon{width:23px;height:23px}
+.tsugi-reader-desk .rd-switch{width:36px;height:20px;border-radius:12px;background:var(--rd-track);padding:2px;min-height:20px;display:flex;justify-content:flex-start;flex:none}
+.tsugi-reader-desk .rd-switch:before{content:"";width:16px;height:16px;border-radius:50%;background:var(--text);box-shadow:0 1px 2px #0004;transform:translateX(0);transition:transform 150ms var(--ease)}
+.tsugi-reader-desk .rd-switch[aria-checked=true]{background:var(--accent)}
+.tsugi-reader-desk .rd-switch[aria-checked=true]:before{transform:translateX(16px);background:var(--tsugi-on-accent)}
+.tsugi-reader-desk .rd-switch:hover{background:color-mix(in srgb,var(--text) 30%,var(--panel))}
+.tsugi-reader-desk .rd-switch[aria-checked=true]:hover{background:color-mix(in srgb,var(--accent) 87%,var(--text))}
+.tsugi-reader-desk .rd-setting-row:has(.rd-switch){min-height:30px}
+.tsugi-reader-desk .rd-switch:after{content:"";position:absolute;inset:-10px 0}
+.tsugi-reader-desk .rd-switch{position:relative}
+.tsugi-reader-desk .rd-settings-bottom{border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:11px}
+.tsugi-reader-desk .rd-settings-bottom .rd-primary{min-height:36px;padding:6px 12px}
+.tsugi-reader-desk .rd-settings-bottom .rd-saved{flex:1;display:flex;align-items:center;gap:5px}
+.tsugi-reader-desk .rd-settings-bottom .rd-saved .rd-icon{width:14px;height:14px;color:var(--accent)}
+.tsugi-reader-desk .rd-shortcuts{display:grid;gap:4px}
+.tsugi-reader-desk .rd-shortcut-row{display:flex;justify-content:space-between;align-items:center;min-height:36px;gap:10px;color:var(--muted);font-size:12px}
+.tsugi-reader-desk .rd-shortcut-row span:last-child{white-space:nowrap}
+.tsugi-reader-desk .rd-custom-colors{display:flex;gap:12px;margin-top:12px}
+.tsugi-reader-desk .rd-custom-colors label{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.tsugi-reader-desk .rd-setting-actions{display:flex;gap:6px;flex-wrap:wrap}
+.tsugi-reader-desk .rd-setting-actions button{font-size:12px}
+.tsugi-reader-desk .rd-preset-list{display:grid;gap:8px}
+.tsugi-reader-desk .rd-preset-row{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px}
+.tsugi-reader-desk .rd-preset-row strong{font-size:12px;font-weight:500;flex:1;overflow-wrap:anywhere}
+.tsugi-reader-desk .rd-preset-row button{min-height:34px;font-size:11px;padding:4px 8px}
+.tsugi-reader-desk .rd-footer{display:flex;align-items:center;gap:16px;padding:0 20px;border-top:1px solid var(--line);background:var(--ink);z-index:5;min-width:0}
+.tsugi-reader-desk .rd-footer-left,.tsugi-reader-desk .rd-footer-right{display:flex;align-items:center;gap:6px;flex:none}
+.tsugi-reader-desk .rd-footer-left .rd-footer-meta{margin-left:3px;min-width:110px}
+.tsugi-reader-desk .rd-footer-meta strong{font-weight:500;font-size:12px;display:block}
+.tsugi-reader-desk .rd-footer-meta small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.tsugi-reader-desk .rd-progress-wrap{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.tsugi-reader-desk .rd-progress-wrap .rd-progress-values{font-size:11px;color:var(--muted);white-space:nowrap}
+.tsugi-reader-desk .rd-progress-wrap input{min-width:50px;flex:1}
+.tsugi-reader-desk .rd-progress-wrap .rd-percentage{min-width:34px;text-align:right;color:var(--text);font-size:12px}
+.tsugi-reader-desk .rd-footer-right .rd-page-control{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tsugi-reader-desk .rd-page-control button{border-radius:0}
+.tsugi-reader-desk .rd-page-control button+button{border-left:1px solid var(--line)}
+.tsugi-reader-desk .rd-footer-right .rd-chapter-nav{font-size:12px;white-space:nowrap}
+.tsugi-reader-desk .rd-footer-right .rd-chapter-nav svg{width:14px;height:14px}
+.tsugi-reader-desk .rd-footer-right .rd-page-control svg{width:16px;height:16px}
+.tsugi-reader-desk .rd-footer-right .rd-next-chapter{border-left:1px solid var(--line);padding-left:12px}
+.tsugi-reader-desk .rd-mobile-close{display:none}
+.tsugi-reader-desk .rd-shade{display:none}
+.tsugi-reader-desk .rd-chapter-strip{display:none}
+.tsugi-reader-desk .rd-side-rail{display:none}
+.tsugi-reader-desk[data-variant=desk][data-nav=false] .rd-workbench{grid-template-columns:0 minmax(0,1fr) 320px}
+.tsugi-reader-desk[data-variant=desk][data-settings=false] .rd-workbench{grid-template-columns:258px minmax(0,1fr) 0}
+.tsugi-reader-desk[data-variant=desk][data-nav=false][data-settings=false] .rd-workbench{grid-template-columns:0 minmax(0,1fr) 0}
+.tsugi-reader-desk[data-variant=desk][data-nav=false] .rd-sidebar,.tsugi-reader-desk[data-variant=desk][data-settings=false] .rd-inspector{visibility:hidden;overflow:hidden;border:0}
+.tsugi-reader-desk[data-focus=true] .rd-workbench{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+.tsugi-reader-desk[data-focus=true] .rd-sidebar,.tsugi-reader-desk[data-focus=true] .rd-inspector,.tsugi-reader-desk[data-focus=true] .rd-side-rail{display:none!important}
+.tsugi-reader-desk[data-focus=true] .rd-reading-area{grid-column:1!important;grid-row:1!important}
+.tsugi-reader-desk[data-focus=true] .rd-topbar .rd-brand,.tsugi-reader-desk[data-focus=true] .rd-topbar .rd-open-label,.tsugi-reader-desk[data-focus=true] .rd-topbar .rd-panel-toggle{display:none}
+.tsugi-reader-desk[data-focus=true] .rd-topbar{background:var(--paper);color:var(--paper-ink);border-color:transparent}
+.tsugi-reader-desk[data-focus=true] .rd-reading-head{display:none}
+.tsugi-reader-desk[data-focus=true] .rd-footer{background:var(--paper);border-color:transparent;color:var(--paper-ink)}
+.tsugi-reader-desk[data-focus=true] .rd-reading-frame{padding-top:calc(var(--margin) + 12px)}
+.tsugi-reader-desk[data-focus=true] .rd-focus-toggle{display:inline-flex}
+.tsugi-reader-desk[data-focus=true] .rd-top-actions .rd-icon-button{color:var(--paper-ink)}
+.tsugi-reader-desk[data-focus=true] .rd-footer .rd-progress-values,.tsugi-reader-desk[data-focus=true] .rd-footer .rd-percentage,.tsugi-reader-desk[data-focus=true] .rd-footer .rd-footer-meta strong,.tsugi-reader-desk[data-focus=true] .rd-footer .rd-footer-meta small{color:var(--paper-ink)}
+.tsugi-reader-desk dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:0;width:min(460px,calc(100% - 32px));max-height:calc(100dvh - 48px);box-shadow:0 16px 64px #0007}
+.tsugi-reader-desk dialog::backdrop{background:#0008}
+.tsugi-reader-desk dialog .rd-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+.tsugi-reader-desk dialog h2{font-size:18px}
+.tsugi-reader-desk dialog .rd-dialog-body{padding:20px;display:grid;gap:14px}
+.tsugi-reader-desk dialog .rd-dialog-body p{color:var(--muted);font-size:13px;line-height:1.65}
+.tsugi-reader-desk dialog .rd-dialog-body textarea{width:100%;min-height:96px;resize:vertical}
+.tsugi-reader-desk dialog .rd-dialog-body label{display:grid;gap:6px;color:var(--muted)}
+.tsugi-reader-desk dialog .rd-dialog-actions{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--line)}
+.tsugi-reader-desk dialog .rd-quote-preview{border-left:2px solid var(--accent);padding-left:12px;color:var(--text)!important;max-height:100px;overflow:auto}
+.tsugi-reader-desk .rd-toast{position:absolute;bottom:80px;left:50%;transform:translate(-50%,8px);opacity:0;pointer-events:none;background:var(--raised);border:1px solid var(--line);box-shadow:0 6px 20px #0004;border-radius:9px;min-height:44px;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:20;transition:opacity 150ms var(--ease),transform 180ms var(--ease);max-width:calc(100% - 24px);font-size:12px}
+.tsugi-reader-desk .rd-toast.rd-visible{opacity:1;transform:translate(-50%,0)}
+.tsugi-reader-desk .rd-toast svg{color:var(--accent)}
+.tsugi-reader-desk .rd-file-input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.tsugi-reader-desk .rd-speech-indicator{display:none;font-size:11px;color:var(--accent);align-items:center;gap:4px}
+.tsugi-reader-desk .rd-speech-indicator.rd-active{display:flex}
+.tsugi-reader-desk .rd-shade{position:absolute;inset:0;background:#0005;z-index:3}
+.tsugi-reader-desk .rd-shade.rd-visible{display:block}
+@media(max-width:1100px) {
+  .tsugi-reader-desk[data-variant=desk] .rd-workbench{grid-template-columns:220px minmax(0,1fr) 294px}
+  .tsugi-reader-desk[data-variant=desk][data-nav=false] .rd-workbench{grid-template-columns:0 minmax(0,1fr) 294px}
+  .tsugi-reader-desk[data-variant=desk][data-settings=false] .rd-workbench{grid-template-columns:220px minmax(0,1fr) 0}
+  .tsugi-reader-desk[data-variant=desk][data-nav=false][data-settings=false] .rd-workbench{grid-template-columns:0 minmax(0,1fr) 0}
+  .tsugi-reader-desk .rd-footer{gap:10px}
+  .tsugi-reader-desk .rd-footer-left .rd-footer-meta{display:none}
+  .tsugi-reader-desk .rd-chapter-nav .rd-chapter-nav-text{display:none}
+  .tsugi-reader-desk .rd-footer-right .rd-next-chapter{padding-left:0}
+  .tsugi-reader-desk .rd-settings-content{padding:14px}
+  .tsugi-reader-desk .rd-topbar{padding:0 12px}
+  .tsugi-reader-desk .rd-brand{padding-inline-end:10px}
+  .tsugi-reader-desk .rd-open-label .rd-open-text{display:none}
+}
+@media(max-width:880px) {
+  .tsugi-reader-desk[data-variant=desk] .rd-workbench,.tsugi-reader-desk[data-variant=desk][data-nav=false] .rd-workbench,.tsugi-reader-desk[data-variant=desk][data-settings=false] .rd-workbench,.tsugi-reader-desk[data-variant=desk][data-nav=false][data-settings=false] .rd-workbench{grid-template-columns:minmax(0,1fr)}
+  .tsugi-reader-desk[data-variant=desk] .rd-sidebar,.tsugi-reader-desk[data-variant=desk] .rd-inspector{position:absolute;top:0;bottom:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 150ms var(--ease),transform 150ms var(--ease),visibility 150ms}
+  .tsugi-reader-desk[data-variant=desk] .rd-sidebar{left:0;width:min(280px,90%);transform:translateX(-8px)}
+  .tsugi-reader-desk[data-variant=desk] .rd-inspector{right:0;width:min(320px,92%);transform:translateX(8px)}
+  .tsugi-reader-desk[data-variant=desk][data-nav=true] .rd-sidebar,.tsugi-reader-desk[data-variant=desk][data-settings=true] .rd-inspector{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+  .tsugi-reader-desk .rd-top-actions .rd-desktop-extra{display:none}
+  .tsugi-reader-desk .rd-reading-frame{padding-left:24px;padding-right:24px}
+  .tsugi-reader-desk .rd-mobile-close{display:flex}
+  .tsugi-reader-desk .rd-top-title strong{font-size:12px}
+  .tsugi-reader-desk .rd-top-title span{font-size:10px}
+  .tsugi-reader-desk .rd-reading-head{padding:0 20px}
+}
+@media(max-width:560px) {
+  .tsugi-reader-desk{grid-template-rows:56px minmax(0,1fr) 60px}
+  .tsugi-reader-desk .rd-topbar{gap:6px;padding:0 8px}
+  .tsugi-reader-desk .rd-brand{border:0;padding-inline-end:0}
+  :root[data-host=desktop] .tsugi-reader-desk .rd-brand .tsugi-brand-wordmark{width:39px}
+  .tsugi-reader-desk .rd-top-actions{gap:0}
+  .tsugi-reader-desk .rd-top-actions .rd-icon-button{width:44px;min-height:44px}
+  .tsugi-reader-desk .rd-top-actions .rd-open-label{display:none}
+  .tsugi-reader-desk .rd-top-actions .rd-hide-mobile{display:none}
+  .tsugi-reader-desk .rd-top-title{padding:0 4px}
+  .tsugi-reader-desk .rd-footer{padding:0 8px;gap:8px}
+  .tsugi-reader-desk .rd-footer-left{gap:0}
+  .tsugi-reader-desk .rd-footer-left .rd-icon-button{width:36px}
+  .tsugi-reader-desk .rd-footer-left .rd-mobile-hide{display:none}
+  .tsugi-reader-desk .rd-footer-right{gap:0}
+  .tsugi-reader-desk .rd-footer-right .rd-chapter-nav{display:none}
+  .tsugi-reader-desk .rd-footer-right .rd-page-control button{width:40px;min-height:42px}
+  .tsugi-reader-desk .rd-progress-wrap{gap:6px}
+  .tsugi-reader-desk .rd-progress-wrap .rd-progress-values{display:none}
+  .tsugi-reader-desk .rd-progress-wrap .rd-percentage{min-width:30px}
+  .tsugi-reader-desk .rd-reading-head{height:38px;font-size:10px;padding:0 16px}
+  .tsugi-reader-desk .rd-reading-head .rd-head-book{max-width:44%}
+  .tsugi-reader-desk .rd-reader-page-foot{height:30px}
+  .tsugi-reader-desk .rd-reading-frame{padding:calc(var(--margin)*.65) 18px}
+  .tsugi-reader-desk .rd-reading-tools{max-width:calc(100% - 12px);overflow:auto;left:6px;transform:none;bottom:34px}
+  .tsugi-reader-desk .rd-reading-tools .rd-swatches{gap:0}
+  .tsugi-reader-desk .rd-reading-tools button{padding:5px;font-size:11px}
+  .tsugi-reader-desk .rd-reading-tools button svg{width:15px;height:15px}
+  .tsugi-reader-desk .rd-reading-tools .rd-select-copy{display:none}
+  .tsugi-reader-desk .rd-sidebar .rd-side-top{padding:12px}
+  .tsugi-reader-desk .rd-settings-content{padding:12px}
+  .tsugi-reader-desk .rd-setting-group{margin-bottom:15px;padding-bottom:15px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .tsugi-reader-desk *,.tsugi-reader-desk *:before,.tsugi-reader-desk *:after{scroll-behavior:auto!important;transition-duration:0ms!important;animation-duration:0ms!important}
+  .tsugi-reader-desk .rd-toast{transform:translate(-50%,0)}
+}
+.tsugi-reader-desk .rd-reader-viewport:not(.rd-scroll-mode)::after{content:"";position:absolute;left:var(--scroll-extent,0px);top:0;width:1px;height:1px;pointer-events:none;visibility:hidden}
+.tsugi-reader-desk[data-direction=rtl] .rd-page-control{flex-direction:row-reverse}
+.tsugi-reader-desk[data-direction=rtl] .rd-page-control button+button{border-left:0;border-right:1px solid var(--line)}
+.tsugi-reader-desk[data-direction=rtl] [data-action=prevpage] svg,.tsugi-reader-desk[data-direction=rtl] [data-action=nextpage] svg{transform:rotate(180deg)}
+.tsugi-reader-desk[data-direction=rtl] .rd-edge-nav.rd-prev{left:auto;right:4px}
+.tsugi-reader-desk[data-direction=rtl] .rd-edge-nav.rd-next{right:auto;left:4px}
+.tsugi-reader-desk .rd-imported-cover{display:grid;place-items:center;height:100%;padding:6px;color:var(--text);background:var(--raised);text-align:center;font-size:9px;overflow-wrap:anywhere;line-height:1.3}
+.tsugi-reader-desk .rd-imported-cover .rd-icon{width:20px;height:20px;margin-bottom:4px}
+.tsugi-reader-desk .rd-file-action{margin:8px 8px 2px;width:calc(100% - 16px);justify-content:flex-start;font-size:12px;color:var(--muted)}
+@media(max-width:560px) {
+  .tsugi-reader-desk .rd-top-actions .rd-open-label{display:flex;width:44px;min-height:44px;padding:0;border:0;margin:0}
+  .tsugi-reader-desk .rd-top-actions .rd-open-label .rd-open-text{display:none}
+  .tsugi-reader-desk .rd-top-actions .rd-open-label .rd-icon{width:18px;height:18px}
+  .tsugi-reader-desk .rd-top-actions .rd-icon-button[data-action=focus]{display:none}
+  .tsugi-reader-desk[data-focus=true] .rd-top-actions .rd-focus-toggle{display:flex;font-size:11px}
+  .tsugi-reader-desk[data-focus=true] .rd-top-actions .rd-open-label{display:none}
+  .tsugi-reader-desk[data-focus=true] .rd-top-title strong{color:inherit}
+}
+
+/* Product shell and live reading engines. The comparison-only picker does not
+ * ship; the established application sidebar returns when the book closes. */
+.tsugi-reader-desk {
+  position:fixed;inset:0;height:auto;margin:0;z-index:79;isolation:isolate;
+}
+:root[data-host=desktop] .tsugi-reader-desk{inset-block-start:var(--tsugi-window-strip,36px)}
+:fullscreen .tsugi-reader-desk{inset-block-start:0!important}
+.tsugi-reader-desk button[hidden],.tsugi-reader-desk [hidden]{display:none!important}
+.tsugi-reader-desk button.tsugi-read-action{min-height:36px;border-radius:7px;box-shadow:none}
+.tsugi-reader-desk button.rd-icon-button{min-width:0;width:40px;padding:0;flex:none;color:var(--muted)}
+.tsugi-reader-desk button.rd-primary{color:var(--ink)}
+.tsugi-reader-desk button.rd-primary:hover{background:color-mix(in srgb,var(--text) 88%,var(--accent))}
+.tsugi-reader-desk .rd-book-cover{display:grid;place-items:center}
+.tsugi-reader-desk .rd-book-cover :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover}
+.tsugi-reader-desk .rd-track :is(span,i){display:block;height:100%;background:var(--accent)}
+.tsugi-reader-desk .rd-side-tabs button[aria-pressed=true]{background:var(--rd-hover);color:var(--text)}
+.tsugi-reader-desk .rd-side-tabs button[aria-pressed=true] svg{color:var(--accent)}
+.tsugi-reader-desk .rd-chapter-list{padding:0;margin:0;list-style:none}
+.tsugi-reader-desk .rd-chapter-row{text-align:start}
+.tsugi-reader-desk .rd-chapter-row[aria-current]{background:var(--rd-active);border-color:var(--line);color:var(--text)}
+.tsugi-reader-desk .rd-chapter-row[aria-current]:before{content:"";width:2px;height:28px;position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);background:var(--accent);border-radius:2px}
+.tsugi-reader-desk .rd-chapter-row[aria-current] .rd-chapter-no{color:var(--accent)}
+.tsugi-reader-desk .rd-chapter-row[aria-current='location'] .rd-chapter-label > strong{color:color-mix(in srgb,var(--accent) 70%,var(--text))}
+.tsugi-reader-desk .rd-settings-title{display:flex;align-items:center;padding:14px 14px 10px 16px;gap:8px;min-height:54px}
+.tsugi-reader-desk .rd-settings-title h2{font-size:15px;flex:1}
+.tsugi-reader-desk .rd-settings-tabs button:is(.rd-active,[aria-pressed=true]){color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
+.tsugi-reader-desk :is(.rd-side-content,.rd-settings-content){overscroll-behavior:contain}
+.tsugi-reader-desk .rd-footer-position{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:var(--muted);font-size:11px}
+.tsugi-reader-desk .rd-footer-position > :is(span,output){flex:none;white-space:nowrap}
+.tsugi-reader-desk .rd-footer-position output{color:var(--text);min-inline-size:4ch;text-align:end}
+.tsugi-reader-desk :is(.rd-reader-actions,.rd-footer-nav){display:flex;align-items:center;gap:6px;flex:none;min-width:0}
+.tsugi-reader-desk .rd-reader-actions strong{display:block;font-weight:500;font-size:12px}
+.tsugi-reader-desk .rd-reader-actions small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.tsugi-reader-desk .rd-footer-nav button{white-space:nowrap}
+.yomi-book-reader .tsugi-reader-desk iframe,.yomi-book-reader[data-fullscreen=true] .tsugi-reader-desk iframe{width:100%;height:100%;flex:1;min-height:0;border:0;border-radius:0;display:block}
+.tsugi-reader-desk button.rd-shade{min-height:0;padding:0;border-radius:0}
+.tsugi-reader-desk[data-focus=true] .rd-footer{visibility:hidden}
+.tsugi-reader-desk .rd-compact-only{display:none}
+@media(min-width:881px){
+ .tsugi-reader-desk .rd-sidebar[inert],.tsugi-reader-desk .rd-inspector[inert]{overflow:hidden}
+}
+@media(max-width:880px){
+ .tsugi-reader-desk button.rd-compact-only{display:inline-flex}
+ .tsugi-reader-desk .rd-desktop-only{display:none!important}
+}
+@media(max-width:560px){
+ .tsugi-reader-desk .rd-top-actions button.rd-icon-button{width:36px;min-height:40px}
+ .tsugi-reader-desk .rd-top-actions button span:not(.rd-keep-label),.tsugi-reader-desk .rd-footer-nav button span,.tsugi-reader-desk .rd-footer-position .rd-progress-label,.tsugi-reader-desk .rd-foot-meta,.tsugi-reader-desk .rd-phone-hide{display:none}
+ .tsugi-reader-desk :is(.rd-footer-nav,.rd-reader-actions){gap:0}
+ .tsugi-reader-desk :is(.rd-footer-nav,.rd-reader-actions) button{padding-inline:6px;min-width:34px}
+}
+@media(forced-colors:active){.tsugi-reader-desk :is(.rd-chapter-row[aria-current],button[aria-pressed=true]){outline:1px solid Highlight;outline-offset:-2px}}
+@media(min-width:881px){.tsugi-reader-desk button.rd-shade.rd-visible{display:none}}
+[data-page=books]:has(.tsugi-reader-desk) > [data-ui=tsugi-desktop-rail]{visibility:hidden}
+.tsugi-reader-desk input[type=checkbox]{min-height:0;width:var(--tsugi-checkbox-size,17px);height:var(--tsugi-checkbox-size,17px);padding:0;accent-color:var(--accent);flex:none}
+.tsugi-reader-desk input[type=radio]{min-height:0}
+
+/* Preserve the prototype's touch targets without widening the reading column. */
+.tsugi-reader-desk :is(.rd-inspector-header,.rd-settings-title) .rd-icon-button{inline-size:40px;min-block-size:40px}
+.tsugi-reader-desk .rd-settings-tabs button{min-block-size:40px}
+.tsugi-reader-desk .rd-workbench :is(.rd-sidebar,.rd-inspector)[tabindex="-1"]:focus-visible{outline-offset:-3px}
+@media(max-width:880px){
+ .tsugi-reader-desk :is(.rd-topbar,.rd-inspector-header,.rd-settings-title,.rd-footer,.rd-side-top) :is(button.rd-icon-button,button.rd-compact-hit){
+   inline-size:44px;min-inline-size:44px;min-block-size:44px;padding-inline:0
+ }
+ .tsugi-reader-desk .rd-settings-tabs button{min-block-size:44px}
+}
+@media(max-width:360px){
+ .tsugi-reader-desk .rd-footer .rd-book-auto-scroll{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .tsugi-reader-desk button:active{transform:none}
+}

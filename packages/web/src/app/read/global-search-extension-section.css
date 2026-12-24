@@ -1,0 +1,51 @@
+.tsugi-search-extension .tsugi-search-source-header {
+  align-items:baseline;
+  flex-wrap:wrap;
+}
+.tsugi-search-extension-tools {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px 12px;
+  min-inline-size:0;
+}
+.tsugi-search-extension-matches {
+  display:grid;
+  justify-items:start;
+  gap:8px;
+  margin-block-end:12px;
+}
+.tsugi-search-extension-matches > .tsugi-manga-grid { inline-size:100%; }
+.tsugi-search-extension-language {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  color:var(--tsugi-muted);
+  font-size:12px;
+}
+.tsugi-search-extension-status {
+  overflow-wrap:anywhere;
+  color:var(--tsugi-muted);
+  font-size:12px;
+}
+.tsugi-search-extension-status summary {
+  display:list-item;
+  width:fit-content;
+  max-inline-size:100%;
+  min-block-size:40px;
+  line-height:1.5;
+  align-content:center;
+  cursor:pointer;
+}
+.tsugi-search-extension-status ul {
+  margin:0;
+  padding-inline-start:16px;
+  list-style:none;
+}
+.tsugi-search-extension-status li {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px 8px;
+  padding-block:4px;
+}

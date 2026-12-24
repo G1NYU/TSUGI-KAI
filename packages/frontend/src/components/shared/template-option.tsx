@@ -679,7 +679,7 @@ const TemplateOption: React.FC<TemplateOptionProps> = ({
 
 type EndpointValue = Record<string, string | undefined>;
 
-export interface EndpointTestResult {
+interface EndpointTestResult {
   ok: boolean;
   title: string;
   description?: string;
@@ -837,11 +837,7 @@ export function EndpointInput({
   );
 }
 
-export function EndpointTestSummary({
-  result,
-}: {
-  result: EndpointTestResult;
-}) {
+function EndpointTestSummary({ result }: { result: EndpointTestResult }) {
   return (
     <div className="space-y-2">
       <Alert

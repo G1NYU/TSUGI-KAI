@@ -1,0 +1,194 @@
+button.tsugi-hold {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+button.tsugi-hold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--tsugi-danger, #d75a76) 24%, transparent);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+button.tsugi-hold:dir(rtl)::before { transform-origin: right; }
+button.tsugi-hold[data-holding=true] {
+  border-color: color-mix(in srgb, var(--tsugi-danger, #d75a76) 58%, transparent);
+  color: var(--tsugi-ink, CanvasText);
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.tsugi-hold::before { transition: transform 180ms ease-out; }
+  button.tsugi-hold[data-holding=true]::before {
+    transform: scaleX(1);
+    /* Linear here indicates elapsed hold time; it does not animate the button. */
+    transition: transform 1250ms linear;
+  }
+}
+
+button.tsugi-backup-progress-action {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+button.tsugi-backup-progress-action[aria-disabled=true] { cursor: default; }
+.tsugi-backup-progress-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--tsugi-accent, currentColor) 21%, transparent);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.tsugi-backup-progress-fill:dir(rtl) { transform-origin: right center; }
+@media (prefers-reduced-motion: no-preference) {
+  .tsugi-backup-progress-fill { transition: transform 180ms ease-out; }
+}
+button[data-ui=download-button][data-measured] {
+  position: relative;
+  width: 86px;
+  flex-shrink: 0;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+}
+.tsugi-transfer-percent { font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tsugi-transfer-percent > span {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform-origin: left;
+  background: currentColor;
+  opacity: .24;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) {
+    button[data-magnetic] > :is(svg,span) {
+      pointer-events: none;
+      transition: translate 160ms cubic-bezier(.2,.8,.2,1);
+    }
+    button[data-magnetic]:hover:not(:disabled,:focus-visible) > :is(svg,span) {
+      translate: var(--magnet-x, 0px) var(--magnet-y, 0px);
+    }
+    button[data-magnetic] > span { display: inline-flex; }
+  }
+  [data-ui=seek-time] { transform-origin: center 140%; transition: rotate 100ms ease-out; }
+  button[data-ui=download-button] { transition: width 300ms, border-radius 300ms; }
+  .tsugi-transfer-percent > span { transition: transform 220ms linear; }
+  .tsugi-dashboard-progress::-webkit-progress-value,
+  [data-download-id] progress::-webkit-progress-value { transition: width 220ms linear; }
+
+  .UI-Switch__root:focus[data-state=checked] .UI-Switch__thumb,
+  .tsugi-player-preferences input[type=checkbox]:focus:checked::before { animation: tsugi-switch-on 270ms ease-out; }
+  .UI-Switch__root:focus[data-state=unchecked] .UI-Switch__thumb,
+  .tsugi-player-preferences input[type=checkbox]:focus:not(:checked)::before { animation: tsugi-switch-off 270ms ease-out; }
+  @keyframes tsugi-switch-on { 45% { scale: 1.36 .9; } }
+  @keyframes tsugi-switch-off { 45% { scale: 1.36 .9; } }
+
+  .oto-catalog-search-pill, [data-tsugi-search=compact] {
+    animation: tsugi-unroll 320ms cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes tsugi-unroll {
+    from { clip-path: inset(0 max(0px,100% - 40px) 0 0 round 24px); }
+    to { clip-path: inset(0 0 0 0 round 24px); }
+  }
+
+  /* Keep the same slide through the data swap. Only placeholders shimmer. */
+  [data-ui=media-row-item] > div { position: relative; }
+  [data-ui=media-row-item] > div::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    background: linear-gradient(110deg,#20222c 30%,#353947 50%,#20222c 70%) 0 0 / 220% 100%;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 320ms ease-out, visibility 0s 320ms;
+  }
+  [data-ui=media-row-item][data-placeholder] > div::after {
+    visibility: visible;
+    transition: none;
+    opacity: 1;
+    animation: tsugi-sweep 1.4s linear infinite;
+  }
+  @keyframes tsugi-sweep { to { background-position: -220% 0; } }
+
+  button[aria-pressed=true] .tsugi-heart-fill[data-just-saved] {
+    animation: tsugi-slosh 360ms cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes tsugi-slosh {
+    from { clip-path: polygon(0 100%,50% 100%,100% 100%,100% 100%,0 100%); }
+    38% { clip-path: polygon(0 37%,50% 60%,100% 51%,100% 100%,0 100%); }
+    65% { clip-path: polygon(0 45%,50% 30%,100% 14%,100% 100%,0 100%); }
+    82% { clip-path: polygon(0 8%,50% 15%,100% 22%,100% 100%,0 100%); }
+    to { clip-path: polygon(0 0,50% 0,100% 0,100% 100%,0 100%); }
+  }
+}
+
+/* Layer the real states in one grid cell. Changing a label or icon cannot
+ * move the control, its neighbors, or the boundary that holds focus. */
+[data-tsugi-action-morph] {
+  display:inline-grid;
+  place-items:center;
+  min-inline-size:0;
+  max-inline-size:100%;
+  overflow:clip;
+  pointer-events:none;
+}
+[data-tsugi-action-morph] > [data-morph-current] {
+  grid-area:1/1;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-inline-size:0;
+  opacity:0;
+  visibility:hidden;
+}
+[data-tsugi-action-morph] > [data-morph-current='true'] {
+  opacity:1;
+  visibility:visible;
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  [data-tsugi-action-morph] > [data-morph-current] {
+    translate:0 -4px;
+    transition:translate 165ms var(--tsugi-feedback-ease,ease-out),opacity 110ms ease-out,visibility 165ms step-end;
+  }
+  [data-tsugi-action-morph] > [data-morph-current]:last-child { translate:0 4px; }
+  [data-tsugi-action-morph] > [data-morph-current='true'] {
+    translate:0;
+    transition:translate 165ms var(--tsugi-feedback-ease,ease-out),opacity 140ms ease-out,visibility 0s;
+  }
+}
+
+[data-tsugi-morph-text] {
+  display:inline-grid;
+  position:relative;
+  min-inline-size:0;
+  max-inline-size:100%;
+}
+[data-tsugi-morph-text] > .tsugi-morph-value,
+[data-tsugi-morph-text][data-morph-reserve]::after {
+  grid-area:1/1;
+}
+[data-tsugi-morph-text][data-morph-reserve]::after {
+  content:attr(data-morph-reserve) / "";
+  visibility:hidden;
+}
+[data-tsugi-morph-text] > :is(svg,.tsugi-morph-visual) { position:absolute; pointer-events:none; }
+.tsugi-morph-visual { display:none; }
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  [data-tsugi-morph-text][data-morphing] > .tsugi-morph-value { opacity:0; }
+  [data-tsugi-morph-text][data-morphing] > .tsugi-morph-visual {
+    display:grid;
+    inset:0;
+    grid-template-columns:minmax(0,1fr);
+  }
+  .tsugi-morph-visual > span { grid-area:1/1; }
+}
+
+/* Keyboard access stays immediate even during a staggered row entrance. */
+[data-list-entrance]:focus-within { opacity:1!important;transform:none!important; }

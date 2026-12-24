@@ -1,0 +1,12 @@
+.tsugi-video-text,.tsugi-video-text-copy {display:block}
+.tsugi-video-text {position:relative}
+.tsugi-video-text-baseline {display:inline-block;inline-size:0;block-size:0}
+.tsugi-video-text-film {
+  position:absolute;pointer-events:none;inset:-4px;
+  width:calc(100% + 8px);height:calc(100% + 8px);object-fit:cover;
+  mask-size:100% 100%;mask-repeat:no-repeat;opacity:0;transition:opacity 180ms ease-out;
+}
+.tsugi-video-text-film[data-playing] {opacity:.78}
+@media (prefers-reduced-motion:reduce),(forced-colors:active) {
+  .tsugi-video-text-film {display:none;transition:none}
+}

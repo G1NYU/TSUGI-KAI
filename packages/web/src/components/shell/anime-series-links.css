@@ -1,0 +1,28 @@
+.tsugi-series-links { min-inline-size: 0; container-type: inline-size; }
+.tsugi-series-links-list { list-style: none; margin-block: .65rem 0; padding: 0; }
+.tsugi-series-links-list > li { padding: .8rem 0; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.tsugi-series-links-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .35rem .85rem;
+  min-inline-size: 0;
+}
+.tsugi-series-links-copy { display: grid; flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; gap: .15rem; }
+.tsugi-series-links-copy small { color: var(--tsugi-muted); }
+.tsugi-series-links-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
+.tsugi-series-links :is(button,a) { max-inline-size: 100%; }
+.tsugi-series-links a { text-align: start; }
+.tsugi-series-links-written {
+  display: grid;
+  padding-inline-start: .7rem;
+  margin-block-start: .55rem;
+  gap: .6rem;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.tsugi-series-links-written > button { justify-self: start; }
+@container (max-width: 430px) {
+  .tsugi-series-links-copy { flex-basis: 100%; }
+  .tsugi-series-links-line { align-items: flex-start; }
+}

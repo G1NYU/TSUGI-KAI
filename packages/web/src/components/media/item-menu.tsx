@@ -1,3 +1,7 @@
+import { canDiscordShare,openDiscordShare } from '@/components/media/discord-share';
+import { watchShare } from '@/lib/discord-share-model';
+import { FaDiscord } from 'react-icons/fa';
+import './card-context-menu.css';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
@@ -6,7 +10,6 @@ import {
   BiCast,
   BiCheck,
   BiCheckDouble,
-  BiDislike,
   BiDownload,
   BiHeart,
   BiInfoCircle,
@@ -30,13 +33,11 @@ import {
 import {
   offersFavourite,
   useClearResume,
-  useSetDropped,
   useSetFavorite,
   useSetPlayed,
   useSetPlayedUpTo,
 } from '@/lib/jellyfin/watch-state';
 import { useRemoteDevices } from '@/lib/jellyfin/history';
-import { useFeature } from '@/lib/jellyfin/server-info';
 import { openRemote } from '@/features/remote/remote-sheet';
 import { openRandom } from './random-pick';
 import { toast } from 'sonner';
@@ -138,7 +139,8 @@ interface MenuTarget {
   onPage?: boolean;
   /** Opens the item's details, from a card that has them. */
   onDetails?: () => void;
-  offerDrop?: boolean;
+  /** Home-only dismissal, independent of server progress and favourites. */
+  onHideHome?: { label: string; run: () => void };
 }
 
 interface Point {
@@ -157,7 +159,7 @@ export const useOpenItemMenu = () => React.useContext(OpenMenu);
 const PHONE_MENU = 240 + 8;
 
 /** The one menu all cards open, so a page of cards doesn't mount one each. */
-export function ItemMenuHost({ children }: { children: React.ReactNode }) {
+export function ItemMenuHost({ children, portalContainer }: { children: React.ReactNode; portalContainer?: HTMLElement | null }) {
   const [target, setTarget] = React.useState<MenuTarget | null>(null);
   const trigger = React.useRef<HTMLSpanElement>(null);
   const owner = React.useRef<Element>(undefined);
@@ -195,7 +197,7 @@ export function ItemMenuHost({ children }: { children: React.ReactNode }) {
           on, restyling every element as it opens and closes. */}
       <ContextMenu modal={false} onOpenChange={(on) => on || own()}>
         <ContextMenuTrigger ref={trigger} className="hidden" />
-        {target && <ItemMenuContent {...target} />}
+        {target && <ItemMenuContent {...target} portalContainer={portalContainer} />}
       </ContextMenu>
     </OpenMenu.Provider>
   );
@@ -228,8 +230,8 @@ export function ItemMenu({
       preview?.onFocus(e);
       art?.onFocus(e);
     },
-    onBlur: (e: React.FocusEvent<HTMLElement>) => {
-      preview?.onBlur(e);
+    onBlur: () => {
+      preview?.onBlur();
       art?.onBlur();
     },
   };
@@ -269,13 +271,11 @@ export function ItemMenu({
   );
 }
 
-function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
+function ItemMenuContent({ item, onPage, onDetails, onHideHome, portalContainer }: MenuTarget & { portalContainer?: HTMLElement | null }) {
   const setPlayed = useSetPlayed();
   const setPlayedUpTo = useSetPlayedUpTo();
   const clearResume = useClearResume();
   const setFavorite = useSetFavorite();
-  const setDropped = useSetDropped();
-  const canDrop = useFeature('dropped');
   const playable = canPlay(item);
   // A channel keeps no watch state, and has no page or download of its own.
   const channel = item.Type === 'TvChannel';
@@ -286,7 +286,7 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
   return (
     <ContextMenuContent
       data-ui="item-menu"
-      className="max-sm:w-60"
+      portalContainer={portalContainer}
       // Radix starts on the first entry only for keys it sees, and the input
       // layer takes a remote's held Enter and a gamepad's buttons first.
       onFocus={(e) => {
@@ -298,8 +298,10 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
           ?.focus({ preventScroll: true });
       }}
     >
-      <ContextMenuLabel className="line-clamp-1">
-        {onPage ? item.Name : itemTitle(item)}
+      <ContextMenuLabel className="tsugi-card-menu-title">
+        <span className="tsugi-card-menu-title-text" data-multiline={channel || undefined}>
+          {onPage ? item.Name : itemTitle(item)}
+        </span>
       </ContextMenuLabel>
       {playable && <PlayEntries item={item} />}
       {playable && !channel && (
@@ -323,6 +325,7 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
           <BiShuffle /> <Trans>Random episode</Trans>
         </ContextMenuItem>
       )}
+      {canDiscordShare()&&['Movie','Series','Episode'].includes(item.Type??'')&&<ContextMenuItem data-name="discord-share" onSelect={()=>openDiscordShare(watchShare({mediaType:item.Type==='Movie'?'movie':'series',id:'',name:itemTitle(item),imdbId:item.Type==='Episode'?undefined:(item.ProviderIds?.Imdb??undefined)}))}><FaDiscord aria-hidden/><Trans>Share to Discord</Trans></ContextMenuItem>}
       <DownloadEntry item={item} playable={playable && !channel} />
       {!onPage && !channel && (
         <ContextMenuItem
@@ -359,7 +362,7 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
               <BiCheckDouble /> <Trans>Mark watched up to here</Trans>
             </ContextMenuItem>
           )}
-          {resumeMs > 0 && (
+          {resumeMs > 0 && !onHideHome && (
             <ContextMenuItem
               data-name="remove-resume"
               onSelect={() => clearResume.mutate(item.Id!)}
@@ -367,17 +370,12 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
               <BiReset /> <Trans>Remove from continue watching</Trans>
             </ContextMenuItem>
           )}
-          {offerDrop && canDrop && item.SeriesId && (
-            <ContextMenuItem
-              data-name="drop"
-              onSelect={() =>
-                setDropped.mutate({ itemId: item.SeriesId!, dropped: true })
-              }
-            >
-              <BiDislike /> <Trans>Drop show</Trans>
-            </ContextMenuItem>
-          )}
         </>
+      )}
+      {onHideHome && (
+        <ContextMenuItem data-name="hide-from-home" onSelect={onHideHome.run}>
+          <BiReset /> {onHideHome.label}
+        </ContextMenuItem>
       )}
       {offersFavourite(item.Type, favorite) && (
         <ContextMenuItem

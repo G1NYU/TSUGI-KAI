@@ -11,7 +11,6 @@ import type { Playhead } from './playhead';
 import type { Open, ThumbnailFeed } from './thumbnails';
 import type { PlannedSkip, StatsRow, VideoFrame } from './engine';
 import type { PlaybackPrefs } from '@/lib/jellyfin/user-config';
-import type { EngineStream } from '@/lib/streams';
 import type {
   BaseItemDto,
   MediaStream,
@@ -24,7 +23,10 @@ export interface Track {
   /** A smaller line under the label. */
   detail?: string;
   lang?: string;
-  origin?: 'file' | 'server' | 'added';
+  /** One of the file's own, rather than one loaded beside it. */
+  file?: boolean;
+  /** Distinguishes an embedded stream, a server subtitle, and an external file loaded for playback. */
+  subtitleOrigin?: 'embedded' | 'server' | 'external';
   /** A subtitle's title and flags, which its type is read from. */
   facts?: SubtitleFacts;
 }
@@ -57,11 +59,8 @@ export interface PlayerState {
   pictureInPicture?: boolean;
 }
 
-/**
- * What some players add to what a browser's video can do. `anyFormat` opens any container and codec; with
- * `pipControls` the page draws the controls in the app's picture-in-picture window; `launch` opens the user's own
- * player in a window of its own.
- */
+/** What some players add to what a browser's video can do. */
+/** `anyFormat`: opens any container and codec. */
 export type PlayerFeature =
   | 'audio'
   | 'chapters'
@@ -69,34 +68,7 @@ export type PlayerFeature =
   | 'headers'
   | 'upscaling'
   | 'anyFormat'
-  | 'pictureInPicture'
-  | 'miniPlayer'
-  | 'skips'
-  | 'controlsShown'
-  | 'otherEngine'
-  | 'pipControls'
-  | 'launch';
-
-export type PlayerOption =
-  | 'engine-choice'
-  | 'mpv-folder'
-  | 'mpv-config'
-  | 'video-output'
-  | 'background-play'
-  | 'cache-size'
-  | 'hardware-decoding'
-  | 'dolby-vision'
-  | 'frame-rate'
-  | 'tunneling'
-  | 'gpu-subtitles'
-  | 'audio-device'
-  | 'audio-channels'
-  | 'passthrough'
-  | 'passthrough-auto'
-  | 'dialogue-boost'
-  | 'night-mode'
-  | 'audio-delay'
-  | 'hdr-subtitle-brightness';
+  | 'pictureInPicture';
 
 /** Engines that list a file's audio tracks let the page's own video switch them. */
 export const browserFeatures: readonly PlayerFeature[] = [
@@ -122,24 +94,16 @@ export type SyncOutcome = { asked: boolean } & (
 
 export type SyncStatus = 'hand' | 'synced' | 'retimed' | 'unmatched' | 'speed';
 
-export interface PlayerStats {
-  pages: Track[];
-  page: string | null;
-  show(page: string | null): void;
-  /** The shown page's, for a player that doesn't draw its own. */
-  rows: Live<StatsRow[] | undefined>;
-}
-
-/** Shows the first page of statistics, or hides them. */
-export const toggleStats = (stats: PlayerStats) =>
-  stats.show(stats.page ? null : stats.pages[0].id);
-
 /** One set of controls over whichever player the page runs in. */
 export interface PlayerController {
   state: PlayerState;
   playhead: Playhead;
   audioTracks: Track[];
   subtitleTracks: Track[];
+  /** A snapshot of real embedded-track timing, never an estimated media duration. */
+  subtitleReference?: (language?: string) => Promise<import('@/lib/subtitles/align').Span[] | null>;
+  /** Reads a listed subtitle through the existing player/server path without selecting it. */
+  subtitleCues?: (id: string) => Promise<import('@/lib/subtitles/cues').SubtitleCue[] | null>;
   togglePlay(): void;
   setPaused(paused: boolean): void;
   seek(ms: number, snapMs?: number): void;
@@ -181,7 +145,13 @@ export interface PlayerController {
   setFrame?: (frame: VideoFrame | null) => void;
   /** The file's chapters, where the player reads them. */
   chapters?: Chapter[];
-  stats?: PlayerStats;
+  /** `rows` are the shown page's, for a player that doesn't draw its own. */
+  stats?: {
+    pages: Track[];
+    page: string | null;
+    show(page: string | null): void;
+    rows: Live<StatsRow[] | undefined>;
+  };
   /** Loads a subtitle file from this device; `types` are the extensions it reads. */
   subtitleFiles?: {
     types: readonly string[];
@@ -216,16 +186,16 @@ export interface QueuedItem {
 }
 
 export interface PlayerOptions {
-  client: JellyfinClient;
+  client?: JellyfinClient;
+  /** Native addon playback never gives its authenticated media address to the page. */
+  openNative?: (active: () => boolean) => Promise<void>;
   item: BaseItemDto;
   source: SourceInfo;
   url: string;
   headers?: Record<string, string>;
   startMs: number;
   onEnded(): void;
-  /** The title's own, to tell a clip played in its place. */
-  runtimeMs?: number;
-  prefs: PlaybackPrefs;
+  prefs?: PlaybackPrefs;
   subtitleStyle?: SubtitleStyle;
   /** Where an external subtitle is, when not the server's address, as for a download. */
   subtitleUrl?: (stream: MediaStream) => string | null;
@@ -238,10 +208,6 @@ export interface PlayerOptions {
   onAdvance?: (next: QueuedItem) => void;
   /** Moves on from a live source that kept failing; false when there is nothing else to play. */
   onLiveFailed?: () => Promise<boolean>;
-  /** Plays the next version from `positionMs`; false when there is nothing else to play. */
-  onFailover?: (positionMs: number) => Promise<boolean>;
-  /** The engine in the app serving the file, whose stats get a page. */
-  stream?: EngineStream;
   startPaused?: boolean;
   fit?: VideoFit;
   /** Kept from the saved volume, which it leaves alone. */
@@ -291,21 +257,6 @@ interface RowFacts extends SubtitleFacts {
   lang?: string | null;
 }
 
-export function subtitleTypeLabel(track: SubtitleFacts): string | undefined {
-  switch (subtitleType(track)) {
-    case 'sdh':
-      return t`SDH`;
-    case 'forced':
-      return t`Forced`;
-    case 'signs':
-      return t`Signs and songs`;
-    case 'commentary':
-      return t`Commentary`;
-    default:
-      return undefined;
-  }
-}
-
 export function trackRow(
   track: RowFacts,
   kind: 'audio' | 'subtitle',
@@ -320,7 +271,17 @@ export function trackRow(
     )
       ? title
       : undefined;
-  const typeLabel = kind === 'subtitle' ? subtitleTypeLabel(track) : undefined;
+  const type = kind === 'subtitle' ? subtitleType(track) : undefined;
+  const typeLabel =
+    type === 'sdh'
+      ? t`SDH`
+      : type === 'forced'
+        ? t`Forced`
+        : type === 'signs'
+          ? t`Signs and songs`
+          : type === 'commentary'
+            ? t`Commentary`
+            : undefined;
   return {
     label: [language ?? t`Unknown language`, typeLabel]
       .filter(Boolean)

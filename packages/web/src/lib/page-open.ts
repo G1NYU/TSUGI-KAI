@@ -1,5 +1,4 @@
 import { pageRtl } from './direction';
-import { touchScreen } from '@/lib/device';
 
 /** The page beneath another, as it opens and as a back swipe reveals it. */
 export const UNDER_SHIFT = 0.25;
@@ -90,8 +89,9 @@ function slideOver() {
 
 const canTransition = () =>
   !!document.startViewTransition &&
-  touchScreen() &&
+  matchMedia('(pointer: coarse)').matches &&
   !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+  !document.documentElement.hasAttribute('data-tv') &&
   // A video surface beneath the page wouldn't be in the transition's pictures.
   !document.querySelector("[data-page='player']") &&
   !!document.querySelector('main [data-page]');

@@ -1,0 +1,20 @@
+/* A single bounded and composited illumination layer; the dock and artwork
+   never move with it. Preserve all native drag regions and pointer hit areas. */
+.tsugi-home-desk[data-view='home'] .dock {
+  position: relative;
+  isolation: isolate;
+}
+.tsugi-home-pointer-light {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset-block: -62px;
+  inset-inline: max(0px, calc((100% - min(45vw, 900px)) / 2));
+  background:
+    radial-gradient(ellipse 42% 49% at 44% 50%, #609ae82e 0%, transparent 100%),
+    radial-gradient(ellipse 40% 49% at 59% 50%, color-mix(in srgb, var(--accent) 23%, transparent), transparent 100%);
+}
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce), (forced-colors: active), (max-width: 780px) {
+  .tsugi-home-pointer-light { display: none; }
+}
+.tsugi-home-desk[data-motion='still'] .tsugi-home-pointer-light { display: none; }

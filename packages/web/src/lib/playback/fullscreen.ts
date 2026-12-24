@@ -1,7 +1,13 @@
 import React from 'react';
-import { phone, touchScreen } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
 import { leaveWindowFullscreen } from '@/lib/hosts/shell/desktop';
+
+function isPhone(): boolean {
+  return (
+    matchMedia('(pointer: coarse)').matches &&
+    Math.min(screen.width, screen.height) < 600
+  );
+}
 
 // Safari before 16.4 has only the prefixed API
 type WebKitDocument = Document & {
@@ -41,7 +47,7 @@ async function enterFullscreen(): Promise<void> {
   const orientation = screen.orientation as ScreenOrientation & {
     lock?(orientation: string): Promise<void>;
   };
-  if (phone()) await orientation.lock?.('landscape');
+  if (isPhone()) await orientation.lock?.('landscape');
 }
 
 async function exitFullscreen(): Promise<void> {
@@ -64,8 +70,9 @@ export function toggleDocumentFullscreen(): void {
 export function usePlayerFullscreen(enabled: boolean): void {
   React.useEffect(() => {
     const host = currentHost();
-    const tablet = !!host.fullscreen && touchScreen();
-    if (!enabled || !(phone() || tablet)) return;
+    const tablet =
+      !!host.fullscreen && !host.tv && matchMedia('(pointer: coarse)').matches;
+    if (!enabled || !(isPhone() || tablet)) return;
     if (!isFullscreen()) void enterFullscreen().catch(() => {});
     return () => {
       // The next episode's player keeps it, as it could not enter again without a tap.

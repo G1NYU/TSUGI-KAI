@@ -1,17 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { formatter } from '@lingui/format-po';
-import {
-  defineConfig,
-  loadEnv,
-  type RsbuildConfig,
-  type RsbuildPlugin,
-} from '@rsbuild/core';
+import { defineConfig, loadEnv, type RsbuildConfig } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
-import { pluginBridge } from './bridge-plugin';
 import { LICENSES_FILE, pluginLicenses } from './licenses-plugin';
 
 const { parsed } = loadEnv({ prefixes: ['PUBLIC_'] });
@@ -126,29 +119,6 @@ function webGpuPlayer() {
   };
 }
 
-/**
- * Folders of `static/` an app's build leaves out, as `LEAVE_OUT=webgpu-player,wasm`: the WebGPU engine
- * where the app has a player of its own, libass's where it draws subtitles itself.
- */
-const LEFT_OUT = new Set(
-  (process.env.LEAVE_OUT ?? '').split(',').filter(Boolean)
-);
-
-function pluginLeaveOut(): RsbuildPlugin {
-  return {
-    name: 'leave-out',
-    setup(api) {
-      api.onAfterBuild(() => {
-        for (const folder of LEFT_OUT)
-          rmSync(join(api.context.distPath, 'static', folder), {
-            recursive: true,
-            force: true,
-          });
-      });
-    },
-  };
-}
-
 /** Set by the apps' release builds only, so forks and local builds send nothing. */
 function usageStats(standalone: boolean) {
   const appKey = process.env.APTABASE_APP_KEY;
@@ -162,11 +132,13 @@ function usageStats(standalone: boolean) {
  */
 export default defineConfig(async ({ envMode }) => {
   const standalone = envMode === 'standalone';
+  const kai = standalone && process.env.TSUGI_EDITION === 'kai';
   const engine = webGpuPlayer();
   const define = {
     // Read by @aiostreams/ui components.
     'process.env.NEXT_PUBLIC_PLATFORM': JSON.stringify(''),
     __STANDALONE__: JSON.stringify(standalone),
+    __TSUGI_KAI__: JSON.stringify(kai),
     __APP_COMMIT__: JSON.stringify(buildCommit()),
     __UNFINISHED_LOCALES__: JSON.stringify(await unfinishedLocales()),
     __LICENSES_FILE__: JSON.stringify(LICENSES_FILE),
@@ -188,15 +160,7 @@ export default defineConfig(async ({ envMode }) => {
     rspack: {
       module: {
         rules: [
-          {
-            test: /\.po$/,
-            loader: '@lingui/loader',
-            options: {
-              config: fileURLToPath(
-                new URL('./lingui.build.config.ts', import.meta.url)
-              ),
-            },
-          },
+          { test: /\.po$/, use: '@lingui/loader' },
           { test: /\.wgsl$/, type: 'asset/source' },
           // Its worker imports libass's loader from a URL, and its build drops the webpackIgnore comment.
           {
@@ -208,28 +172,25 @@ export default defineConfig(async ({ envMode }) => {
     },
   };
   if (standalone) {
-    const hasEngine = !LEFT_OUT.has('webgpu-player');
     return {
-      plugins: [
-        pluginReact(),
-        pluginLicenses(hasEngine ? [engine.root] : []),
-        pluginLeaveOut(),
-        pluginBridge(),
-      ],
+      plugins: [pluginReact(), pluginLicenses([engine.root])],
       source,
       tools,
       html: {
         template: './index.html',
-        templateParameters: { root: './', icons: pageIcons, splash: true },
+        templateParameters: {
+          root: './', icons: pageIcons, splash: true,
+          splashMark: readFileSync(new URL('./src/assets/design/tsugi-pictorial-mark.svg', import.meta.url), 'utf8'),
+        },
       },
       output: {
-        distPath: { root: 'dist-standalone' },
+        distPath: { root: kai ? 'dist-kai' : 'dist-standalone' },
         // Relative, since the TV apps load it from their package's files.
         assetPrefix: 'auto',
         copy: [
           ...BUNDLED_ICONS,
           ...(pageIcons ? WEB_APP_FILES : []),
-          ...(hasEngine ? [engine.copy] : []),
+          engine.copy,
         ],
       },
       server: { port: devServerPort + 1 },

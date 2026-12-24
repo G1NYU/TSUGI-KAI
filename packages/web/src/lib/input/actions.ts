@@ -71,6 +71,11 @@ export const ACTIONS = {
     repeat: true,
   },
   'nav.select': { label: msg`Select`, group: 'navigation', keys: ['GamepadA'] },
+  'nav.controllerSearch': {
+    label: msg`Open controller search in Movies & TV`,
+    group: 'navigation',
+    keys: ['GamepadMenu'],
+  },
   'nav.menu': {
     label: msg`Options`,
     help: msg`Opens the menu of what is selected, as a right click does.`,
@@ -80,7 +85,7 @@ export const ACTIONS = {
   search: {
     label: msg`Search`,
     group: 'navigation',
-    keys: ['/', 'BrowserSearch', 'GamepadView'],
+    keys: ['/', 'BrowserSearch'],
   },
   home: { label: msg`Home`, group: 'navigation', keys: ['H', 'BrowserHome'] },
 
@@ -92,7 +97,7 @@ export const ACTIONS = {
   'player.playPause': {
     label: msg`Play or pause`,
     group: 'player',
-    keys: ['Space', 'K', 'MediaPlayPause', 'GamepadX', 'GamepadMenu'],
+    keys: ['Space', 'K', 'MediaPlayPause', 'GamepadX'],
   },
   'player.play': { label: msg`Play`, group: 'player', keys: ['MediaPlay'] },
   'player.pause': { label: msg`Pause`, group: 'player', keys: ['MediaPause'] },
@@ -121,13 +126,13 @@ export const ACTIONS = {
     label: msg`Previous chapter`,
     group: 'player',
     needs: 'chapters',
-    keys: ['PageDown', 'ChannelDown', 'GamepadLT'],
+    keys: ['PageDown', 'ChannelDown'],
   },
   'player.nextChapter': {
     label: msg`Next chapter`,
     group: 'player',
     needs: 'chapters',
-    keys: ['PageUp', 'ChannelUp', 'GamepadRT'],
+    keys: ['PageUp', 'ChannelUp'],
   },
   'player.skipSegment': {
     label: msg`Skip the intro or credits`,

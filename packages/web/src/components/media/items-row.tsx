@@ -26,6 +26,7 @@ export function ItemsRow({
   label,
   link,
   first,
+  showUnwatched = true,
 }: {
   id: string;
   parentId: string;
@@ -34,6 +35,7 @@ export function ItemsRow({
   label?: string | null;
   link: string;
   first: boolean;
+  showUnwatched?: boolean;
 }) {
   const { client } = useSession();
   const [ref, near] = useNear<HTMLElement>('400px', first);
@@ -72,12 +74,12 @@ export function ItemsRow({
             itemType={item.Type}
             watched={item.UserData?.Played}
             favourite={item.UserData?.IsFavorite}
-            unwatched={item.UserData?.UnplayedItemCount ?? undefined}
+            unwatched={showUnwatched ? item.UserData?.UnplayedItemCount ?? undefined : undefined}
             progress={progressOf(item)}
           />
         </ItemMenu>
       )),
-    [near, items, landscape, client]
+    [near, items, landscape, client, showUnwatched]
   );
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = pages;
   const more = React.useCallback(() => {

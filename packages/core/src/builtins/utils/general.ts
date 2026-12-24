@@ -249,7 +249,6 @@ interface SearchWithBgRefreshOptions<T> {
   searchCacheKey: string;
   bgCacheKey: string;
   cacheTTL: number;
-  emptyResultTTL?: number;
   fetchFn: () => Promise<T>;
   isEmptyResult: (result: T) => boolean;
   logger: Logger;
@@ -264,7 +263,7 @@ interface SearchWithBgRefreshOptions<T> {
  *
  * When no cached result exists:
  * - Performs the search synchronously
- * - Caches the result (`emptyResultTTL` if empty, `cacheTTL` otherwise)
+ * - Caches the result (unless empty)
  * - Records the refresh timestamp
  *
  * @param options - Configuration options for the search
@@ -278,7 +277,6 @@ export async function searchWithBackgroundRefresh<T>(
     bgCacheKey,
     searchCache,
     cacheTTL,
-    emptyResultTTL,
     fetchFn,
     isEmptyResult,
     logger,
@@ -292,7 +290,6 @@ export async function searchWithBackgroundRefresh<T>(
       searchCacheKey,
       bgCacheKey,
       cacheTTL,
-      emptyResultTTL,
       fetchFn,
       isEmptyResult,
       logger,
@@ -302,19 +299,13 @@ export async function searchWithBackgroundRefresh<T>(
 
   const result = await fetchFn();
 
+  // Don't cache empty results
   if (!isEmptyResult(result)) {
     await searchCache.set(searchCacheKey, result, cacheTTL);
     await bgRefreshCache.set(
       bgCacheKey,
       Date.now(),
-      appConfig.builtins.scrape.minimumBackgroundRefreshInterval
-    );
-  } else if (emptyResultTTL) {
-    await searchCache.set(searchCacheKey, result, emptyResultTTL);
-    await bgRefreshCache.set(
-      bgCacheKey,
-      Date.now(),
-      appConfig.builtins.scrape.minimumBackgroundRefreshInterval
+      appConfig.builtins.torrent.minimumBackgroundRefreshInterval
     );
   }
 
@@ -330,7 +321,6 @@ function triggerBackgroundRefresh<T>(options: {
   searchCacheKey: string;
   bgCacheKey: string;
   cacheTTL: number;
-  emptyResultTTL?: number;
   fetchFn: () => Promise<T>;
   isEmptyResult: (result: T) => boolean;
   logger: Logger;
@@ -340,7 +330,6 @@ function triggerBackgroundRefresh<T>(options: {
     bgCacheKey,
     searchCache,
     cacheTTL,
-    emptyResultTTL,
     fetchFn,
     isEmptyResult,
     logger,
@@ -351,7 +340,7 @@ function triggerBackgroundRefresh<T>(options: {
       const lastRefresh = await bgRefreshCache.get(bgCacheKey);
       const now = Date.now();
       const intervalMs =
-        appConfig.builtins.scrape.minimumBackgroundRefreshInterval * 1000;
+        appConfig.builtins.torrent.minimumBackgroundRefreshInterval * 1000;
 
       if (lastRefresh && now - lastRefresh < intervalMs) {
         // Not enough time has passed since last refresh
@@ -361,29 +350,16 @@ function triggerBackgroundRefresh<T>(options: {
       // Perform background refresh
       logger.debug(`Starting background refresh for: ${searchCacheKey}`);
       const freshResult = await fetchFn();
-      const refreshedAt = Date.now();
 
       // Update cache if result is not empty
       if (!isEmptyResult(freshResult)) {
         await searchCache.set(searchCacheKey, freshResult, cacheTTL, true);
         await bgRefreshCache.set(
           bgCacheKey,
-          refreshedAt,
-          appConfig.builtins.scrape.minimumBackgroundRefreshInterval
+          now,
+          appConfig.builtins.torrent.minimumBackgroundRefreshInterval
         );
         logger.info(`Background refreshed cache for: ${searchCacheKey}`);
-      } else if (emptyResultTTL) {
-        await searchCache.set(
-          searchCacheKey,
-          freshResult,
-          emptyResultTTL,
-          true
-        );
-        await bgRefreshCache.set(
-          bgCacheKey,
-          refreshedAt,
-          appConfig.builtins.scrape.minimumBackgroundRefreshInterval
-        );
       }
     } catch (error) {
       logger.error(

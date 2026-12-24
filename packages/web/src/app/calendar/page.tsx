@@ -20,12 +20,19 @@ import {
   itemTitle,
   progressOf,
 } from '@/lib/format';
-import { landscapeUrls } from '@/lib/artwork/urls';
+import { landscapeUrls, posterUrl } from '@/lib/artwork/urls';
 import { href, itemPath, navigate, to } from '@/lib/paths';
 import { PageBody } from '@/components/shell/page';
 import { Artwork } from '@/components/media/cards';
+import { MediaRow } from '@/components/media/media-row';
+import { MovieGlyph } from '@/components/movie-icons';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { Anchor } from '@/components/anchor';
+import { kaiEdition } from '@/lib/edition';
+import { usePageShown } from '@/lib/page-shown';
+import { SeriesDiscovery } from '@/components/shell/series-discovery';
+import { useKaiEditorialActions } from '@/app/kai/editorial-actions';
+import '@/components/shell/watch-catalogue-board.css';
 
 function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -84,13 +91,7 @@ const entryState = (item: BaseItemDto) => ({
   'data-in-progress': (progressOf(item) ?? 0) > 0 || undefined,
 });
 
-function EpisodeRow({
-  item,
-  onPick,
-}: {
-  item: BaseItemDto;
-  onPick?: () => void;
-}) {
+function EpisodeRow({ item }: { item: BaseItemDto }) {
   const { client } = useSession();
   const played = !!item.UserData?.Played;
   const subtitle = itemSubtitle(item);
@@ -101,7 +102,6 @@ function EpisodeRow({
       data-ui="calendar-entry"
       {...entryState(item)}
       data-focus="own"
-      onClick={onPick}
       className={cn(
         'flex items-center gap-3 rounded-xl p-1 transition-colors hover:bg-white/5 focus-visible:bg-white/10',
         played && 'text-[--muted]'
@@ -129,32 +129,17 @@ function EpisodeRow({
 
 const SHOWN_PER_DAY = 2;
 
-function airingDays(
-  days: Date[],
-  month: number,
-  byDay: Map<string, BaseItemDto[]>
-) {
-  const today = dayKey(new Date());
-  const shown = days.filter(
-    (d) => d.getMonth() === month && byDay.has(dayKey(d))
-  );
-  const upcoming = shown.findIndex((d) => dayKey(d) >= today);
-  return { today, shown, at: upcoming === -1 ? shown.length : upcoming };
-}
-
 function DayCell({
   day,
   items,
   outside,
   today,
-  start,
   onOpen,
 }: {
   day: Date;
   items: BaseItemDto[];
   outside: boolean;
   today: boolean;
-  start: boolean;
   onOpen(): void;
 }) {
   const { client } = useSession();
@@ -166,7 +151,6 @@ function DayCell({
     <div
       data-ui="calendar-day"
       data-today={today || undefined}
-      data-nav-start={start || undefined}
       role={items.length ? 'button' : undefined}
       tabIndex={items.length ? 0 : undefined}
       onClick={items.length ? onOpen : undefined}
@@ -271,8 +255,7 @@ function MonthGrid({
   byDay: Map<string, BaseItemDto[]>;
   onOpen(day: Date): void;
 }) {
-  const { today, shown, at } = airingDays(days, month, byDay);
-  const startDay = shown[at] ?? shown[0];
+  const today = dayKey(new Date());
   return (
     <div
       data-ui="calendar-grid"
@@ -296,7 +279,6 @@ function MonthGrid({
             items={byDay.get(dayKey(d)) ?? []}
             outside={d.getMonth() !== month}
             today={dayKey(d) === today}
-            start={d === startDay}
             onOpen={() => onOpen(d)}
           />
         ))}
@@ -319,8 +301,12 @@ function Agenda({
   byDay: Map<string, BaseItemDto[]>;
   current: boolean;
 }) {
-  const { today, shown, at } = airingDays(days, month, byDay);
-  const startDay = shown[at] ?? shown[0];
+  const today = dayKey(new Date());
+  const shown = days.filter(
+    (d) => d.getMonth() === month && byDay.has(dayKey(d))
+  );
+  const upcoming = shown.findIndex((d) => dayKey(d) >= today);
+  const at = upcoming === -1 ? shown.length : upcoming;
   const airsToday = at < shown.length && dayKey(shown[at]) === today;
   const start = React.useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -361,7 +347,6 @@ function Agenda({
           <section
             ref={i === at && airsToday ? start : undefined}
             data-today={dayKey(d) === today || undefined}
-            data-nav-start={d === startDay || undefined}
             className={cn('space-y-2', START)}
           >
             <h2
@@ -383,14 +368,93 @@ function Agenda({
   );
 }
 
+/** Keep the same shelf geometry as public release cards, but retain the exact AIO
+ * episode route rather than looking the show up again through another provider. */
+function KaiPersonalReleaseCard({ item }: { item: BaseItemDto }) {
+  const { client } = useSession();
+  const title = itemTitle(item);
+  const subtitle = itemSubtitle(item);
+  const date = item.PremiereDate;
+  return (
+    <article className="tsugi-release-card rounded-[11px] !bg-transparent" data-ui="calendar-entry" {...entryState(item)}>
+      <Anchor
+        className="tsugi-release-card-open"
+        href={href(itemPath(item))}
+        data-ui="release-calendar-card"
+        data-focus="own"
+      >
+        <span className="tsugi-watch-calendar-art">
+          <Artwork src={(width) => posterUrl(client, item, { maxWidth: width })} alt="" />
+        </span>
+        <span className="tsugi-release-card-copy">
+          <span className="tsugi-release-card-title"><strong title={title}>{title}</strong></span>
+          {subtitle && <small className="tsugi-release-episode" title={subtitle} data-ui="calendar-entry-subtitle">{subtitle}</small>}
+          {date && <span className="tsugi-release-card-meta">
+            <span className="tsugi-release-clock"><time dateTime={date}>{dateFormat({ weekday: 'short', month: 'short', day: 'numeric' }).format(airDay(date))}</time></span>
+            {airTime(date) && <small>{airTime(date)}</small>}
+          </span>}
+          <span className="tsugi-release-card-bottom">
+            <span className="tsugi-release-view"><span><Trans>View</Trans></span><MovieGlyph name="forward" /></span>
+          </span>
+        </span>
+      </Anchor>
+    </article>
+  );
+}
+
+function KaiPersonalReleaseShelf({items, month, loading, error, retry}: {
+  items: BaseItemDto[];
+  month: string;
+  loading: boolean;
+  error: boolean;
+  retry(): void;
+}) {
+  const heading = <div className="tsugi-release-day"><h2 data-ui="kai-personal-calendar-title"><Trans>My upcoming releases</Trans></h2></div>;
+  return <section className="tsugi-watch-board min-w-0" data-ui="kai-personal-releases">
+    <div data-calendar>
+      <section className="tsugi-release-shelf">
+        {items.length > 0
+          ? <MediaRow contained animateCards={false} shape="wide" itemClass="tsugi-release-slide" header={heading} id={'kai:personal-releases:' + month}>
+              {items.map(item => <KaiPersonalReleaseCard key={item.Id} item={item} />)}
+            </MediaRow>
+          : heading}
+        {error ? <div className="flex items-center gap-3 text-[--muted]"><p role="status"><Trans>Could not load the calendar</Trans></p><Button size="sm" intent="gray-subtle" onClick={retry}><Trans>Retry</Trans></Button></div>
+          : loading ? <p role="status" className="tsugi-watch-muted"><Trans>Loading upcoming episodes…</Trans></p>
+          : items.length === 0 && <p className="tsugi-watch-muted"><Trans>No upcoming episode dates were provided for your series.</Trans></p>}
+      </section>
+    </div>
+  </section>;
+}
+
+const noSources:never[]=[];
+function KaiPublicReleases(){
+  const active=usePageShown();
+  const {openTitle,cardActions,notice}=useKaiEditorialActions(active);
+  return <section className="tsugi-watch-board min-w-0" data-ui="kai-public-releases">
+    {notice&&<p role="status">{notice}</p>}
+    <SeriesDiscovery active={active} busy={false} profileId={0} sources={noSources} following={noSources}
+      calendarOnly personalCalendar={false} openTitle={openTitle} cardActions={cardActions}/>
+  </section>;
+}
 export function CalendarPage({ month }: { month?: string }) {
   const first = parseMonth(month);
   const days = gridDays(first, React.useMemo(weekStart, []));
   const [openDay, setOpenDay] = React.useState<Date | null>(null);
+  const [monthView, setMonthView] = React.useState(false);
+  const now = new Date();
+  const current = monthKey(first) === monthKey(now);
+  const today = dayKey(now);
+  const upcomingEnd = new Date(now);
+  upcomingEnd.setDate(upcomingEnd.getDate() + 30);
   // A day either side, for dates that arrive as midnight UTC.
-  const from = new Date(days[0]);
+  const from = new Date(kaiEdition && current && !monthView ? now : days[0]);
+  from.setHours(0, 0, 0, 0);
   from.setDate(from.getDate() - 1);
   const until = new Date(days[days.length - 1]);
+  if (kaiEdition && current && !monthView && upcomingEnd > until) {
+    until.setTime(upcomingEnd.getTime());
+    until.setHours(0, 0, 0, 0);
+  }
   until.setDate(until.getDate() + 2);
   const calendar = useCalendar(from, until);
 
@@ -403,7 +467,10 @@ export function CalendarPage({ month }: { month?: string }) {
   const inMonth = days.some(
     (d) => d.getMonth() === first.getMonth() && byDay.has(dayKey(d))
   );
-  const current = monthKey(first) === monthKey(new Date());
+  const personalItems = [...byDay.entries()]
+    .filter(([day]) => current ? day >= today && day <= dayKey(upcomingEnd) : day.startsWith(monthKey(first)))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([, items]) => items);
   const go = (offset: number) =>
     navigate(
       to.calendar(
@@ -420,7 +487,7 @@ export function CalendarPage({ month }: { month?: string }) {
           className="flex flex-wrap items-center gap-x-4 gap-y-2"
         >
           <h1 data-ui="page-title" className="text-3xl font-bold">
-            <Trans>Calendar</Trans>
+            {kaiEdition?<Trans>Release calendar</Trans>:<Trans>Calendar</Trans>}
           </h1>
           <div data-ui="calendar-nav" className="flex items-center gap-1">
             <IconButton
@@ -454,6 +521,10 @@ export function CalendarPage({ month }: { month?: string }) {
               />
             )}
           </div>
+          {kaiEdition && <div className="flex items-center gap-1" role="group" aria-label={t`Calendar`}>
+            <Button size="sm" intent={monthView ? 'gray-subtle' : 'gray-outline'} aria-pressed={!monthView} onClick={() => setMonthView(false)}><Trans>Upcoming</Trans></Button>
+            <Button size="sm" intent={monthView ? 'gray-outline' : 'gray-subtle'} aria-pressed={monthView} onClick={() => setMonthView(true)}><Trans>Calendar</Trans></Button>
+          </div>}
           {!current && (
             <Button
               data-ui="calendar-today"
@@ -467,7 +538,9 @@ export function CalendarPage({ month }: { month?: string }) {
           )}
         </div>
 
-        {calendar.isError ? (
+        {kaiEdition && !monthView ? (
+          <KaiPersonalReleaseShelf items={personalItems} month={monthKey(first)} loading={calendar.isLoading} error={calendar.isError} retry={() => void calendar.refetch()} />
+        ) : calendar.isError ? (
           <LuffyError title={t`Could not load the calendar`} />
         ) : (
           <>
@@ -502,6 +575,7 @@ export function CalendarPage({ month }: { month?: string }) {
           </>
         )}
       </div>
+      {kaiEdition&&<KaiPublicReleases/>}
       <Modal
         data-ui="dialog"
         data-name="calendar-day"
@@ -512,11 +586,7 @@ export function CalendarPage({ month }: { month?: string }) {
       >
         <div className="space-y-1">
           {(openDay ? (byDay.get(dayKey(openDay)) ?? []) : []).map((item) => (
-            <EpisodeRow
-              key={item.Id}
-              item={item}
-              onPick={() => setOpenDay(null)}
-            />
+            <EpisodeRow key={item.Id} item={item} />
           ))}
         </div>
       </Modal>

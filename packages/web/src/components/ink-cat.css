@@ -1,0 +1,14 @@
+.tsugi-ink-cat .head{transform-origin:125px 154px}.tsugi-ink-cat .ear-left{transform-origin:87px 80px}.tsugi-ink-cat .ear-right{transform-origin:169px 80px}.tsugi-ink-cat .tail{transform-origin:165px 245px}.tsugi-ink-cat .forepaw{transform-origin:203px 229px}.tsugi-ink-cat .page{transform-origin:125px 204px;transition:transform 300ms cubic-bezier(.25,.7,.25,1),opacity 300ms ease}.tsugi-ink-cat.turn .page{transform:translateY(-9px) scaleX(-1);opacity:.86}.tsugi-ink-cat .forepaw{transition:transform 300ms cubic-bezier(.25,.7,.25,1)}.tsugi-ink-cat.turn .forepaw{transform:translate(-28px,-24px) rotate(-18deg)}.tsugi-ink-cat .eyes-rest{display:none}.tsugi-ink-cat[data-idle=true] .eyes-rest{display:inline}.tsugi-ink-cat[data-idle=true] .eyes-open{display:none}.tsugi-ink-cat .eyes-satisfied{display:none}.tsugi-ink-cat[data-celebrate=true] .eyes-satisfied{display:inline}.tsugi-ink-cat[data-celebrate=true] .eyes-open,.tsugi-ink-cat[data-celebrate=true] .eyes-rest{display:none}.tsugi-ink-cat .eye-gaze{transition:transform 160ms ease}.tsugi-ink-cat[data-cat=reader] .eye-gaze,.tsugi-ink-cat[data-cat=both] .eye-gaze{transform:translateY(5px)}.tsugi-ink-cat .ear-left,.tsugi-ink-cat .ear-right,.tsugi-ink-cat .head,.tsugi-ink-cat .tail{will-change:transform}.tsugi-ink-cat[data-idle=true] .tail{will-change:auto}.tsugi-ink-cat .music-notes{pointer-events:none}@media(prefers-reduced-motion:reduce){.tsugi-ink-cat .music-notes{display:none}}
+@media(prefers-reduced-motion:reduce){.tsugi-ink-cat .head,.tsugi-ink-cat .tail,.tsugi-ink-cat .forepaw,.tsugi-ink-cat .ear-left,.tsugi-ink-cat .ear-right,.tsugi-ink-cat .page,.tsugi-ink-cat .eye-gaze{transform:none!important;transition:none!important}}
+
+/* Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. Preserve the approved ink art. */
+.tsugi-ink-cat { display:block; width:100%; height:100%; pointer-events:none; }
+.tsugi-listening-spirit[data-mascot='builtin'] { transform:none; aspect-ratio:250 / 280; }
+.tsugi-reading-cat-gutter { flex:none; width:112px; display:flex; align-items:flex-end; padding:8px 4px; background:var(--tsugi-surface); pointer-events:none; }
+/* A wide window can still be short. Fit the shared artwork inside the actual
+   reading space rather than allowing it to rise into the reader toolbar. */
+.tsugi-reading-cat-gutter .tsugi-ink-cat { height:auto; max-block-size:100%; aspect-ratio:250 / 280; }
+.tsugi-book-reading-body { display:flex; flex:1; min-height:0; min-width:0; gap:0; }
+.tsugi-book-reading-body > iframe { min-width:0; }
+.yomi-book-reader[data-fullscreen='true'] .tsugi-book-reading-body,.yomi-book-reader:fullscreen .tsugi-book-reading-body { flex:1; min-height:0; }
+@media(max-width:999px) { .tsugi-reading-cat-gutter { display:none; } }

@@ -1,3 +1,4 @@
+import { CompactSearch } from '@/components/shell/search-controls';
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
@@ -23,7 +24,6 @@ import { TextInput } from '@aiostreams/ui/text-input';
 import { Tooltip } from '@aiostreams/ui/tooltip';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { useQueryClient } from '@tanstack/react-query';
-import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import {
@@ -46,7 +46,7 @@ import {
 } from '@/lib/playback/sources';
 import { usePlay } from '@/features/player/use-play';
 import { currentHost } from '@/lib/hosts';
-import { focusOn, keyboardFocus, tab } from '@/lib/input';
+import { focusOn, keyboardFocus, tab, tabList } from '@/lib/input';
 import { clock } from '@/lib/format';
 import { cn } from '@aiostreams/ui/core/styling';
 import { backdropUrl, landscapeUrl } from '@/lib/artwork/urls';
@@ -56,9 +56,8 @@ import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import { compileQuery, versionText } from '@/lib/versions';
 import { matchBadges } from '@/lib/badges';
 import { CachedImage } from '@/components/cached-image';
-import { PillRow } from '@/components/pill-row';
 import { BadgeChip, useBadges } from './version-badges';
-import { useQuickFilters } from './quick-filters';
+import { VersionFrame } from './version-frame';
 
 export interface Request {
   item: BaseItemDto;
@@ -117,7 +116,7 @@ export function Versions({
   const download = request.download;
   const [startMs, setStartMs] = React.useState(request.startMs);
   const [filter, setFilter] = React.useState('');
-  const quickFilters = useQuickFilters();
+  const [quickFilters] = useSetting(settings.playback.quickFilters);
   const [quickName, setQuickName] = React.useState<string | null>(null);
   const badges = useBadges();
   const sources = React.useMemo(
@@ -259,7 +258,7 @@ export function Versions({
     '(max-height: 500px) and (pointer: coarse)'
   );
   const filtering =
-    sources.length >= FILTER_FROM && !tvLayout() && !phoneLandscape;
+    sources.length >= FILTER_FROM && !currentHost().tv && !phoneLandscape;
   const loadError = info.error?.message ?? '';
   const searchAgain = canRefresh && (
     <Tooltip
@@ -292,17 +291,18 @@ export function Versions({
     </p>
   );
   const quickRow = !!quick.length && !!sources.length && (
-    <PillRow
+    <div
       data-ui="versions-quick"
       data-nav-group
+      {...tabList}
       aria-label={t`Quick filters`}
-      selected={chosen ? quick.indexOf(chosen) + 1 : 0}
+      className="-m-1 flex gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
     >
       <Button
         data-ui="versions-quick-filter"
         size="sm"
         intent={chosen ? 'gray-subtle' : 'white'}
-        className="rounded-full"
+        className="flex-none rounded-full"
         {...tab(!chosen, () => setQuickName(null), 0)}
         onClick={() => setQuickName(null)}
       >
@@ -314,7 +314,7 @@ export function Versions({
           data-ui="versions-quick-filter"
           size="sm"
           intent={chosen === q ? 'white' : 'gray-subtle'}
-          className="rounded-full"
+          className="flex-none rounded-full"
           {...tab(chosen === q, () => setQuickName(q.name), 0)}
           data-count={q.count}
           data-empty={!q.count || undefined}
@@ -322,10 +322,10 @@ export function Versions({
           onClick={() => setQuickName(q.name)}
         >
           {q.name}
-          <span className="ms-1.5 opacity-60">{q.count}</span>
+          <span data-count-badge="compact" className="ms-1.5">{q.count}</span>
         </Button>
       ))}
-    </PillRow>
+    </div>
   );
   const resumeAt = clock(request.startMs);
   // A version switched to while playing carries on where it was.
@@ -431,13 +431,12 @@ export function Versions({
           {downloadHint}
           {resumeToggle}
           {filtering && (
-            <TextInput
+            <CompactSearch
               data-ui="versions-filter"
               value={filter}
-              onValueChange={setFilter}
+              onChange={event=>setFilter(event.currentTarget.value)}
               placeholder={t`Filter versions`}
-              leftIcon={<BiSearch />}
-              className="rounded-full"
+              aria-label={t`Filter versions`}
             />
           )}
           {quickRow}
@@ -528,12 +527,10 @@ export function Versions({
                 ]),
           ];
           return (
-            <div
+            <VersionFrame
               key={source.Id}
-              data-ui="version"
               data-playing={source.Id === request.playing || undefined}
               data-cached={source.aiostreams?.cached || undefined}
-              className="group/version relative flex items-start rounded-xl border border-white/5 bg-white/[0.03] transition-colors [contain-intrinsic-size:auto_7rem] [content-visibility:auto] hover:border-white/10 hover:bg-white/[0.06]"
             >
               <button
                 type="button"
@@ -576,7 +573,7 @@ export function Versions({
                   <span
                     data-ui="version-name"
                     className={cn(
-                      'block whitespace-pre-line text-sm font-medium [overflow-wrap:anywhere]',
+                      'block whitespace-pre-wrap text-sm font-medium [overflow-wrap:anywhere]',
                       !compact && 'sm:text-base'
                     )}
                   >
@@ -586,7 +583,7 @@ export function Versions({
                     <span
                       data-ui="version-description"
                       className={cn(
-                        'block whitespace-pre-line text-xs text-gray-300 [overflow-wrap:anywhere]',
+                        'block whitespace-pre-wrap text-xs text-gray-300 [overflow-wrap:anywhere]',
                         !compact && 'sm:text-sm'
                       )}
                     >
@@ -669,7 +666,7 @@ export function Versions({
                   ))}
                 </div>
               )}
-            </div>
+            </VersionFrame>
           );
         })}
 
@@ -700,54 +697,45 @@ function Notice({ notice }: { notice: SourceInfo }) {
       data-ui="version-notice"
       data-type={type}
       className={cn(
-        'flex items-start rounded-xl border',
+        'flex items-start gap-3 rounded-xl border p-3',
         error
           ? 'border-red-500/20 bg-red-950/20'
           : 'border-dashed border-white/10'
       )}
     >
-      <div
-        tabIndex={0}
-        data-ui="version-notice-text"
-        data-focus="own"
-        className="flex min-w-0 flex-1 items-start gap-3 rounded-xl p-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[--ring]"
+      <span
+        className={cn(
+          'mt-0.5 flex-none text-lg',
+          error ? 'text-red-300' : 'text-[--muted]'
+        )}
       >
-        <span
-          className={cn(
-            'mt-0.5 flex-none text-lg',
-            error ? 'text-red-300' : 'text-[--muted]'
-          )}
-        >
-          {NOTICE_ICONS[type] ?? <BiInfoCircle />}
-        </span>
-        <div className="min-w-0 flex-1 select-text space-y-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">
-          {name.trim() && (
-            <p className={cn('font-medium', error && 'text-red-300')}>
-              {name.trim()}
-            </p>
-          )}
-          {description.trim() && (
-            <p className="text-[--muted]">{description.trim()}</p>
-          )}
-        </div>
+        {NOTICE_ICONS[type] ?? <BiInfoCircle />}
+      </span>
+      <div className="min-w-0 flex-1 select-text space-y-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">
+        {name.trim() && (
+          <p className={cn('font-medium', error && 'text-red-300')}>
+            {name.trim()}
+          </p>
+        )}
+        {description.trim() && (
+          <p className="text-[--muted]">{description.trim()}</p>
+        )}
       </div>
       {externalUrl && (
-        <div className="flex-none p-2">
-          <Tooltip
-            trigger={
-              <IconButton
-                size="sm"
-                intent="gray-basic"
-                className="rounded-full"
-                icon={<BiLinkExternal />}
-                aria-label={t`Open link`}
-                onClick={() => window.open(externalUrl, '_blank', 'noopener')}
-              />
-            }
-          >
-            <Trans>Open link</Trans>
-          </Tooltip>
-        </div>
+        <Tooltip
+          trigger={
+            <IconButton
+              size="sm"
+              intent="gray-basic"
+              className="flex-none rounded-full"
+              icon={<BiLinkExternal />}
+              aria-label={t`Open link`}
+              onClick={() => window.open(externalUrl, '_blank', 'noopener')}
+            />
+          }
+        >
+          <Trans>Open link</Trans>
+        </Tooltip>
       )}
     </div>
   );

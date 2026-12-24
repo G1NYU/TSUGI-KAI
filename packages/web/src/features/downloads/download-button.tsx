@@ -14,10 +14,8 @@ import {
   useMayDownload,
 } from '@/lib/downloads';
 import { navigate, to } from '@/lib/paths';
-import { seasonLabel } from '@/lib/format';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useVersionPicker } from '@/features/versions/version-picker';
-import { useEpisodeChoice } from './choose-episodes';
 
 /** Fills with the download; spins while there is nothing to measure yet. */
 export function ProgressRing({ percent }: { percent: number | null }) {
@@ -94,6 +92,8 @@ export function DownloadButton({
   if (!downloadsHost() || (!download && !mayDownload)) return null;
   const state = download?.state;
   const label = describe(download);
+  const progress = download && (download.state==='downloading'||download.state==='paused')
+    ? percentOf(download) : null;
   const icon = !download ? (
     <BiDownload />
   ) : state === 'done' || state === 'sent' ? (
@@ -116,7 +116,10 @@ export function DownloadButton({
               : 'gray-subtle'
           }
           className={cn('rounded-full', className)}
-          icon={icon}
+          data-measured={progress!=null||undefined}
+          icon={progress==null?icon:<span aria-hidden="true" className="tsugi-transfer-percent">
+            <span style={{transform:'scaleX('+progress/100+')'}}/>{progress}%
+          </span>}
           aria-label={label}
           onClick={() =>
             download ? navigate(to.downloads) : picker.download([item])
@@ -129,7 +132,7 @@ export function DownloadButton({
   );
 }
 
-/** A show's downloads: the season on screen or all of it, everything, what is unwatched, or a range picked on the page. */
+/** A show's downloads: the season on screen or all of it, everything or what is unwatched. */
 export function ShowDownloadMenu({
   series,
   season,
@@ -142,8 +145,7 @@ export function ShowDownloadMenu({
   const picker = useVersionPicker();
   const episodes = useEpisodesToDownload();
   const mayDownload = useMayDownload();
-  const choice = useEpisodeChoice();
-  const seasonName = season && seasonLabel(season);
+  const seasonName = season?.Name;
   if (!mayDownload) return null;
   const run = (opts: { seasonId?: string; unwatched?: boolean }) =>
     void episodes(series.Id!, opts).then(
@@ -158,7 +160,6 @@ export function ShowDownloadMenu({
       data-ui="download-menu"
       trigger={
         <IconButton
-          ref={choice?.opener}
           data-ui="item-action"
           data-name="download"
           intent="gray-subtle"
@@ -171,7 +172,7 @@ export function ShowDownloadMenu({
       {season && (
         <>
           <DropdownMenuItem onClick={() => run({ seasonId: season.Id! })}>
-            {seasonName || t`This season`}
+            {season.Name ?? t`This season`}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => run({ seasonId: season.Id!, unwatched: true })}
@@ -188,11 +189,6 @@ export function ShowDownloadMenu({
       <DropdownMenuItem onClick={() => run({ unwatched: true })}>
         <Trans>Everything unwatched</Trans>
       </DropdownMenuItem>
-      {choice && (
-        <DropdownMenuItem onClick={choice.start}>
-          <Trans>Choose episodes</Trans>
-        </DropdownMenuItem>
-      )}
     </DropdownMenu>
   );
   return (

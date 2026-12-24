@@ -16,7 +16,7 @@ import {
   READABLE_SUBTITLE_TYPES,
 } from '@/lib/subtitles/files';
 import type { FileSubtitle } from '@/lib/subtitles/file-subtitle';
-import { subtitleHeight, subtitleScale } from '@/lib/subtitles/style';
+import { subtitleHeight } from '@/lib/subtitles/style';
 import {
   pictureBox,
   type PictureSurface,
@@ -36,7 +36,7 @@ import {
   onFullscreenChange,
   toggleDocumentFullscreen,
 } from './fullscreen';
-import { askGpuAdapter, canPlayWithWebGpu } from './player-choice';
+import { canPlayWithWebGpu } from './player-choice';
 import {
   drawSubtitle,
   fetchCues,
@@ -193,7 +193,6 @@ export function webGpuEngine(
     let subtitle: string | null = null;
     let delayMs = 0;
     let height = subtitleHeight();
-    let sizeScale = subtitleScale();
     let layer: SubtitleLayer | null = null;
     let assFailed = false;
     let embedded: EmbeddedSubtitles | null = null;
@@ -371,7 +370,7 @@ export function webGpuEngine(
         id,
         { own: ownTracks, embedded, server: subtitles },
         surface,
-        { delayMs, height, scale: sizeScale },
+        { delayMs, height },
         {
           assFailed,
           onAssFail() {
@@ -508,7 +507,7 @@ export function webGpuEngine(
     };
 
     const open = async (next: EngineFile, load: number) => {
-      const module = (await askGpuAdapter()) ? await loadModule() : null;
+      const module = await loadModule();
       const el = video.current;
       const container = el?.parentElement;
       if (load !== opening) return;
@@ -666,9 +665,7 @@ export function webGpuEngine(
       },
       setStyle(next) {
         height = next.height;
-        sizeScale = subtitleScale(next.subtitleStyle);
         layer?.setHeight(next.height);
-        layer?.setScale(sizeScale);
         if (next.fit !== fit) layer?.place();
         fit = next.fit;
       },

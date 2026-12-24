@@ -12,7 +12,7 @@ import {
   LuChevronRight,
   LuCrop,
   LuEar,
-  LuFilePlus,
+  LuUpload,
   LuGalleryVerticalEnd,
   LuGauge,
   LuLayers,
@@ -36,21 +36,12 @@ import {
 } from 'react-icons/lu';
 import {
   DropdownMenu,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
 } from '@aiostreams/ui/dropdown-menu';
 import { cn } from '@aiostreams/ui/core/styling';
-import { mergeRefs } from '@aiostreams/ui/core/utils';
-import { tvLayout } from '@/lib/device';
-import {
-  subtitleTypeLabel,
-  toggleStats,
-  type PlayerController,
-  type PlayerStats,
-  type Track,
-} from '@/lib/playback/controller';
-import { tagName } from '@/lib/languages';
+import { currentHost } from '@/lib/hosts';
+import type { PlayerController, Track } from '@/lib/playback/controller';
 import {
   settings,
   useSetting,
@@ -73,11 +64,7 @@ import {
   stepSubtitleSize,
   subtitleSizeLabel,
 } from '@/lib/subtitles/style';
-import {
-  byLanguage,
-  type LanguageGroup,
-  type PlayingRelease,
-} from '@/lib/subtitles/tracks';
+import { splitByLanguage } from '@/lib/subtitles/tracks';
 import {
   subtitleLanguages,
   usePlaybackPrefs,
@@ -97,21 +84,6 @@ interface MenuPage {
   content: React.ReactNode;
 }
 
-/** A row in the list that opens its own options in the menu's place. */
-interface OptionGroup {
-  id: string;
-  label: string;
-  detail?: string;
-  sections: { heading: string; options: Track[] }[];
-}
-
-type MenuRow = Track | OptionGroup;
-
-const isGroup = (row: MenuRow): row is OptionGroup => 'sections' in row;
-
-const optionsOf = (group: OptionGroup) =>
-  group.sections.flatMap((s) => s.options);
-
 function Menu({
   name,
   label,
@@ -122,27 +94,28 @@ function Menu({
   open,
   onOpenChange,
   action,
+  extraAction,
   pages = [],
   more,
 }: {
   name: string;
   label: string;
   icon: React.ReactNode;
-  options: MenuRow[];
+  options: Track[];
   value: string | null;
   onSelect(id: string | null): void;
   open: boolean;
   onOpenChange(open: boolean): void;
   action?: { name: string; label: string; icon: React.ReactNode; run(): void };
+  extraAction?: { name: string; label: string; icon: React.ReactNode; run(): void };
   pages?: MenuPage[];
   /** Listed after a press on `label`, which stands in for them until the menu closes. */
-  more?: { label: string; options: MenuRow[] };
+  more?: { label: string; options: Track[] };
 }) {
   const [expanded, setExpanded] = React.useState(false);
   const [pageName, setPageName] = React.useState<string | null>(null);
   const firstMore = React.useRef<HTMLDivElement>(null);
   const back = React.useRef<HTMLDivElement>(null);
-  const pageStart = React.useRef<HTMLDivElement>(null);
   const rows = React.useRef(new Map<string, HTMLDivElement>());
   const left = React.useRef<string | null>(null);
   React.useEffect(() => {
@@ -155,60 +128,37 @@ function Menu({
     if (expanded) firstMore.current?.focus();
   }, [expanded]);
   React.useEffect(() => {
-    if (pageName) (pageStart.current ?? back.current)?.focus();
+    if (pageName) back.current?.focus();
     else if (left.current) rows.current.get(left.current)?.focus();
   }, [pageName]);
   const page = pages.find((p) => p.name === pageName);
-  const group = [...options, ...(more?.options ?? [])].find(
-    (row): row is OptionGroup => isGroup(row) && row.id === pageName
-  );
-  const opened = page ?? group;
-  const chosen = (row: MenuRow) =>
-    isGroup(row)
-      ? optionsOf(row).some((o) => o.id === (value ?? ''))
-      : (value ?? '') === row.id;
-  const openPage = (name: string) => {
-    left.current = name;
-    setPageName(name);
-  };
-  const keep = (name: string) => (el: HTMLDivElement | null) => {
-    if (el) rows.current.set(name, el);
-    else rows.current.delete(name);
-  };
-  const item = (row: MenuRow, ref?: React.Ref<HTMLDivElement>) => (
+  const item = (option: Track, ref?: React.Ref<HTMLDivElement>) => (
     <DropdownMenuItem
-      key={row.id}
-      ref={isGroup(row) ? mergeRefs([ref, keep(row.id)]) : ref}
+      key={option.id}
+      ref={ref}
       data-ui="player-menu-item"
-      data-selected={chosen(row) || undefined}
-      onSelect={(e) => {
-        if (!isGroup(row)) return onSelect(row.id === '' ? null : row.id);
-        e.preventDefault();
-        openPage(row.id);
-      }}
+      data-selected={(value ?? '') === option.id || undefined}
+      onClick={() => onSelect(option.id === '' ? null : option.id)}
     >
       <LuCheck
-        className={cn('flex-none', chosen(row) ? 'opacity-100' : 'opacity-0')}
+        className={cn(
+          'flex-none',
+          (value ?? '') === option.id ? 'opacity-100' : 'opacity-0'
+        )}
       />
-      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-        {row.label}
-        {row.detail && (
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        {option.label}
+        {option.detail && (
           <span
             data-name="detail"
             className="line-clamp-2 text-[0.8em] text-gray-400"
           >
-            {row.detail}
+            {option.detail}
           </span>
         )}
       </span>
-      {isGroup(row) && (
-        <LuChevronRight className="!me-0 ms-1 flex-none rtl:-scale-x-100" />
-      )}
     </DropdownMenuItem>
   );
-  const inGroup = group && optionsOf(group);
-  const groupStart =
-    inGroup?.find((o) => o.id === (value ?? '')) ?? inGroup?.[0];
   return (
     <DropdownMenu
       data-ui="player-menu"
@@ -219,7 +169,7 @@ function Menu({
       open={open}
       onOpenChange={onOpenChange}
       onEscapeKeyDown={(e) => {
-        if (!opened) return;
+        if (!page) return;
         e.preventDefault();
         setPageName(null);
       }}
@@ -228,14 +178,14 @@ function Menu({
         const at = document.activeElement;
         if (at && at !== document.body) e.preventDefault();
       }}
-      className="flex max-h-[60vh] min-w-[12rem] max-w-[min(22rem,90vw)] flex-col bg-gray-950/95"
+      className={cn("flex max-h-[60vh] min-w-[12rem] max-w-[min(22rem,90vw)] flex-col bg-gray-950/95",name==="subtitles"&&"tsugi-legacy-subtitles")}
       trigger={
         <ControlButton name={name} label={label}>
           {icon}
         </ControlButton>
       }
     >
-      {opened ? (
+      {page ? (
         <>
           <DropdownMenuItem
             ref={back}
@@ -248,22 +198,14 @@ function Menu({
             }}
           >
             <LuChevronLeft className="flex-none rtl:-scale-x-100" />
-            {opened.label}
+            {page.label}
           </DropdownMenuItem>
           <div
             data-ui="player-menu-page"
-            data-name={page?.name ?? group?.id}
+            data-name={page.name}
             className="-mx-2 min-h-0 overflow-y-auto px-2"
           >
-            {page?.content ??
-              group?.sections.map((section) => (
-                <DropdownMenuGroup key={section.heading}>
-                  <DropdownMenuLabel>{section.heading}</DropdownMenuLabel>
-                  {section.options.map((option) =>
-                    item(option, option === groupStart ? pageStart : undefined)
-                  )}
-                </DropdownMenuGroup>
-              ))}
+            {page.content}
           </div>
         </>
       ) : (
@@ -279,12 +221,16 @@ function Menu({
                 {pages.map((p) => (
                   <DropdownMenuItem
                     key={p.name}
-                    ref={keep(p.name)}
+                    ref={(el) => {
+                      if (el) rows.current.set(p.name, el);
+                      else rows.current.delete(p.name);
+                    }}
                     data-ui="player-menu-action"
                     data-name={p.name}
                     onSelect={(e) => {
                       e.preventDefault();
-                      openPage(p.name);
+                      left.current = p.name;
+                      setPageName(p.name);
                     }}
                   >
                     {p.icon}
@@ -320,58 +266,18 @@ function Menu({
                     {more.label}
                   </DropdownMenuItem>
                 ))}
-              {action && (
-                <DropdownMenuItem
-                  data-ui="player-menu-action"
-                  data-name={action.name}
-                  onClick={action.run}
-                >
-                  {action.icon}
-                  {action.label}
+              {[action, extraAction].map((a) => a && (
+                <DropdownMenuItem key={a.name} data-ui="player-menu-action" data-name={a.name} onClick={a.run}>
+                  {a.icon}
+                  {a.label}
                 </DropdownMenuItem>
-              )}
+              ))}
             </div>
           </div>
         </>
       )}
     </DropdownMenu>
   );
-}
-
-function languageRow(
-  group: LanguageGroup<Track>,
-  current: string | null
-): MenuRow {
-  if (group.tracks.length === 1) return group.tracks[0];
-  const options = group.tracks.map((track) => {
-    const kind = track.facts && subtitleTypeLabel(track.facts);
-    return {
-      ...track,
-      label: kind ?? track.detail ?? track.label,
-      detail: kind && track.detail !== kind ? track.detail : undefined,
-    };
-  });
-  const headings: Record<NonNullable<Track['origin']>, string> = {
-    added: t`Added`,
-    file: t`Embedded`,
-    server: t`External`,
-  };
-  const count = options.length;
-  return {
-    id: `language:${group.lang ?? ''}`,
-    label: group.lang
-      ? (tagName(group.lang) ?? group.lang)
-      : t`Unknown language`,
-    detail:
-      options.find((o) => o.id === current)?.label ??
-      plural(count, { one: '# subtitle', other: '# subtitles' }),
-    sections: Object.entries(headings)
-      .map(([origin, heading]) => ({
-        heading,
-        options: options.filter((o) => o.origin === origin),
-      }))
-      .filter((s) => s.options.length > 0),
-  };
 }
 
 export const fitLabel = (fit: VideoFit) =>
@@ -382,19 +288,6 @@ const FIT_ICONS: Record<VideoFit, React.ReactNode> = {
   crop: <LuCrop />,
   stretch: <LuStretchHorizontal />,
 };
-
-function StatsButton({ stats }: { stats: PlayerStats }) {
-  return (
-    <ControlButton
-      name="statistics"
-      label={t`Statistics`}
-      aria-pressed={!!stats.page}
-      onClick={() => toggleStats(stats)}
-    >
-      <LuActivity />
-    </ControlButton>
-  );
-}
 
 function FitButton({ notice }: { notice: (text: string) => void }) {
   const [fit, setFit] = useSetting(settings.video.fit);
@@ -670,6 +563,7 @@ export function OptionButtons({
   player,
   onMenu,
   onVersions,
+  onOpenSubtitles,
   onEpisodes,
   onChapters,
   onChannels,
@@ -679,13 +573,13 @@ export function OptionButtons({
   onSyncToLine,
   onParty,
   quality,
-  release,
   notice,
 }: {
   player: PlayerController;
   onMenu(open: boolean): void;
   onParty?: () => void;
   onVersions?: () => void;
+  onOpenSubtitles?: () => void;
   onEpisodes?: () => void;
   onChapters?: () => void;
   onChannels?: () => void;
@@ -694,21 +588,20 @@ export function OptionButtons({
   onSyncByEar(): void;
   onSyncToLine(): void;
   quality?: Quality;
-  release?: PlayingRelease;
   notice(text: string): void;
 }) {
   const { state } = player;
   const { prefs } = usePlaybackPrefs();
   const [subtitleSize] = useSetting(settings.subtitle.size);
-  const subtitles = byLanguage(player.subtitleTracks, {
-    languages: subtitleLanguages(prefs),
-    current: state.subtitle,
-    release,
-    all: prefs.ListPreferredSubtitlesOnly === false,
-  });
-  const subtitleRow = (group: LanguageGroup<Track>) =>
-    languageRow(group, state.subtitle);
-  const tv = tvLayout();
+  const subtitles =
+    prefs.ListPreferredSubtitlesOnly === false
+      ? { shown: player.subtitleTracks, hidden: [] }
+      : splitByLanguage(
+          player.subtitleTracks,
+          subtitleLanguages(prefs),
+          state.subtitle
+        );
+  const tv = !!currentHost().tv;
   const unread = useParty()?.unread ?? 0;
   const hidden = subtitles.hidden.length;
   // One at a time: a menu opened over another leaves the first open.
@@ -777,18 +670,19 @@ export function OptionButtons({
           }
         />
       )}
-      {(player.subtitleTracks.length > 0 || player.subtitleFiles) && (
+      {onOpenSubtitles ? (
+        <ControlButton name="subtitles" label={t`Subtitles`} aria-haspopup="dialog" onClick={()=>{setOpenMenu(null);onOpenSubtitles();}}>
+          {state.subtitle ? <LuCaptions /> : <LuCaptionsOff />}
+        </ControlButton>
+      ) : (player.subtitleTracks.length > 0 || player.subtitleFiles) && (
         <Menu
           name="subtitles"
           label={t`Subtitles`}
           icon={state.subtitle ? <LuCaptions /> : <LuCaptionsOff />}
-          options={[
-            { id: '', label: t`Off` },
-            ...subtitles.shown.map(subtitleRow),
-          ]}
+          options={[{ id: '', label: t`Off` }, ...subtitles.shown]}
           more={{
             label: t`More languages (${hidden})`,
-            options: subtitles.hidden.map(subtitleRow),
+            options: subtitles.hidden,
           }}
           value={state.subtitle}
           onSelect={player.setSubtitle}
@@ -797,7 +691,7 @@ export function OptionButtons({
             player.subtitleFiles && {
               name: 'add-file',
               label: t`Add a file…`,
-              icon: <LuFilePlus className="flex-none" />,
+              icon: <LuUpload className="flex-none" />,
               run: onAddFile,
             }
           }
@@ -900,20 +794,17 @@ export function OptionButtons({
           )}
         </ControlButton>
       )}
-      {player.stats &&
-        (player.stats.pages.length === 1 ? (
-          <StatsButton stats={player.stats} />
-        ) : (
-          <Menu
-            name="statistics"
-            label={t`Statistics`}
-            icon={<LuActivity />}
-            options={[{ id: '', label: t`Off` }, ...player.stats.pages]}
-            value={player.stats.page}
-            onSelect={player.stats.show}
-            {...menuState('statistics')}
-          />
-        ))}
+      {player.stats && (
+        <Menu
+          name="statistics"
+          label={t`Statistics`}
+          icon={<LuActivity />}
+          options={[{ id: '', label: t`Off` }, ...player.stats.pages]}
+          value={player.stats.page}
+          onSelect={player.stats.show}
+          {...menuState('statistics')}
+        />
+      )}
       {player.togglePictureInPicture && !tv && (
         <ControlButton
           name="picture-in-picture"

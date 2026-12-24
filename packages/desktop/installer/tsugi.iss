@@ -1,0 +1,459 @@
+; Compile only the verified unified TSUGI application payload.
+#ifndef StageDir
+  #error StageDir must identify the verified application payload
+#endif
+#ifndef OutputDir
+  #error OutputDir must identify a clean build output directory
+#endif
+#ifndef AppVersion
+  #error AppVersion must be specified
+#endif
+
+[Setup]
+#ifdef WindowsVersion
+VersionInfoVersion={#WindowsVersion}
+VersionInfoProductVersion={#WindowsVersion}
+VersionInfoTextVersion={#AppVersion}
+VersionInfoProductTextVersion={#AppVersion}
+#endif
+AppId=G1NYU.TSUGI.KAI.Windows
+AppName=TSUGI Kai
+AppVersion={#AppVersion}
+AppPublisher=TSUGI Kai
+AppPublisherURL=https://github.com/G1NYU/TSUGI-KAI
+AppSupportURL=https://github.com/G1NYU/TSUGI-KAI/issues
+AppUpdatesURL=https://github.com/G1NYU/TSUGI-KAI/releases
+DefaultDirName={autopf}\TSUGI Kai
+DefaultGroupName=TSUGI Kai
+DisableDirPage=no
+DisableProgramGroupPage=yes
+UsePreviousAppDir=yes
+AllowRootDirectory=no
+AllowUNCPath=no
+PrivilegesRequired=admin
+PrivilegesRequiredOverridesAllowed=dialog commandline
+UsePreviousPrivileges=yes
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+UninstallDisplayIcon={app}\current\Tsugi-Kai.exe
+SetupIconFile=..\app\icons\tsugi.ico
+; Use the native 100%-height wizard instead of its default 120% expansion.
+; The 6.7.4 background hook is automatically disabled in High Contrast or /NOSTYLE.
+WizardStyle=modern dark hidebevels
+WizardSizePercent=105,100
+WizardKeepAspectRatio=no
+WizardBackColor=#181C23
+WizardImageBackColor=#181C23
+WizardSmallImageBackColor=#181C23
+WizardSmallImageFile=setup-mark.bmp
+WizardImageFile=setup-side.bmp
+Compression=lzma2
+SolidCompression=yes
+OutputDir={#OutputDir}
+OutputBaseFilename=Tsugi-Kai-windows-x64-setup
+CloseApplications=yes
+RestartApplications=no
+SetupLogging=yes
+
+[LangOptions]
+DialogFontName=Segoe UI
+DialogFontSize=9
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
+
+[Files]
+; Private process-local fonts for the interactive Setup wizard only. Keep the
+; small entries first so ExtractTemporaryFile never decompresses the payload.
+Source: "{#StageDir}\current\web\native-fonts\Onest-Regular.ttf"; Flags: dontcopy skipifsourcedoesntexist
+Source: "{#StageDir}\current\web\native-fonts\Outfit-SemiBold.ttf"; Flags: dontcopy skipifsourcedoesntexist
+Source: "{#StageDir}\current\*"; DestDir: "{app}\current"; Excludes: "\music-tools\*,\vault-tools\*,\media-tools\*,\reader-redo\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\BUILD-INFO.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageDir}\.tsugi-kai-installed"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageDir}\README-INSTALL.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageDir}\current\music-tools\*"; DestDir: "{app}\current\music-tools"; Flags: ignoreversion recursesubdirs createallsubdirs solidbreak; Check: InstallToolBundle(0, 'music-tools')
+Source: "{#StageDir}\current\vault-tools\*"; DestDir: "{app}\current\vault-tools"; Flags: ignoreversion recursesubdirs createallsubdirs solidbreak; Check: InstallToolBundle(1, 'vault-tools')
+Source: "{#StageDir}\current\media-tools\*"; DestDir: "{app}\current\media-tools"; Flags: ignoreversion recursesubdirs createallsubdirs solidbreak; Check: InstallToolBundle(2, 'media-tools')
+Source: "{#StageDir}\current\reader-redo\*"; DestDir: "{app}\current\reader-redo"; Flags: ignoreversion recursesubdirs createallsubdirs solidbreak skipifsourcedoesntexist; Check: InstallToolBundle(3, 'reader-redo')
+
+[Icons]
+Name: "{autoprograms}\TSUGI Kai\TSUGI Kai"; Filename: "{app}\current\Tsugi-Kai.exe"; WorkingDir: "{app}\current"; IconFilename: "{app}\current\Tsugi-Kai.exe"; IconIndex: 0; AppUserModelID: "G1NYU.TSUGI.KAI.Windows"
+Name: "{autodesktop}\TSUGI Kai"; Filename: "{app}\current\Tsugi-Kai.exe"; WorkingDir: "{app}\current"; IconFilename: "{app}\current\Tsugi-Kai.exe"; IconIndex: 0; AppUserModelID: "G1NYU.TSUGI.KAI.Windows"; Tasks: desktopicon
+Name: "{autoprograms}\TSUGI Kai\Uninstall TSUGI Kai"; Filename: "{uninstallexe}"
+
+[Run]
+Filename: "{app}\current\Tsugi-Kai.exe"; Description: "Launch TSUGI Kai"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: LaunchedManually
+
+; All installed Reader runtimes and libraries are per-user and deliberately
+; outside the application folder. Do not recursively delete user data.
+
+[Code]
+type
+  TBundleFileInfo = record
+    Attributes, CreateLow, CreateHigh, AccessLow, AccessHigh, WriteLow, WriteHigh,
+    Serial, SizeHigh, SizeLow, Links, IndexHigh, IndexLow: Cardinal;
+  end;
+
+var
+  PinnedBundleFiles: array of TFileStream;
+  BundleDecision: array[0..3] of Integer;
+  SetupProgress: TNewStaticText;
+  SetupMinimize, SetupClose: TNewButton;
+  OnestRegistered, OutfitRegistered: Boolean;
+  OnestPath, OutfitPath: String;
+
+function AddPrivateFont(const Path: String; Flags: Cardinal; Reserved: Integer): Integer;
+  external 'AddFontResourceExW@gdi32.dll stdcall';
+function RemovePrivateFont(const Path: String; Flags: Cardinal; Reserved: Integer): Integer;
+  external 'RemoveFontResourceExW@gdi32.dll stdcall';
+
+function SetDwmWindowAttribute(Window: HWND; Attribute: Cardinal; var Value: Integer; Size: Cardinal): Integer;
+  external 'DwmSetWindowAttribute@dwmapi.dll stdcall';
+
+function CreateRoundRectRgn(X1, Y1, X2, Y2, RadiusX, RadiusY: Integer): THandle;
+  external 'CreateRoundRectRgn@gdi32.dll stdcall';
+function SetWindowRgn(Window: HWND; Region: THandle; Redraw: Integer): Integer;
+  external 'SetWindowRgn@user32.dll stdcall';
+function DeleteSetupRegion(Region: THandle): Integer;
+  external 'DeleteObject@gdi32.dll stdcall';
+
+procedure RoundSetupControl(Control: TWinControl);
+var
+  Region: THandle;
+begin
+  Region := CreateRoundRectRgn(0, 0, Control.Width + 1, Control.Height + 1, Control.Height, Control.Height);
+  if Region <> 0 then begin
+    { Windows owns the region if SetWindowRgn succeeds. }
+    if SetWindowRgn(Control.Handle, Region, 1) = 0 then
+      DeleteSetupRegion(Region);
+  end;
+end;
+
+function ShowSetupWindow(Window: HWND; Command: Integer): Integer;
+  external 'ShowWindow@user32.dll stdcall';
+
+function WinFileAttributes(const Path: String): Cardinal;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
+function WinFileInfo(Handle: THandle; var Info: TBundleFileInfo): Integer;
+  external 'GetFileInformationByHandle@kernel32.dll stdcall';
+
+function LaunchedManually: Boolean;
+begin
+  Result := ExpandConstant('{param:TSUGIUPDATER|0}') <> '1';
+end;
+
+procedure LoadSetupFonts;
+begin
+  { FR_PRIVATE scopes registration to Setup's process, never Windows or users. }
+  try
+    ExtractTemporaryFile('Onest-Regular.ttf');
+    OnestPath := ExpandConstant('{tmp}\Onest-Regular.ttf');
+    OnestRegistered := AddPrivateFont(OnestPath, $10, 0) > 0;
+    if OnestRegistered then begin
+      WizardForm.Font.Name := 'Onest';
+      Log('TSUGI private font selected: Onest');
+    end;
+    ExtractTemporaryFile('Outfit-SemiBold.ttf');
+    OutfitPath := ExpandConstant('{tmp}\Outfit-SemiBold.ttf');
+    OutfitRegistered := AddPrivateFont(OutfitPath, $10, 0) > 0;
+    if OutfitRegistered then begin
+      WizardForm.PageNameLabel.Font.Name := 'Outfit SemiBold';
+      WizardForm.PageNameLabel.Font.Style := [];
+      Log('TSUGI private font selected: Outfit SemiBold');
+    end;
+  except
+    Log('Optional TSUGI Setup fonts could not load; retaining the native font.');
+  end;
+end;
+
+procedure MinimizeSetup(Sender: TObject);
+begin
+  ShowSetupWindow(WizardForm.Handle, 6);  { SW_MINIMIZE }
+end;
+
+procedure CloseSetup(Sender: TObject);
+begin
+  { Route through Inno's own cancellation and confirmation, never terminate Setup. }
+  if WizardForm.CancelButton.Visible and WizardForm.CancelButton.Enabled then
+    WizardForm.Close;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if Assigned(SetupClose) then begin
+    SetupClose.Enabled := WizardForm.CancelButton.Visible and WizardForm.CancelButton.Enabled;
+    if CurPageID = wpSelectDir then
+      WizardForm.ActiveControl := WizardForm.DirEdit
+    else if CurPageID = wpSelectTasks then
+      WizardForm.ActiveControl := WizardForm.TasksList;
+  end;
+end;
+
+procedure AddSetupWindowControls;
+var
+  ControlsWidth, ButtonTop: Integer;
+begin
+  ControlsWidth := ScaleX(72 + 58 + 18);
+  ButtonTop := (WizardForm.MainPanel.ClientHeight - ScaleY(27)) div 2;
+  WizardForm.WizardSmallBitmapImage.Left := WizardForm.WizardSmallBitmapImage.Left - ControlsWidth;
+  WizardForm.PageNameLabel.Width := WizardForm.PageNameLabel.Width - ControlsWidth;
+  WizardForm.PageDescriptionLabel.Width := WizardForm.PageDescriptionLabel.Width - ControlsWidth;
+  SetupMinimize := TNewButton.Create(WizardForm);
+  SetupMinimize.Parent := WizardForm.MainPanel;
+  SetupMinimize.Caption := 'Minimize';
+  SetupMinimize.SetBounds(WizardForm.MainPanel.ClientWidth - ScaleX(72 + 58 + 14), ButtonTop, ScaleX(72), ScaleY(27));
+  SetupMinimize.OnClick := @MinimizeSetup;
+  SetupClose := TNewButton.Create(WizardForm);
+  SetupClose.Parent := WizardForm.MainPanel;
+  SetupClose.Caption := '× Close';
+  SetupClose.SetBounds(WizardForm.MainPanel.ClientWidth - ScaleX(58 + 10), ButtonTop, ScaleX(58), ScaleY(27));
+  SetupClose.OnClick := @CloseSetup;
+end;
+
+procedure InitializeWizard;
+var
+  CornerPreference, InitialTasksHeight, Delta: Integer;
+begin
+  { Keep Inno's ordinary folder, scope, navigation, Cancel and Finish controls. }
+  if WizardSilent then Exit;
+  WizardForm.BorderStyle := bsNone;
+  CornerPreference := 2;  { Windows 11 rounded window corners; older Windows ignores this attribute. }
+  SetDwmWindowAttribute(WizardForm.Handle, 33, CornerPreference, 4);
+  WizardForm.PageNameLabel.Font.Style := [fsBold];
+  LoadSetupFonts;
+  AddSetupWindowControls;
+  { Inno measures this label before our private fonts are applied. Reflow it
+    with the actual font and preserve the list's bottom, just as Inno does. }
+  InitialTasksHeight := WizardForm.SelectTasksLabel.Height;
+  WizardForm.SelectTasksLabel.WordWrap := True;
+  WizardForm.SelectTasksLabel.AdjustHeight;
+  if WizardForm.SelectTasksLabel.Height < InitialTasksHeight then
+    WizardForm.SelectTasksLabel.Height := InitialTasksHeight;
+  WizardForm.SelectTasksLabel.Height := WizardForm.SelectTasksLabel.Height + ScaleY(4);
+  Delta := WizardForm.SelectTasksLabel.Height - InitialTasksHeight;
+  WizardForm.TasksList.SetBounds(WizardForm.TasksList.Left, WizardForm.TasksList.Top + Delta,
+    WizardForm.TasksList.Width, WizardForm.TasksList.Height - Delta);
+  WizardForm.Bevel.Visible := False;
+  WizardForm.Bevel1.Visible := False;
+  WizardForm.ProgressGauge.Height := ScaleY(10);
+  SetupProgress := TNewStaticText.Create(WizardForm);
+  SetupProgress.Parent := WizardForm.InstallingPage;
+  SetupProgress.AutoSize := False;
+  SetupProgress.Alignment := taCenter;
+  SetupProgress.Caption := 'Installing 0%';
+  SetupProgress.Color := clWindowText;
+  SetupProgress.Font.Color := clWindow;
+  if OnestRegistered then SetupProgress.Font.Name := 'Onest';
+  SetupProgress.SetBounds(WizardForm.ProgressGauge.Left,
+    WizardForm.ProgressGauge.Top, ScaleX(116), ScaleY(25));
+  WizardForm.ProgressGauge.Top := SetupProgress.Top + SetupProgress.Height + ScaleY(6);
+  RoundSetupControl(SetupProgress);
+  RoundSetupControl(WizardForm.ProgressGauge);
+end;
+
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+var
+  Percent, EndX: Integer;
+begin
+  if Assigned(SetupClose) then
+    SetupClose.Enabled := WizardForm.CancelButton.Visible and WizardForm.CancelButton.Enabled;
+  if Assigned(SetupProgress) and (MaxProgress > 0) then begin
+    Percent := Round(100.0 * CurProgress / MaxProgress);
+    if Percent < 0 then Percent := 0;
+    if Percent > 100 then Percent := 100;
+    SetupProgress.Caption := 'Installing ' + IntToStr(Percent) + '%';
+    EndX := WizardForm.ProgressGauge.Left + Round((WizardForm.ProgressGauge.Width - SetupProgress.Width) * Percent / 100.0);
+    SetupProgress.Left := EndX;
+  end;
+end;
+
+function ContainsFiles(Directory: String): Boolean;
+var
+  Entry: TFindRec;
+begin
+  Result := False;
+  if FindFirst(AddBackslash(Directory) + '*', Entry) then
+  begin
+    try
+      repeat
+        if (Entry.Name <> '.') and (Entry.Name <> '..') then
+        begin
+          Result := True;
+          Break;
+        end;
+      until not FindNext(Entry);
+    finally
+      FindClose(Entry);
+    end;
+  end;
+end;
+
+function IsTsugiInstall(Directory: String): Boolean;
+begin
+  Result := FileExists(AddBackslash(Directory) + '.tsugi-kai-installed') and
+    FileExists(AddBackslash(Directory) + 'BUILD-INFO.json') and
+    FileExists(AddBackslash(Directory) + 'current\Tsugi-Kai.exe') and
+    not FileExists(AddBackslash(Directory) + '.portable');
+end;
+
+function OrdinaryFilePath(Path: String): Boolean;
+var
+  Attributes: Cardinal;
+  Parent: String;
+begin
+  Result := False;
+  repeat
+    Attributes := WinFileAttributes(Path);
+    if (Attributes = $FFFFFFFF) or ((Attributes and $400) <> 0) then Exit;
+    Parent := ExtractFileDir(Path);
+    if (Parent = '') or (Parent = Path) then Break;
+    Path := Parent;
+  until False;
+  Result := True;
+end;
+
+function CountSafeBundleFiles(Dir: String): Integer;
+var
+  Entry: TFindRec;
+  ChildCount: Integer;
+begin
+  Result := 0;
+  if not FindFirst(AddBackslash(Dir) + '*', Entry) then begin
+    Result := -1;
+    Exit;
+  end;
+  try
+    repeat
+      if (Entry.Name <> '.') and (Entry.Name <> '..') then begin
+        if (Entry.Attributes and $400) <> 0 then begin
+          Result := -1;
+          Exit;
+        end;
+        if (Entry.Attributes and $10) = 0 then
+          Result := Result + 1
+        else begin
+          ChildCount := CountSafeBundleFiles(AddBackslash(Dir) + Entry.Name);
+          if ChildCount < 0 then begin
+            Result := -1;
+            Exit;
+          end;
+          Result := Result + ChildCount;
+        end;
+      end;
+    until not FindNext(Entry);
+  finally
+    FindClose(Entry);
+  end;
+end;
+
+function PinBundleFile(Dir, RelativePath, ExpectedHash: String): Boolean;
+var
+  Path: String;
+  Stream: TFileStream;
+  Info: TBundleFileInfo;
+  Slot: Integer;
+begin
+  Result := False;
+  Path := AddBackslash(Dir) + RelativePath;
+  if not OrdinaryFilePath(Path) then Exit;
+  { Open read-only, deny writes/deletion, and hash that same open stream. }
+  Stream := TFileStream.Create(Path, $20);
+  try
+    if WinFileInfo(Stream.Handle, Info) = 0 then Exit;
+    if (Info.Links <> 1) or ((Info.Attributes and $410) <> 0) then Exit;
+    if CompareText(GetSHA256OfStream(Stream), ExpectedHash) <> 0 then Exit;
+    if not OrdinaryFilePath(Path) then Exit;
+    Slot := GetArrayLength(PinnedBundleFiles);
+    SetArrayLength(PinnedBundleFiles, Slot + 1);
+    PinnedBundleFiles[Slot] := Stream;
+    Stream := nil;
+    Result := True;
+  finally
+    if Assigned(Stream) then Stream.Free;
+  end;
+end;
+
+#include AddBackslash(StageDir) + "tsugi-bundle-manifest.iss"
+
+procedure ReleaseBundleFiles(First: Integer);
+var
+  Slot: Integer;
+begin
+  for Slot := First to GetArrayLength(PinnedBundleFiles) - 1 do PinnedBundleFiles[Slot].Free;
+  SetArrayLength(PinnedBundleFiles, First);
+end;
+
+function InstallToolBundle(Index: Integer; Name: String): Boolean;
+var
+  Dir: String;
+  First: Integer;
+begin
+  Result := True;
+  { Only verified, per-user updater installs may reuse files. }
+  if LaunchedManually or IsAdminInstallMode or not IsTsugiInstall(ExpandConstant('{app}')) then Exit;
+  if BundleDecision[Index] <> 0 then begin
+    Result := BundleDecision[Index] < 0;
+    Exit;
+  end;
+  BundleDecision[Index] := -1;
+  Dir := ExpandConstant('{app}\current\') + Name;
+  if not OrdinaryFilePath(Dir) then Exit;
+  First := GetArrayLength(PinnedBundleFiles);
+  try
+    if PinToolBundle(Index, Dir) then begin
+      Log('Kept verified unchanged bundle: ' + Name);
+      BundleDecision[Index] := 1;
+      Result := False;
+    end;
+  except
+    Log('Could not reuse tool bundle; installing packaged copy: ' + Name);
+  end;
+  if Result then ReleaseBundleFiles(First);
+end;
+
+procedure DeinitializeSetup;
+begin
+  ReleaseBundleFiles(0);
+  if OutfitRegistered then RemovePrivateFont(OutfitPath, $10, 0);
+  if OnestRegistered then RemovePrivateFont(OnestPath, $10, 0);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Target, Previous: String;
+begin
+  Result := '';
+  { Do not silently change the scope of an existing installation. }
+  if (IsAdminInstallMode and RegKeyExists(HKCU64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\G1NYU.TSUGI.KAI.Windows_is1')) or
+     (not IsAdminInstallMode and RegKeyExists(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\G1NYU.TSUGI.KAI.Windows_is1')) then
+  begin
+    Result := 'TSUGI Kai is already installed in the other installation mode. Uninstall that copy first; your personal data will be preserved.';
+    Exit;
+  end;
+  Target := ExpandConstant('{app}');
+  Previous := GetPreviousData('InstallRoot', '');
+  if FileExists(AddBackslash(Target) + '.tsugi-installed') or
+     FileExists(AddBackslash(Target) + 'current\Tsugi.exe') then
+  begin
+    Result := 'This is a regular TSUGI installation. Choose a separate folder for TSUGI Kai.';
+    Exit;
+  end;
+  if FileExists(AddBackslash(Target) + '.portable') then
+  begin
+    Result := 'This is a portable TSUGI Kai folder. Choose a separate installation folder to keep your existing data.';
+    Exit;
+  end;
+  if (Previous <> '') and (CompareText(Previous, Target) <> 0) and IsTsugiInstall(Previous) then
+  begin
+    Result := 'TSUGI Kai is already installed elsewhere. Uninstall that copy before choosing another drive. Your personal data will be preserved.';
+    Exit;
+  end;
+  if DirExists(Target) and ContainsFiles(Target) and not IsTsugiInstall(Target) then
+    Result := 'Choose a new or empty folder, or your existing installed TSUGI Kai folder.';
+end;
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, 'InstallRoot', ExpandConstant('{app}'));
+end;

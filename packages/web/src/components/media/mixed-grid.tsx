@@ -8,8 +8,7 @@ import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { PosterCard } from './cards';
 import { ItemMenu } from './item-menu';
 import { CardPreviewHost } from './card-preview';
-import { CardGrid } from './card-grid';
-import { fadeIn } from './fade-in';
+import { CardGrid, fadeIn } from './media-row';
 import { NearCell } from './near-cell';
 
 const FIRST_DRAWN = 30;

@@ -1,0 +1,257 @@
+/* Silk replaces existing accent-responsive buttons and selection plates only.
+ * Never manufacture a background for plain text, links, rows, or tab tracks. */
+:root[data-host='desktop'] {
+  --tsugi-silk-radius:12px;
+  --tsugi-silk-action-radius:11px;
+  --tsugi-silk-selection:color-mix(in srgb,var(--tsugi-accent) 15%,var(--tsugi-panel));
+  --tsugi-silk-lip:inset 0 1px 0 #ffffff24,0 2px 6px #0005;
+  --tsugi-silk-shine:linear-gradient(180deg,#ffffff17,transparent 90%);
+}
+
+@media (forced-colors:none) {
+  /* Existing filled accent actions, not every shared action or neutral link. */
+  :root[data-host='desktop'] body :is(
+    button.UI-Button__root[data-intent='primary'],
+    button.tsugi-series-primary,button.tsugi-vault-capture-primary,button.tsugi-update-primary,
+    button.tsugi-collection-primary,button.tsugi-empty-primary,button.oto-primary,
+    button.oto-discover-primary,button.oto-listen-primary,button.tsugi-discover-primary,
+    button.tsugi-drama-primary,button.tsugi-home-hero-primary,button.tsugi-notebook-primary,
+    button.tsugi-subtitle-apply,button.rd-primary,button.tsugi-search-submit,
+    button.tsugi-watch-chooser-continue,
+    .oto-anime-music :is(button.button.primary,button.feature-primary),
+    .tsugi-home-desk button.primary, .tsugi-world-actions > button.primary
+  ):not(:where([data-selection-glide]>button,[role='tab'],[role='switch'],[data-ui='player-controls'] *,
+    .tsugi-player-controls *,.tsugi-chapter-toolbar *,.tsugi-desktop-rail *,
+    .UI-IconButton__root,.UI-Modal__close,.UI-Drawer__close,.UI-CloseButton__root,.tsugi-file-action,[data-window-action])) {
+    --tsugi-silk-control:1;
+    --tsugi-action-radius:var(--tsugi-silk-action-radius);
+    background:linear-gradient(180deg,#ffffff22,transparent 75%),var(--tsugi-accent-solid,var(--tsugi-accent))!important;
+    color:var(--tsugi-on-accent-solid,var(--tsugi-on-accent))!important;
+    border-radius:var(--tsugi-silk-action-radius)!important;
+    border-color:transparent!important;
+    box-shadow:inset 0 1px 0 #ffffff38,0 2px 5px #0004!important;
+  }
+
+  /* Common action tokens already belong to encased actions; local flat
+   * overrides continue to own paint, without a new fill, rim or shadow.
+   * In particular Vault's command rows remain text-only. */
+  :root[data-host='desktop'] body button.UI-Button__root:not(:where(.UI-IconButton__root,.UI-Modal__close,.UI-Drawer__close,[data-intent$='-basic'],[data-intent$='-link'],[role='tab'],.tsugi-desktop-rail *)) {
+    --tsugi-action-radius:var(--tsugi-silk-action-radius);
+  }
+  :root[data-host='desktop'] body button.tsugi-read-action:not(:where(.tsugi-icon-action,.tsugi-vault-icon-action,.tsugi-desktop-rail *,.tsugi-chapter-toolbar *,.tsugi-player-controls *,.tsugi-file-action)) {
+    --tsugi-action-radius:var(--tsugi-silk-action-radius);
+    --tsugi-pill-finish:var(--tsugi-silk-shine);
+  }
+  /* Explicitly pre-encased companion actions retain their neutral material,
+   * instead of turning previously unboxed links into raised surfaces. */
+  :root[data-host='desktop'] body button[data-surface-finish='glass-pill']:not(:where(.tsugi-desktop-rail *,[data-ui='player-controls'] *)) {
+    --tsugi-silk-control:1;
+    --tsugi-action-radius:var(--tsugi-silk-action-radius);
+    --tsugi-pill-finish:var(--tsugi-silk-shine);
+    border-radius:var(--tsugi-silk-action-radius)!important;
+  }
+  /* Only explicitly encased accent-intent buttons change geometry. Their
+   * existing primary/outline/subtle color meaning is not replaced. */
+  :root[data-host='desktop'] body button.UI-Button__root:is([data-intent='primary-outline'],[data-intent='primary-subtle']):not(:where(.UI-IconButton__root,[role='tab'],.tsugi-desktop-rail *,[data-ui='player-controls'] *)) {
+    --tsugi-silk-control:1;
+    --tsugi-action-radius:var(--tsugi-silk-action-radius);
+    border-radius:var(--tsugi-silk-action-radius)!important;
+    background-image:var(--tsugi-silk-shine)!important;
+  }
+
+  /* A travelling indicator replaces an existing painted selection, not the
+   * whole navigation group. Neutral/inactive text and the group keep the
+   * original layout, paint, hover, keyboard focus and colors. */
+  :root[data-host='desktop'] body [data-selection-glide]:not(:where(
+    .tsugi-rail-media,.tsugi-hub-dock,.tsugi-player-controls *,[data-ui='player-controls'] *,
+    .tsugi-app-settings-index
+  )) > .tsugi-selection-glide:not([hidden]),
+  :root[data-host='desktop'] body .UI-Tabs__trigger > [data-silk-tab-indicator] {
+    background:var(--tsugi-silk-shine),var(--tsugi-silk-selection)!important;
+    border:1px solid color-mix(in srgb,var(--tsugi-accent) 42%,transparent)!important;
+    border-radius:var(--tsugi-glide-radius,var(--tsugi-silk-radius))!important;
+    box-shadow:var(--tsugi-silk-lip)!important;
+  }
+  :root[data-host='desktop'] body .UI-Tabs__trigger > [data-silk-tab-indicator] {
+    border-radius:inherit!important;
+  }
+  :root[data-host='desktop'] body [data-selection-glide]:not(:where(
+    .tsugi-rail-media,.tsugi-hub-dock,.tsugi-player-controls *,[data-ui='player-controls'] *,
+    .tsugi-app-settings-index
+  )):has(> .tsugi-selection-glide[data-ready]:not([hidden])) > button:is([aria-pressed='true'],[aria-current='page'],[aria-current='location'],[aria-selected='true']) {
+    --tsugi-silk-control:1;
+    background:transparent!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+  }
+
+  /* These native selections already had a painted accent state. Inactive
+   * elements remain exactly as authored; the selected state alone changes. */
+  :root[data-host='desktop'] body :is(
+    .tsugi-vault-destinations > button,.tsugi-reader-choice > button,
+    .tsugi-reader-layout-options > button,.tsugi-amv-facet-button,
+    .tsugi-stream-filter-rail button,.tsugi-subtitle-preset
+  ):is([aria-pressed='true'],[aria-current='page'],[data-selected='true']):not(:where([data-selection-glide]>button)) {
+    --tsugi-silk-control:1;
+    border-radius:var(--tsugi-silk-radius)!important;
+    background-image:var(--tsugi-silk-shine)!important;
+    box-shadow:var(--tsugi-silk-lip)!important;
+  }
+
+  /* Only the real PillTabs track was originally encased; don't add one to
+   * a plain navigation. Preserve the existing active/inactive hit targets. */
+  :root[data-host='desktop'] body [data-ui='pill-tabs'] {
+    border-radius:16px;
+  }
+  :root[data-host='desktop'] body [data-ui='pill-tabs'] > button {
+    border-radius:var(--tsugi-silk-radius)!important;
+  }
+}
+/* Encased switches must retain concentric curves; a capsule is not a
+ * squared-off Silk plate. Leave unboxed text filters and rectangular groups
+ * alone. On narrower controls the capsule radius follows its own height. */
+:root[data-host='desktop'] body :is(.oto-anime-music .tabs,.tsugi-saved-filters,.kura-page .tsugi-dashboard-filters)[data-selection-glide='pill'] {
+  --tsugi-silk-radius:999px;
+}
+:root[data-host='desktop'] body .oto-anime-music .tabs[data-selection-glide='pill'] {
+  border-radius:999px;
+}
+:root[data-host='desktop'] body .oto-anime-music .tabs[data-selection-glide='pill'] > button {
+  border-radius:999px;
+}
+:root[data-host='desktop'] body .oto-anime-music .tabs[data-selection-glide]::before { content:none; }
+/* A compact field must not sit in a second navigation surface. */
+@container reader-settings-nav (max-width:600px) {
+  :root[data-host='desktop'] body .yomi-settings-nav[data-selection-glide] {
+    background:transparent!important;
+    box-shadow:none!important;
+    border:0!important;
+    border-radius:0!important;
+    padding:0;
+    inline-size:100%;
+  }
+}
+
+/* BeUI's own pill/overflow component is reserved for long navigation rows. */
+:root[data-host='desktop'] body .tsugi-beui-list .tsugi-beui-trigger {
+  --tsugi-pill-finish:none;
+  min-block-size:40px;
+  gap:4px;
+  border:0;
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  white-space:nowrap;
+}
+/* Edge controls must not paint over a visible label when disabled, even
+   inside hubs that assign their own generic disabled-button opacity. */
+:root[data-host='desktop'] .tsugi-beui-track > button[aria-controls]:disabled {visibility:hidden;pointer-events:none;}
+.tsugi-beui-trigger svg {width:17px;height:17px;flex:none;}
+.tsugi-beui-trigger [data-count-badge] {margin-inline-start:4px;}
+@media (pointer:coarse), (max-width:760px) {
+  :root[data-host='desktop'] body .tsugi-beui-list .tsugi-beui-trigger {min-block-size:44px;}
+}
+@media (forced-colors:active) {
+  .tsugi-beui-list [data-tabs-active=true] {outline:1px solid Highlight;outline-offset:-2px;}
+}
+:root[data-host='desktop'] .tsugi-oto .oto-library-tabs,
+:root[data-host='desktop'] .tsugi-anime-hub .tsugi-anime-nav-tabs {
+  min-inline-size:0;
+  padding:0;
+  overflow:visible;
+}
+:root[data-host='desktop'] .tsugi-oto .oto-library-tabs {display:block;}
+:root[data-host='desktop'] .tsugi-anime-hub .tsugi-anime-nav-tabs {display:flex;flex-wrap:nowrap;}
+
+
+/* Navigation over artwork (and the equivalent BeUI rows on plain pages)
+   has no enclosing bar. Only the moving, translucent selection is painted. */
+:root[data-host='desktop'] :is(.tsugi-beui-track,.tsugi-beui-list) {
+  background:transparent!important;
+  box-shadow:none;
+}
+:root[data-host='desktop'] .tsugi-beui-list [data-tabs-indicator] {
+  background-color:color-mix(in srgb,var(--tsugi-accent-solid) 86%,transparent);
+}
+:root[data-host='desktop'] .tsugi-anime-hub[data-anime-overview] .tsugi-beui-trigger:not(:hover) {
+  color:#f3ebe0;
+}
+:root[data-host='desktop'] .tsugi-anime-hub[data-anime-overview] :is(.tsugi-anime-nav-name,.tsugi-beui-trigger:not([data-tabs-active=true])) {
+  text-shadow:0 1px 5px #000b;
+}
+:root[data-host='desktop'] .tsugi-anime-hub[data-anime-overview] .tsugi-beui-trigger [data-tabs-label] {
+  text-shadow:none;
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  :root[data-host='desktop'] .tsugi-beui-list [data-tabs-indicator] {
+    background-color:var(--tsugi-accent-solid);
+  }
+}
+
+/* One square target size for adjacent cinematic carousel controls. The dot
+   indicators retain their smaller visual marks and separate semantic role. */
+:root[data-host='desktop'] { --tsugi-hero-control-size:34px; }
+@media (max-width:760px),(pointer:coarse) {
+  :root[data-host='desktop'] { --tsugi-hero-control-size:44px; }
+}
+:root[data-host='desktop'] :is(
+  .tsugi-anime-hero-tools .tsugi-anime-blur-trigger,
+  .tsugi-anime-hero-controls > button,
+  .tsugi-home-featured .tsugi-watch-featured-nav > button,
+  .oto-anime-music .carousel-tools .carousel-rotation,
+  .oto-anime-music .carousel-tools .carousel > button
+) {
+  box-sizing:border-box;
+  width:var(--tsugi-hero-control-size);
+  height:var(--tsugi-hero-control-size);
+  min-width:var(--tsugi-hero-control-size);
+  min-height:var(--tsugi-hero-control-size);
+  padding:0;
+  display:grid;
+  place-items:center;
+  line-height:1;
+}
+
+/* Artwork-facing actions are glyphs, not additional glass bubbles.
+   Scope the rule to icon-only hero actions; leave text CTAs, filter tabs,
+   artwork-credit buttons and carousel position indicators untouched. */
+:root[data-host='desktop'] body :is(
+  .tsugi-home-featured .tsugi-watch-featured-actions > button:is(.watch-heart,.watch-options),
+  .tsugi-home-featured .tsugi-watch-featured-nav > button,
+  .tsugi-watch-title-hero .tsugi-watch-title-menu-trigger,
+  .tsugi-discover-hero .tsugi-discover-actions > .tsugi-discover-icon,
+  .tsugi-drama-hero .tsugi-drama-bookmark,
+  .tsugi-anime-hero-tools .tsugi-anime-blur-trigger,
+  .tsugi-anime-hero-controls > button,
+  .oto-discover-hero-actions > .tsugi-icon-action,
+  .oto-anime-music .carousel-rotation,
+  .tsugi-music-detail-hero .oto-reference-collection-icon,
+  .tsugi-reading-hero-header .tsugi-reading-hero-search-close
+) {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+:root[data-host='desktop'] body :is(
+  .tsugi-watch-title-hero .tsugi-watch-title-menu-trigger,
+  .tsugi-discover-hero .tsugi-discover-actions > .tsugi-discover-icon,
+  .tsugi-drama-hero .tsugi-drama-bookmark,
+  .tsugi-anime-hero-tools .tsugi-anime-blur-trigger,
+  .tsugi-anime-hero-controls > button,
+  .oto-discover-hero-actions > .tsugi-icon-action,
+  .oto-anime-music .carousel-rotation
+):is(:hover:not(:disabled),[aria-expanded=true],[aria-pressed=true]) {
+  color:var(--tsugi-accent);
+}
+
+/* Smoke is a neutral dark material, independent from its readable text
+   tint. Keep it confined to existing selected/filled pills. */
+:root[data-host='desktop'][data-tsugi-accent='smoke'][data-tsugi-tone='dark'] {
+  --tsugi-silk-selection:color-mix(in srgb,var(--tsugi-accent-solid) 82%,var(--tsugi-panel));
+}
+@media (forced-colors:none) {
+  :root[data-host='desktop'][data-tsugi-accent='smoke'][data-tsugi-tone='dark'] body [data-selection-glide]:not(:where(.tsugi-rail-media,.tsugi-hub-dock,.tsugi-player-controls *,[data-ui='player-controls'] *,.tsugi-app-settings-index)):has(> .tsugi-selection-glide[data-ready]:not([hidden])) > button:is([aria-pressed='true'],[aria-current='page'],[aria-current='location'],[aria-selected='true']) {
+    color:var(--tsugi-ink)!important;
+  }
+}

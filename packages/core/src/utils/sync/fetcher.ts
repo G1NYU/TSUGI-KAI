@@ -3,8 +3,6 @@ import { makeRequest } from '../http/index.js';
 import { createLogger } from '../../logging/logger.js';
 import { Cache } from '../cache.js';
 import { config as appConfig } from '../../config/index.js';
-import { withBuild } from '../../community/client.js';
-import { communityMirror } from '../../community/mirrors.js';
 import type { FetchResult, SyncFetcherConfig } from './types.js';
 
 const logger = createLogger('sync');
@@ -89,7 +87,7 @@ export class SyncFetcher<T extends Record<string, any>> {
   private async fetchOnce(url: string): Promise<T[]> {
     logger.debug({ type: this.config.cacheKey, url }, 'fetching from URL');
 
-    const response = await makeRequest(withBuild(communityMirror(url) ?? url), {
+    const response = await makeRequest(url, {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' },
       timeout: 5000,

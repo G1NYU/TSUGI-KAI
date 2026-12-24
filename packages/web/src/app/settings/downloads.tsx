@@ -100,7 +100,7 @@ export function DownloadsSection() {
           onValueChange={setSubtitles}
         />
       )}
-      {host?.wifiOnly && (
+      {currentHost().name === 'android-app' && (
         <Switch
           side="right"
           label={t`Only on Wi-Fi`}

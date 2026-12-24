@@ -1,5 +1,7 @@
 # AIOStreams Desktop
 
+**TSUGI fork note (2026-12-06).** The following upstream architecture/platform/update-feed details are retained for developers. The current TSUGI Windows x64 distribution is [v0.1.13](https://github.com/G1NYU/TSUGI/releases/tag/v0.1.13), verified setup EXE plus checksum, source `ce9f2b4`. The active branch is `research/app-wide-polish`; use the [TSUGI Windows development guide](../../docs/windows-development.md) and [project README](../../README.md) for the actual current install and evaluation path. TSUGI's release-check UI links to official stable releases; it does not automatically apply an installer. [Discord announcements](../../docs/discord-webhooks.md) are separate maintainer-side infrastructure, never part of the desktop binary.
+
 The AIOStreams app (`packages/web`) in a native window, playing through mpv. It
 runs on Windows, Linux and macOS, with downloads for each, and is in alpha. This file
 covers building it and how it works; using it is in the docs'
@@ -7,6 +9,8 @@ covers building it and how it works; using it is in the docs'
 
 The window shows the web app's standalone build, which picks its own server: any Jellyfin server
 works, and AIOStreams servers get the extras. Switching servers happens in the page.
+
+The [TSUGI Discord Rich Presence integration](../../docs/discord-rich-presence.md) uses the desktop client's local IPC. Its upcoming small badge is separate from the Windows shortcut and taskbar icons.
 
 ## How it fits together
 
@@ -65,7 +69,7 @@ The code is a Cargo workspace, outside the pnpm build:
 The page comes first on every platform:
 
 ```sh
-LEAVE_OUT=webgpu-player,wasm pnpm -F @aiostreams/web build:standalone   # into web/dist-standalone
+pnpm -F @aiostreams/web build:standalone   # into web/dist-standalone
 ```
 
 A debug build finds the page in the repo, and libmpv in `vendor` once fetched. A release build looks

@@ -17,26 +17,16 @@ struct FileLogger {
     level: LevelFilter,
 }
 
-/// `aiostreams_desktop_core::player` logs as `player`, the app itself as `app`, the
-/// engines' host as `engine`.
+/// `aiostreams_desktop_core::player` logs as `player`, the app itself as `app`.
 fn short_target(target: &str) -> &str {
-    if is_host(target) {
-        return "engine";
-    }
     match target.rsplit("::").next().unwrap_or(target) {
         "aiostreams_desktop" => "app",
         name => name,
     }
 }
 
-fn is_host(target: &str) -> bool {
-    target == "host" || target.starts_with("host::")
-}
-
 fn ours(target: &str) -> bool {
-    target.starts_with("aiostreams_desktop")
-        || is_host(target)
-        || matches!(target, "mpv" | "web" | "panic")
+    target.starts_with("aiostreams_desktop") || matches!(target, "mpv" | "web" | "panic")
 }
 
 impl Log for FileLogger {

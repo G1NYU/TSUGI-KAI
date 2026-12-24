@@ -6,4 +6,3 @@ export * from './repair.js';
 export * from './breaker.js';
 export * from './queue.js';
 export * from './dashboard.js';
-export * from './downloads.js';

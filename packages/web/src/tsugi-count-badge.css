@@ -1,0 +1,35 @@
+/* Use for a number attached to a visible label, not a score, index or status sentence.
+   The 34px heading version is the approved Manga Chapters badge. */
+:root [data-count-badge] {
+  --tsugi-count-size:34px;
+  --tsugi-count-type:13px;
+  display:inline-grid;
+  place-items:center;
+  flex:none;
+  box-sizing:border-box;
+  min-inline-size:var(--tsugi-count-size);
+  min-block-size:var(--tsugi-count-size);
+  aspect-ratio:1;
+  padding-inline:5px;
+  /* Compensate for the numeral ink sitting above the line box centre.
+     Fixed outer dimensions, rim and horizontal alignment stay unchanged. */
+  padding-block-start:1px;
+  vertical-align:middle;
+  white-space:nowrap;
+  border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--tsugi-accent) 54%,var(--tsugi-line));
+  background:color-mix(in srgb,var(--tsugi-accent) 11%,var(--tsugi-surface));
+  color:color-mix(in srgb,var(--tsugi-accent) 78%,var(--tsugi-ink));
+  font:650 var(--tsugi-count-type)/1 var(--tsugi-font);
+  letter-spacing:0;
+  font-variant-numeric:tabular-nums;
+}
+:root [data-count-badge='compact'] {
+  --tsugi-count-size:22px;
+  --tsugi-count-type:11px;
+  /* Small values stay round; large counts grow sideways without inflating tabs. */
+  aspect-ratio:auto;
+  border-radius:calc(var(--tsugi-count-size) / 2);
+  padding-inline:3px;
+  padding-block-start:2px;
+}

@@ -1,4 +1,15 @@
 import './styles.css';
+import './tsugi-typefaces.css';
+import './tsugi-type-scale.css';
+import './design-system.css';
+import './tsugi-count-badge.css';
+import './tsugi-dropdowns.css';
+import './tsugi-search-controls.css';
+import './tsugi-liquid-glass.css';
+import './components/interaction-motion.css';
+import './components/media/card-context-menu.css';
+import './tsugi-field-focus.css';
+import './components/shell/settings-blueprint.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -13,16 +24,15 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query';
-import JellyfinWebApp from './app';
-import { persister } from './lib/cache/persister';
+import { floatingBridge } from './lib/music/floating-player';
+import { persister } from './lib/cache';
 import { followReachable } from './lib/jellyfin/connection';
 import { startI18n } from './lib/i18n';
 import { setupTv } from './lib/tv';
+import { installLiquidGlass } from './lib/liquid-glass';
+import { installClickFeedback } from './lib/click-feedback';
 
-onlineManager.setEventListener(followReachable);
-setupTv();
-
-const queryClient = new QueryClient({
+const createQueryClient = () => new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
@@ -35,6 +45,8 @@ const queryClient = new QueryClient({
 });
 
 const container = document.getElementById('root')!;
+installLiquidGlass();
+installClickFeedback();
 // React listens at its root and at the body, where portals go, for every event
 // it knows, so the browser would build and send one as each CSS transition and
 // animation starts, which nothing uses. Their ends are used.
@@ -49,15 +61,30 @@ for (const el of [container, document.body]) {
   };
 }
 
-// The page waits for its language, so it never shows English first.
-void startI18n().then(() =>
-  ReactDOM.createRoot(container).render(
-    <React.StrictMode>
-      <I18nProvider i18n={i18n}>
-        <QueryClientProvider client={queryClient}>
-          <JellyfinWebApp />
-        </QueryClientProvider>
-      </I18nProvider>
-    </React.StrictMode>
-  )
-);
+// The isolated Windows control surface does not mount the main application,
+ // player, router, account sessions, media graph or server reachability polling.
+if (floatingBridge()) {
+  document.getElementById('splash')?.remove();
+  document.documentElement.dataset.tsugiFloating = 'true';
+  void Promise.all([startI18n(true), import('./app/music/floating-player')]).then(([, { FloatingPlayer }]) =>
+    ReactDOM.createRoot(container).render(
+      <React.StrictMode><I18nProvider i18n={i18n}><FloatingPlayer /></I18nProvider></React.StrictMode>
+    )
+  );
+} else {
+  onlineManager.setEventListener(followReachable);
+  setupTv();
+  const queryClient = createQueryClient();
+  // The page waits for its language, so it never shows English first.
+  void Promise.all([startI18n(), import('./app')]).then(([, { default: JellyfinWebApp }]) =>
+    ReactDOM.createRoot(container).render(
+      <React.StrictMode>
+        <I18nProvider i18n={i18n}>
+          <QueryClientProvider client={queryClient}>
+            <JellyfinWebApp />
+          </QueryClientProvider>
+        </I18nProvider>
+      </React.StrictMode>
+    )
+  );
+}

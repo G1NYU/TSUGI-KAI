@@ -63,14 +63,11 @@ data class SubtitleLook(
     val outlineSize: Double,
     val shadowSize: Double,
     val font: SubtitleFont?,
-    val fontFile: FontFile?,
     val backColor: String,
     val box: Boolean,
     val forceStyle: Boolean,
     /** Percent of the height from the top where the bottom line sits. */
     val position: Double,
-    /** Percent of their colours subtitles keep over HDR video. */
-    val hdrBrightness: Int,
 )
 
 /**
@@ -85,9 +82,6 @@ enum class SubtitleFont(val id: String, val family: String, val file: File?) {
     CASUAL("casual", "Coming Soon", File("/system/fonts/ComingSoon.ttf")),
     CURSIVE("cursive", "Dancing Script", File("/system/fonts/DancingScript-Regular.ttf")),
 }
-
-/** A font file libass knows by [name]. */
-data class FontFile(val name: String, val file: File)
 
 enum class Fit { FIT, CROP, STRETCH }
 
@@ -183,20 +177,7 @@ object PlayerProtocol {
 
     fun isWebUrl(value: String) = Uri.parse(value).scheme in setOf("http", "https")
 
-    fun declaration(tv: Boolean, pip: Boolean) = buildJsonObject {
-        fun list(vararg names: String?) = JsonArray(names.filterNotNull().map { JsonPrimitive(it) })
-        put("features", list(
-            "audio", "chapters", "stats", "headers", "upscaling", "anyFormat", "miniPlayer", "skips",
-            "controlsShown", "otherEngine", "pictureInPicture".takeIf { pip },
-        ))
-        put("options", list(
-            "engine-choice", "mpv-config", "background-play", "cache-size", "hardware-decoding", "dolby-vision",
-            "gpu-subtitles", "audio-channels", "passthrough", "passthrough-auto", "dialogue-boost", "night-mode",
-            "audio-delay", "hdr-subtitle-brightness", "frame-rate".takeIf { tv }, "tunneling".takeIf { tv },
-        ))
-    }
-
-    /** `isLocal` says whether a file that isn't a web address is one the page may open. */
+    /** `isLocal` says whether a path is one of the app's downloads, the only files the page may open. */
     fun load(message: JsonObject, isLocal: (String) -> Boolean) = runCatching {
         val url = message.text("url") ?: error("player-load takes a url")
         require(isWebUrl(url) || isLocal(url)) { "only http(s) urls and downloads play" }
@@ -224,7 +205,7 @@ object PlayerProtocol {
         )
     }
 
-    fun style(message: JsonObject, fontFile: (String) -> File) = runCatching {
+    fun style(message: JsonObject) = runCatching {
         val look = message["subtitles"] as? JsonObject ?: error("player-style takes subtitles")
         fun colour(name: String) = look.text(name)?.takeIf { COLOUR.matches(it) } ?: error("$name is not a colour")
         Style(
@@ -243,12 +224,10 @@ object PlayerProtocol {
                 font = look.text("font")?.let { name ->
                     SubtitleFont.entries.find { it.id == name } ?: error("$name is not a font")
                 },
-                fontFile = look.text("fontFile")?.let { FontFile(it, fontFile(it)) },
                 backColor = colour("backColor"),
                 box = look.flag("box") == true,
                 forceStyle = look.text("override") == "force",
                 position = look.number("position") ?: 100.0,
-                hdrBrightness = look.number("hdrBrightness")?.toInt()?.coerceIn(1, 100) ?: 100,
             ),
         )
     }

@@ -1,5 +1,7 @@
 import React from 'react';
+import { kaiEdition } from '@/lib/edition';
 import { t } from '@lingui/core/macro';
+import { Trans } from '@lingui/react/macro';
 import {
   Outlet,
   useChildMatches,
@@ -28,12 +30,17 @@ import {
 } from '@aiostreams/ui/app-layout';
 import { Sidebar, type SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
-import { tvLayout, useTouchScreen } from '@/lib/device';
+import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { useSession } from '@/lib/jellyfin/session';
+import { useServerInfo } from '@/lib/jellyfin/server-info';
+import { useDesktopArea } from '@/lib/desktop-area';
+import { TsugiMusicIcon, TsugiReadIcon, TsugiVaultIcon } from '@/components/tsugi-brand';
+import { mediaDestinations } from './media-navigation';
 import { useLiveTvShown } from '@/features/live-tv/live-tv';
 import { useCanSwitch } from '@/lib/profiles';
 import { navigate, to } from '@/lib/paths';
 import { currentHost } from '@/lib/hosts';
+import { shellHost } from '@/lib/hosts/shell';
 import { useDiscordBrowsing } from '@/lib/discord';
 import { useServerEvents } from '@/features/remote/server-events';
 import { downloadsHost, useDownloadRunner } from '@/lib/downloads';
@@ -41,11 +48,10 @@ import { usePendingStops } from '@/lib/playback/reporter';
 import {
   closePlayback,
   leftPlayback,
-  playbackKey,
   playbackNow,
   usePlayback,
 } from '@/lib/playback/session';
-import { askGpuAdapter, playsWithWebGpu } from '@/lib/playback/player-choice';
+import { playsWithWebGpu } from '@/lib/playback/player-choice';
 import { warmWebGpu } from '@/lib/playback/webgpu';
 import { settings, useSetting } from '@/lib/settings';
 import { useAction } from '@/lib/input';
@@ -57,9 +63,7 @@ import { ReminderHost } from '@/features/live-tv/live-reminders';
 import { RandomPick } from '@/components/media/random-pick';
 import { ItemMenuHost } from '@/components/media/item-menu';
 import { PlayerPage } from '@/app/player/page';
-import { LinkPage } from '@/app/link/page';
 import { GlideLayers } from './glide-layers';
-import { NewAppNotice, packagedTv } from './new-app-notice';
 import { UpdatePrompt } from './update-prompt';
 import { UsageStats } from './usage-stats';
 import { usageStatsOffered } from '@/lib/usage-stats';
@@ -78,7 +82,11 @@ import {
 import { HistoryButtons } from './history-buttons';
 import { ConnectionNote } from './unreachable';
 import { Logo, onBar } from './nav/common';
-import { SidebarAccount } from './nav/account';
+import { SidebarAccount, YouIcon } from './nav/account';
+import { TsugiRail } from './tsugi-rail';
+import { MovieIcons } from '@/components/movie-icons';
+import { WatchIcon, referenceGlyphs } from './watch-icons';
+import { TsugiWorkspaceSettingsIcon } from '@/components/tsugi-icons';
 import { MobileNav } from './nav/mobile-nav';
 import { TouchRail } from './nav/touch-rail';
 import { TvRail } from './nav/tv-rail';
@@ -89,7 +97,7 @@ import { TOP_BAR_HEIGHT, TopTabs } from './nav/top-tabs';
  * The backdrop as one element that never fades with the screens, so a
  * transparent page shows nothing beneath it; the player hides it.
  */
-export function PageBackground({ router }: { router: AnyRouter }) {
+export function PageBackground({ router, serverActive = true }: { router: AnyRouter; serverActive?: boolean }) {
   const [pages] = useSetting(settings.theme.artBackground);
   const [glass] = useSetting(settings.theme.artGlass);
   const [surface] = useSetting(settings.theme.glassSurface);
@@ -97,15 +105,24 @@ export function PageBackground({ router }: { router: AnyRouter }) {
     router,
     select: (s) => s.location.pathname,
   });
-  const shown = pages.includes(artPageOf(pathname));
+  // The server router keeps its last route while another desktop workspace
+  // is open. It must not continue to paint the shared page background there.
+  const shown = serverActive && pages.includes(artPageOf(pathname));
   const playing = !!usePlayback();
-  React.useEffect(() => setWashPaused(playing), [playing]);
-  React.useLayoutEffect(() => setWashVisible(shown), [shown]);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
+    setWashVisible(shown);
+    setWashPaused(playing || !serverActive);
+  }, [shown, playing, serverActive]);
+  React.useLayoutEffect(() => {
     const root = document.documentElement;
-    if (glass && surface !== 'solid') root.dataset.artGlass = surface;
+    if (serverActive && glass && surface !== 'solid') root.dataset.artGlass = surface;
     else delete root.dataset.artGlass;
-  }, [glass, surface]);
+  }, [serverActive, glass, surface]);
+  React.useLayoutEffect(() => () => {
+    setWashVisible(false);
+    setWashPaused(true);
+    delete document.documentElement.dataset.artGlass;
+  }, []);
   return (
     <div
       aria-hidden
@@ -118,12 +135,15 @@ export function PageBackground({ router }: { router: AnyRouter }) {
   );
 }
 
-/** Phones leave the warm-up to their first video. */
+/** Phones and TVs leave it to their first video. */
 function useWebGpuWarmUp() {
   React.useEffect(() => {
-    if (!playsWithWebGpu()) return;
-    void askGpuAdapter();
-    if (!matchMedia('(pointer: fine)').matches) return;
+    if (
+      !playsWithWebGpu() ||
+      currentHost().tv ||
+      !matchMedia('(pointer: fine)').matches
+    )
+      return;
     const timer = setTimeout(
       () => void warmWebGpu(() => !!playbackNow()),
       WARM_UP_AFTER_MS
@@ -135,14 +155,10 @@ function useWebGpuWarmUp() {
 /** After the app's first pages have loaded what they need. */
 const WARM_UP_AFTER_MS = 10_000;
 
-// A page takes the keys only from nothing focused, and a field's keyboard would stay up.
-const go = (path: string) => () => {
-  (document.activeElement as HTMLElement | null)?.blur();
-  navigate(path);
-};
-
 export function WebLayout() {
   const { switchUser, user } = useSession();
+  const desktopArea = useDesktopArea();
+  const { stock } = useServerInfo();
   const several = useCanSwitch();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // From the match the outlet shows, which can trail the location for a render.
@@ -158,20 +174,20 @@ export function WebLayout() {
   const activity: SidebarItem = {
     id: 'activity',
     name: t`Activity`,
-    iconType: BiHistory,
+    iconType: desktopArea ? MovieIcons.history : BiHistory,
     isCurrent: pathname.startsWith('/history'),
-    onClick: go(to.history),
+    onClick: () => navigate(to.history),
   };
   const downloads: SidebarItem | null = downloadsHost()
     ? {
         id: 'downloads',
         name: t`Downloads`,
-        iconType: BiDownload,
+        iconType: desktopArea ? MovieIcons.download : BiDownload,
         isCurrent: pathname.startsWith('/downloads'),
-        onClick: go(to.downloads),
+        onClick: () => navigate(to.downloads),
       }
     : null;
-  const touch = useTouchScreen();
+  const touch = useMediaQuery('(pointer: coarse)');
   const [touchNavigation] = useSetting(settings.interface.touchNavigation);
   const [tvNavigation] = useSetting(settings.interface.tvNavigation);
   const [desktopNavigation] = useSetting(settings.interface.desktopNavigation);
@@ -180,7 +196,7 @@ export function WebLayout() {
   const [railShape] = useSetting(settings.interface.railShape);
   const [railNames] = useSetting(settings.interface.railNames);
   // What wide screens show; narrow ones always have the bar.
-  const nav = tvLayout()
+  const nav = currentHost().tv
     ? (`tv-${tvNavigation}` as const)
     : touch
       ? touchNavigation
@@ -197,89 +213,123 @@ export function WebLayout() {
     ? {
         id: 'live',
         name: t`Live TV`,
-        iconType: BiTv,
+        iconType: desktopArea ? MovieIcons.tv : BiTv,
         isCurrent: pathname.startsWith('/live'),
-        onClick: go(to.live()),
+        onClick: () => navigate(to.live()),
       }
     : null;
   const calendar: SidebarItem = {
     id: 'calendar',
-    name: t`Calendar`,
-    iconType: BiCalendar,
+    name: kaiEdition ? t`Release calendar` : t`Calendar`,
+    iconType: desktopArea ? MovieIcons.calendar : BiCalendar,
     isCurrent: pathname.startsWith('/calendar'),
-    onClick: go(to.calendar()),
+    onClick: () => navigate(to.calendar()),
   };
   const inParty = !!useParty();
   const together: SidebarItem = {
     id: 'party',
     name: inParty ? t`Watch party` : t`Watch together`,
-    iconType: BiGroup,
+    iconType: desktopArea ? MovieIcons.people : BiGroup,
     onClick: () => openPartySheet(),
   };
   const playlists: SidebarItem = {
     id: 'playlists',
     name: t`Playlists`,
-    iconType: BiListUl,
+    iconType: desktopArea ? MovieIcons.list : BiListUl,
     onClick: () => openPlaylists(),
   };
+  // Switching streaming workspaces is deliberate, not a local content route.
+  const hubItems: SidebarItem[] = desktopArea?.openWatchPane ? [
+    { id: 'streaming-hubs', name: t`Streaming hubs`, iconType: MovieIcons.grid, onClick: () => desktopArea.openWatchPane?.('hubs') },
+  ] : [];
+  // The desktop AIOStreams hub uses its configured Home/Search catalogues.
+  // Keep the genuine Discover route for stock Jellyfin and other clients.
+  const showDiscover = !kaiEdition && (!desktopArea?.openWatchPane || stock);
   const items: SidebarItem[] = [
     {
       id: 'home',
       name: t`Home`,
-      iconType: BiHomeAlt2,
+      iconType: desktopArea ? MovieIcons.home : BiHomeAlt2,
       isCurrent: pathname === '/',
-      onClick: go(to.home),
+      onClick: () => navigate(to.home),
     },
-    {
+    ...(desktopArea ? [{ id: 'all-media', name: t({ id: 'All media', message: 'All media' }), iconType: MovieIcons.grid, isCurrent: false, onClick: desktopArea.openWelcome }] : []),
+    ...(desktopArea ? mediaDestinations(desktopArea).filter(({ id }) => id !== 'video').map(({ id, label, open }) => ({
+      id, name: label, iconType: id === 'music' ? TsugiMusicIcon : id === 'vault' ? TsugiVaultIcon : TsugiReadIcon, isCurrent: false, onClick: open,
+    })) : []),
+    ...(kaiEdition ? [
+      {id:'taste',name:t`Your Taste`,iconType:MovieIcons.heart,isCurrent:pathname==='/kai/taste',onClick:()=>navigate('/kai/taste')},
+      {id:'anime',name:t`Anime`,iconType:MovieIcons.anime,isCurrent:pathname==='/kai/anime',onClick:()=>navigate('/kai/anime')},
+      {id:'discover',name:t`Discover`,iconType:MovieIcons.discover,isCurrent:pathname==='/kai/discover',onClick:()=>navigate('/kai/discover')},
+      {id:'asian-drama',name:t`Asian Drama`,iconType:MovieIcons.tv,isCurrent:pathname==='/kai/drama',onClick:()=>navigate('/kai/drama')},
+    ] : []),
+    ...(showDiscover ? [{
       id: 'discover',
       name: t`Discover`,
-      iconType: BiCompass,
+      iconType: desktopArea ? MovieIcons.discover : BiCompass,
       isCurrent:
         pathname.startsWith('/discover') || pathname.startsWith('/library'),
-      onClick: go(to.discover()),
-    },
+      onClick: () => navigate(to.discover()),
+    }] : []),
     {
       id: 'search',
       name: t`Search`,
-      iconType: BiSearch,
+      iconType: desktopArea ? MovieIcons.search : BiSearch,
       isCurrent: pathname.startsWith('/search'),
-      onClick: go(to.search()),
+      onClick: () => navigate(to.search(), { keepScroll: currentHost().name === 'desktop' }),
     },
     {
       id: 'favourites',
       name: t`Favourites`,
-      iconType: BiHeart,
+      iconType: desktopArea ? MovieIcons.heart : BiHeart,
       isCurrent: pathname.startsWith('/favourites'),
-      onClick: go(to.favourites()),
+      onClick: () => navigate(to.favourites()),
     },
     ...(live ? [live] : []),
     calendar,
     activity,
     playlists,
+    ...hubItems,
     together,
     ...(downloads ? [downloads] : []),
   ];
+  const mediaItems = items.filter((item) =>
+    ['all-media', 'music', 'read', 'vault'].includes(item.id ?? '')
+  );
+  const movieItems = items.filter((item) => !mediaItems.includes(item));
 
   const settingsItem: SidebarItem = {
     id: 'settings',
     name: t`Settings`,
-    iconType: BiCog,
+    iconType: desktopArea ? TsugiWorkspaceSettingsIcon : BiCog,
     isCurrent: pathname.startsWith('/settings'),
-    onClick: go(to.settings()),
+    onClick: () => navigate(to.settings()),
   };
 
   const switchItem: SidebarItem = {
     id: 'switch-user',
     name: t`Switch profile`,
-    iconType: BiTransferAlt,
+    iconType: desktopArea ? MovieIcons.switch : BiTransferAlt,
     onClick: switchUser,
+  };
+  const exploreIds = new Set(['home','anime','discover','taste','asian-drama','live','calendar']);
+  const workspaceToolIds = new Set(['streaming-hubs','party']);
+  const renderRailItem = (item: SidebarItem) => {
+    const Icon = item.iconType;
+    const search = item.id === 'search';
+    const glyph=item.id?referenceGlyphs[item.id]:undefined;
+    return <button type="button" key={item.id??item.name} data-name={item.id}
+      data-rail-primary={search?'search':undefined} aria-keyshortcuts={search?'Control+k Meta+k':undefined}
+      aria-current={item.isCurrent?'page':undefined} title={item.name} aria-label={item.name} onClick={item.onClick}>
+      {item.id==='settings'?<WatchIcon name="SlidersHorizontal" rail="settings" data-settings-scope="workspace"/>:glyph?<WatchIcon name={glyph} rail={item.id}/>:Icon&&<Icon/>}<span className="min-w-0 truncate">{item.name}</span>{search&&<kbd aria-hidden="true"><Trans>Ctrl K</Trans></kbd>}
+    </button>;
   };
   const you: SidebarItem = several
     ? switchItem
     : {
         id: 'account',
         name: t`Account`,
-        onClick: go(to.settings('account')),
+        onClick: () => navigate(to.settings('account')),
       };
 
   const page = cn(
@@ -296,8 +346,10 @@ export function WebLayout() {
       {!playing && <PagesWork pathname={pathname} playing={!!playback} />}
       <div
         data-ui="shell"
+        data-navigation={nav}
         inert={playing || trailerCovers}
         className={cn(
+          desktopArea && 'tsugi-video-shell',
           playing
             ? 'invisible [content-visibility:hidden]'
             : // Faded away from a trailer playing behind it, which goes on.
@@ -325,15 +377,33 @@ export function WebLayout() {
                     items={items}
                     footerItems={[settingsItem]}
                     you={you}
-                    names={railNames}
+                    open={named}
                   />
+                ) : desktopArea && nav === 'sidebar' ? (
+                  <TsugiRail area="video" workspaceSettings={{ label: t`Open workspace settings`, open: () => navigate(to.settings()) }} className="tsugi-server-rail" utilities={<><nav className="tsugi-rail-local" aria-label={t`Movie tools`}>{movieItems.filter(item=>workspaceToolIds.has(item.id??'')).map(renderRailItem)}{renderRailItem(settingsItem)}</nav><HistoryButtons/></>} footer={
+                    <button type="button" data-name="account" aria-label={you.name} title={you.name} onClick={you.onClick}>
+                      <YouIcon /><span className="min-w-0 truncate">{user.Name ?? you.name}</span>
+                    </button>
+                  }>
+                    <nav className="tsugi-rail-local" aria-label={t`Movies navigation`}>
+                      {movieItems.filter(item=>item.id==='search').map(renderRailItem)}
+                      <span className="tsugi-rail-label"><Trans>Explore</Trans></span>
+                      {movieItems.filter(item=>exploreIds.has(item.id??'')).map(renderRailItem)}
+                      <span className="tsugi-rail-label"><Trans>Your library</Trans></span>
+                      {movieItems.filter(item=>item.id!=='search'&&!workspaceToolIds.has(item.id??'')&&!exploreIds.has(item.id??'')).map(renderRailItem)}
+                    </nav>
+                  </TsugiRail>
                 ) : (
                   <Sidebar
                     header={<Logo />}
-                    items={items}
+                    items={movieItems}
                     belowItems={<HistoryButtons />}
                     footerItems={[settingsItem]}
-                    footer={<SidebarAccount you={you} />}
+                    footer={
+                      <>
+                        <SidebarAccount you={you} />
+                      </>
+                    }
                   />
                 )}
               </AppLayoutSidebar>
@@ -352,7 +422,7 @@ export function WebLayout() {
                   items={items}
                   footerItems={[settingsItem]}
                   you={you}
-                  names={railNames}
+                  open={named}
                   floating
                 />
               ))}
@@ -376,7 +446,7 @@ export function WebLayout() {
                 }
                 className={cn(
                   // A page swiped past the edge mustn't widen the document.
-                  touch && 'overflow-x-clip',
+                  touch && !currentHost().tv && 'overflow-x-clip',
                   shape === 'corner' &&
                     (nav === 'rail'
                       ? 'lg:[--top-bar:calc(1rem+3.875rem)]'
@@ -397,8 +467,11 @@ export function WebLayout() {
                     style={topBar}
                     names={tabNames === 'shown'}
                     tv={nav === 'tv-top'}
-                    items={items}
-                    settings={settingsItem}
+                    // A row of named tabs fills up; these sit with the icons at its end.
+                    items={items.filter(
+                      (i) => i !== together && i !== playlists
+                    )}
+                    footerItems={[playlists, together, settingsItem]}
                     you={you}
                   />
                 )}
@@ -417,16 +490,19 @@ export function WebLayout() {
               </AppLayoutContent>
             </AppLayout>
           </AppLayout>
-          {!tvLayout() && (
+          {!currentHost().tv && (
             <MobileNav
               items={items}
               places={[
+                ...hubItems,
+                ...(kaiEdition ? items.filter(item => item.id === 'anime' || item.id === 'asian-drama' || item.id === 'taste') : []),
                 ...(live ? [live] : []),
                 ...(downloads ? [downloads] : []),
                 activity,
                 calendar,
                 playlists,
                 together,
+                ...mediaItems,
                 ...items.filter(onBar),
               ]}
               menuItems={several ? [settingsItem, switchItem] : [settingsItem]}
@@ -438,25 +514,17 @@ export function WebLayout() {
         </AppSidebarProvider>
       </div>
       {playing && <Outlet />}
-      {playback &&
-        ('link' in playback ? (
-          <LinkPage
-            key={playbackKey(playback)}
-            text={playback.link}
-            name={playback.name}
-            startMs={playback.startMs}
-            mini={playback.mini}
-          />
-        ) : (
-          <PlayerPage
-            key={playbackKey(playback)}
-            itemId={playback.itemId}
-            sourceId={playback.sourceId}
-            startMs={playback.startMs}
-            playlist={playback.playlist}
-            mini={playback.mini}
-          />
-        ))}
+      {playback && (
+        <PlayerPage
+          key={`${playback.itemId}|${playback.sourceId}|${playback.playlist ?? ''}`}
+          itemId={playback.itemId}
+          sourceId={playback.sourceId}
+          startMs={playback.startMs}
+          playlist={playback.playlist}
+          mini={playback.mini}
+          viewingId={playback.viewingId}
+        />
+      )}
       <PartyHost />
       <RemoteSheet />
     </>
@@ -501,15 +569,13 @@ function PagesWork({
   useDiscordBrowsing(pathname);
   usePendingStops();
   useWebGpuWarmUp();
-  useAction('search', () => navigate(to.search()));
+  useAction('search', () => navigate(to.search(), { keepScroll: currentHost().name === 'desktop' }));
   useAction('home', () => navigate(to.home));
-  const { updates } = currentHost();
   return (
     <>
       <DownloadRunner paused={playing} />
-      {updates && <UpdatePrompt updates={updates} />}
+      {shellHost() && <UpdatePrompt />}
       {usageStatsOffered() && <UsageStats />}
-      {packagedTv() && <NewAppNotice />}
     </>
   );
 }

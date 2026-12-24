@@ -1,5 +1,4 @@
 import { makeRequest } from '../../utils/index.js';
-import { takeBasicAuthFromUrl } from '../../utils/http/index.js';
 import { config as appConfig } from '../../config/index.js';
 
 export interface XtreamLogin {
@@ -49,7 +48,7 @@ export interface XtreamListing {
 }
 
 /** The server's address as entered, without a trailing slash or API path. */
-export function serverAddress(server: string) {
+export function serverBase(server: string): string {
   const trimmed = server.trim();
   const url = new URL(
     /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`
@@ -61,10 +60,7 @@ export function serverAddress(server: string) {
   const path = url.pathname
     .replace(/\/(player_api|get|xmltv)\.php$/i, '')
     .replace(/\/+$/, '');
-  return {
-    base: `${url.origin}${path}`,
-    authorization: takeBasicAuthFromUrl(url),
-  };
+  return `${url.origin}${path}`;
 }
 
 /** A manifest's requests go first, as it has the least time, then a page's, then refreshes. */
@@ -140,12 +136,9 @@ function archiveStart(seconds: number, timeZone: string): string {
 
 export class XtreamClient {
   readonly base: string;
-  readonly authorization: string | undefined;
 
   constructor(private readonly login: XtreamLogin) {
-    const { base, authorization } = serverAddress(login.server);
-    this.base = base;
-    this.authorization = authorization;
+    this.base = serverBase(login.server);
   }
 
   get cacheKey(): string {
@@ -171,7 +164,6 @@ export class XtreamClient {
               appConfig.builtins.xtream.userAgent ??
               appConfig.http.defaultUserAgent,
             Accept: 'application/json',
-            ...(this.authorization && { Authorization: this.authorization }),
           },
         });
       } catch (err) {

@@ -121,10 +121,7 @@ export class SeaDexDataset extends BaseDataset {
       let firstEntry = true;
       do {
         const response = await makeRequest(
-          new URL(
-            `/api/collections/entries/records?expand=trs&perPage=500&page=${page}`,
-            appConfig.builtins.seadex.url
-          ).toString(),
+          `https://releases.moe/api/collections/entries/records?expand=trs&perPage=500&page=${page}`,
           {
             method: 'GET',
             timeout: 15000,

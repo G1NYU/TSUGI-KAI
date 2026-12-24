@@ -5,6 +5,7 @@ import { setUiText, type uiText } from '@aiostreams/ui/core/text';
 import { messages as sourceMessages } from '@/locales/en-GB.po';
 import { onSettingsChange, settings, signedIn } from './settings';
 import { storage } from './storage';
+import { appBridge } from './hosts/shell/bridge';
 
 /** The language the app is written in. */
 export const SOURCE_LOCALE = 'en-GB';
@@ -161,7 +162,8 @@ export async function activate(requested: string): Promise<void> {
   if (latest !== requested) return;
   formatTag = formatTagFor(locale);
   setFormatLocale(formatTag);
-  i18n.loadAndActivate({ locale, messages });
+  // Fall back to the source catalog for missing translated entries.
+  i18n.loadAndActivate({ locale, messages: { ...sourceMessages, ...messages } });
   setUiText(uiWords());
   const html = document.documentElement;
   html.lang = locale;
@@ -169,6 +171,18 @@ export async function activate(requested: string): Promise<void> {
 }
 
 const LAST_LANGUAGE = 'aiostreams-web-last-language';
+const DESKTOP_LANGUAGE = 'tsugi-app-language-v1';
+
+export function desktopLanguage(): string {
+  const value = storage.get<string>(DESKTOP_LANGUAGE) ?? storage.get<string>(LAST_LANGUAGE);
+  return value && LOCALES.includes(value) && !HIDDEN_LOCALES.includes(value) ? value : 'auto';
+}
+
+export function setDesktopLanguage(value: string): Promise<void> {
+  const selected = LOCALES.includes(value) && !HIDDEN_LOCALES.includes(value) ? value : 'auto';
+  storage.set(DESKTOP_LANGUAGE, selected);
+  return activate(chosenLocale(selected));
+}
 
 /**
  * The signed-in user's choice, or with nobody signed in the one this device
@@ -186,12 +200,14 @@ function choice(): string {
 }
 
 /** Activates the chosen language, and follows changes to it or to the system's. */
-export async function startI18n(): Promise<void> {
+export async function startI18n(desktop = !!appBridge()): Promise<void> {
+  const read = desktop ? desktopLanguage : choice;
   const follow = () => {
-    const next = chosenLocale(choice());
+    const next = chosenLocale(read());
     if (next !== i18n.locale) void activate(next);
   };
-  await activate(chosenLocale(choice()));
-  onSettingsChange(follow);
+  await activate(chosenLocale(read()));
+  if (desktop) window.addEventListener('storage', event => { if (!event.key || event.key === DESKTOP_LANGUAGE) follow(); });
+  else onSettingsChange(follow);
   window.addEventListener('languagechange', follow);
 }

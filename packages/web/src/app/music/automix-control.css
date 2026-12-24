@@ -1,0 +1,10 @@
+/* Color confirms that AutoMix is running; Off and Standby stay quiet. */
+:root[data-host='desktop'] .tsugi-oto .oto-automix-toggle[data-automix-state='on'] {
+  border-color:color-mix(in srgb,var(--tsugi-accent) 48%,var(--tsugi-line));
+  background:color-mix(in srgb,var(--tsugi-accent) 15%,var(--tsugi-panel));
+  color:var(--tsugi-ink);
+}
+:root[data-host='desktop'] .tsugi-oto .oto-automix-toggle[data-automix-state='on']:not(:disabled):hover {
+  background:color-mix(in srgb,var(--tsugi-accent) 22%,var(--tsugi-panel));
+}
+:root[data-host='desktop'] .tsugi-oto .oto-automix-toggle[data-automix-state='on'] .oto-automix-state { color:var(--tsugi-accent); }

@@ -1,4 +1,6 @@
 import React from 'react';
+import { usePresencePreferences } from '@/lib/rich-presence';
+import { sharesPresence } from '@/lib/presence-model';
 import { currentHost } from '@/lib/hosts';
 import { mediaKeyJustTaken, noteInput } from '@/lib/input';
 import type { MediaKey } from '@/lib/hosts/shell/bridge';
@@ -10,6 +12,7 @@ import { settings, useSetting } from '@/lib/settings';
 import { useLatest } from '@/hooks/use-latest';
 import type { PlayerController } from './controller';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
+import { appBridge } from '@/lib/hosts/shell/bridge';
 
 /** How far the position may stray from where it should be before the browser is told again. */
 const DRIFT_MS = 2000;
@@ -27,7 +30,7 @@ function setHandler(
 
 /** The app puts the display's own mode back once nothing plays. */
 export function endNowPlaying(): void {
-  currentHost().nowPlaying?.show(null);
+  appBridge()?.send({ type: 'now-playing', item: null });
 }
 
 interface Actions {
@@ -48,7 +51,7 @@ export function useNowPlaying(
   actions: Actions
 ) {
   const { client } = useSession();
-  const [discord] = useSetting(settings.app.discord['playing']);
+  const discord = sharesPresence(usePresencePreferences(), 'video');
   const [pip] = useSetting(settings.app.pip);
   const [background] = useSetting(settings.app.background);
   const show = useItem(item.SeriesId ?? item.Id!);
@@ -105,17 +108,21 @@ export function useNowPlaying(
   );
 
   React.useEffect(() => {
-    if (!started) return;
-    currentHost().nowPlaying?.show({
-      title,
-      subtitle,
-      imdb: imdb ?? null,
-      artwork,
-      previous: hasPrevious,
-      next: hasNext,
-      discord,
-      pip,
-      background,
+    const shell = appBridge();
+    if (!shell || !started) return;
+    shell.send({
+      type: 'now-playing',
+      item: {
+        title,
+        subtitle,
+        imdb: imdb ?? null,
+        artwork,
+        previous: hasPrevious,
+        next: hasNext,
+        discord,
+        pip,
+        background,
+      },
     });
   }, [
     started,
@@ -131,8 +138,11 @@ export function useNowPlaying(
   ]);
 
   React.useEffect(() => {
-    const unsubscribe = currentHost().nowPlaying?.listen(press);
-    if (!unsubscribe) return;
+    const shell = appBridge();
+    if (!shell) return;
+    const unsubscribe = shell.subscribe((m) => {
+      if (m.type === 'media-key') press(m.key);
+    });
     return () => {
       unsubscribe();
       endNowPlaying();

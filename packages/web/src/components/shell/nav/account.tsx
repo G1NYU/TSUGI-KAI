@@ -20,46 +20,33 @@ import { UserAvatar } from '@/components/user-avatar';
 import { onBar } from './common';
 
 /** The signed-in user's picture, in a sidebar item's icon slot. */
-function SidebarAvatar({
-  className,
-  large = false,
-}: {
-  className?: string;
-  large?: boolean;
-}) {
+function SidebarAvatar({ className }: { className?: string }) {
   const { user } = useSession();
   const avatar = useOwnAvatar();
   return (
     <UserAvatar
       name={user.Name}
       src={avatar}
-      className={cn(
-        className,
-        large ? 'size-10 !text-base' : 'size-6 !text-[0.7rem]',
-        '!text-white'
-      )}
+      className={cn(className, 'size-6 !text-[0.7rem] !text-white')}
     />
   );
 }
 
-/** A round button a large `YouIcon` fills. */
-export const AVATAR_BUTTON = 'w-12 justify-center px-0';
-
 /** The avatar, ringed with the progress of running downloads. */
-export function YouIcon({ large = false }: { large?: boolean }) {
+export function YouIcon() {
   const running = useDownloadList().filter(
     (d) => d.state === 'downloading' || d.state === 'queued'
   );
   const total = running.reduce((sum, d) => sum + (d.total ?? 0), 0);
   const bytes = running.reduce((sum, d) => sum + d.bytes, 0);
   return (
-    <span className="relative flex">
-      <SidebarAvatar large={large} />
+    <span data-rail-icon className="relative flex flex-none">
+      <SidebarAvatar />
       {running.length > 0 && (
         <svg
           data-ui="download-ring"
           viewBox="0 0 32 32"
-          className="pointer-events-none absolute -inset-1 size-[calc(100%+0.5rem)] -rotate-90"
+          className="pointer-events-none absolute -inset-1 size-8 -rotate-90"
         >
           <circle
             cx="16"

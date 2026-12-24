@@ -1,0 +1,119 @@
+@import "../music/offcut-type.css";
+
+/* Give the shelf and discovery distinct editorial titles; keep controls compact. */
+:root[data-host='desktop'] [data-read-view='light-novels'].yomi-workspace .tsugi-reading-header h1,
+:root[data-host='desktop'] [data-read-view='light-novels'].yomi-workspace .tsugi-novel-view :is(.tsugi-novel-discovery-heading,.yomi-section-heading) h2 {
+  font-family: var(--offcut-reference-font);
+  font-optical-sizing: none;
+  font-synthesis: none;
+}
+:root[data-host='desktop'] [data-read-view='light-novels'].yomi-workspace .tsugi-reading-header h1 {
+  font-size: clamp(34px, 4.2vw, 58px);
+  font-weight: 850;
+  line-height: 1.08;
+  letter-spacing: -.035em;
+}
+:root[data-host='desktop'] [data-read-view='light-novels'].yomi-workspace .tsugi-novel-view :is(.tsugi-novel-discovery-heading,.yomi-section-heading) h2 {
+  font-size: clamp(23px, 3.6cqi, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.tsugi-novel-view { container: light-novels / inline-size; min-width: 0; }
+.tsugi-novel-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 1px solid var(--tsugi-line);
+}
+.tsugi-novel-nav button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  padding: 8px 0 10px;
+  border-bottom: 2px solid transparent;
+  color: var(--tsugi-muted);
+  font-weight: 600;
+}
+.tsugi-novel-nav button:hover,
+.tsugi-novel-nav button[aria-pressed='true'] { color: var(--tsugi-ink); }
+.tsugi-novel-nav button[aria-pressed='true'] { border-bottom-color: var(--tsugi-accent); }
+.tsugi-novel-nav svg,
+.tsugi-novel-result-save svg { width: 15px; height: 15px; flex: none; }
+.tsugi-novel-discovery { max-width: 760px; min-width: 0; }
+.tsugi-novel-discovery-heading { display: grid; gap: 3px; margin-bottom: 16px; }
+.tsugi-novel-discovery-heading h2 {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.tsugi-novel-discovery-heading p,
+.tsugi-novel-result-title p,
+.tsugi-novel-credit,
+.tsugi-novel-feedback { color: var(--tsugi-muted); }
+.tsugi-novel-discovery form {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tsugi-novel-discovery .tsugi-reading-global { max-width: 100%; min-width: 0; flex: 1 1 240px; }
+.tsugi-novel-discovery .tsugi-reading-global input { min-width: 0; width: 100%; }
+.tsugi-novel-credit { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 9px; font-size: 12px; }
+.tsugi-novel-credit a,
+.tsugi-novel-source a { text-decoration: underline; text-underline-offset: .17em; }
+.tsugi-novel-credit a:hover,
+.tsugi-novel-source a:hover { color: var(--tsugi-ink); }
+.tsugi-novel-feedback { margin-top: 22px; font-size: 14px; }
+.tsugi-novel-results-heading { margin-top: 24px; color: var(--tsugi-ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.tsugi-novel-browse-feedback { margin-block-start: 8px; color: var(--tsugi-muted); font-size: 14px; }
+.tsugi-novel-browse-unavailable { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tsugi-novel-results { margin-top: 6px; }
+.tsugi-novel-results li {
+  border-bottom: 1px solid var(--tsugi-line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 16px;
+  padding-block: 12px;
+}
+.tsugi-novel-result-title { min-width: 0; overflow-wrap: anywhere; }
+.tsugi-novel-result-title h4 { font-size: 16px; line-height: 1.25; font-weight: 600; }
+.tsugi-novel-result-title h4 a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-block-end: .08em; }
+.tsugi-novel-result-title h4 a:hover { text-decoration: underline; text-underline-offset: .17em; }
+.tsugi-novel-result-title p { margin-top: 2px; font-size: 13px; }
+.tsugi-novel-result-save[aria-disabled='true'] { cursor: default; color: var(--tsugi-muted); background: transparent; }
+.tsugi-novel-source { color: var(--tsugi-muted); font-size: 13px; }
+
+.tsugi-novel-result-save { min-height: 44px; justify-self: start; }
+.tsugi-novel-shelf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 16px; padding-block: 12px; border-block-end: 1px solid var(--tsugi-line); }
+.tsugi-novel-shelf-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: end; max-width: 260px; }
+.tsugi-novel-edition-fields, .tsugi-novel-progress-fields { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tsugi-novel-progress-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container light-novels (max-width: 460px) {
+  .tsugi-novel-results li, .tsugi-novel-shelf-row, .tsugi-novel-edition-fields { grid-template-columns: minmax(0, 1fr); }
+  .tsugi-novel-shelf-actions { justify-content: start; max-width: none; }
+  .tsugi-novel-progress-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tsugi-novel-progress-fields > :first-child { grid-column: 1 / -1; }
+  .tsugi-novel-discovery form { gap: 8px; }
+}
+
+/* The composite field owns the visible ring; the nested input stays focused. */
+:root[data-host=desktop] .tsugi-novel-view .tsugi-reading-global > input:focus-visible { outline: none; box-shadow: none; }
+
+.tsugi-novel-cover-row{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.tsugi-novel-cover{
+  display:grid;place-items:center;position:relative;overflow:hidden;
+  width:48px;aspect-ratio:2/3;flex:none;border-radius:4px;
+  color:var(--tsugi-muted);background:var(--tsugi-surface);border:1px solid var(--tsugi-line)
+}
+.tsugi-novel-cover svg{width:18px;height:18px}
+.tsugi-novel-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tsugi-novel-previews { margin-block: 20px; padding-block: 12px; border-block: 1px solid var(--tsugi-line, rgba(255,255,255,.12)); }
+.tsugi-novel-previews h3 { font-weight: 650; font-size: 15px; color: var(--tsugi-fg, inherit); }
+.tsugi-novel-previews p { margin-block: 4px 8px; color: var(--tsugi-muted); font-size: 13px; }
+.tsugi-novel-previews ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; max-inline-size: 720px; }
+.tsugi-novel-previews a { display: inline-flex; min-block-size: 36px; align-items: center; gap: 6px; max-inline-size: 100%; padding-block: 4px; font-size: 13px; text-decoration: underline; text-underline-offset: .22em; }
+.tsugi-novel-previews a svg { flex: 0 0 14px; }
+@media (max-width: 680px) { .tsugi-novel-previews ul { grid-template-columns: minmax(0, 1fr); } }

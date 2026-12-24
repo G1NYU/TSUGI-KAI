@@ -258,7 +258,7 @@ export function transcodingEngine(
         const picks = chooseTracks(
           tracks,
           next.subtitles,
-          first ? idOf(first) : null,
+          { audio: first ? idOf(first) : null, subtitle: null },
           next.prefs,
           next.source,
           false

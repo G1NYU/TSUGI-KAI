@@ -4,7 +4,6 @@ import { PgsSets, type DrawnSet } from './sets';
 import type { PgsReply, PgsRequest } from './worker';
 import {
   overlayCanvas,
-  type LayerStart,
   type PictureSurface,
   type ShownFrame,
   type SubtitleLayer,
@@ -89,7 +88,10 @@ const release = (drawn: DrawnSet | null | undefined) => {
   for (const { image } of drawn?.pictures ?? []) image.close();
 };
 
-export function pgsLayer(surface: PictureSurface, start: LayerStart): PgsLayer {
+export function pgsLayer(
+  surface: PictureSurface,
+  start: { delayMs: number; height: number }
+): PgsLayer {
   const { canvas, place, box, unwatch } = overlayCanvas(surface, () => {
     painted = '';
     paint();
@@ -97,7 +99,6 @@ export function pgsLayer(surface: PictureSurface, start: LayerStart): PgsLayer {
   const context = canvas.getContext('2d');
   let delayMs = start.delayMs;
   let height = start.height;
-  let shrink = Math.min(1, start.scale);
   let frame: ShownFrame | null = null;
   // In time order.
   let kept: Kept[] = [];
@@ -160,7 +161,7 @@ export function pgsLayer(surface: PictureSurface, start: LayerStart): PgsLayer {
     const scale = window.devicePixelRatio || 1;
     const width = Math.round(wide * scale);
     const tall = Math.round(high * scale);
-    const key = `${entry?.startMs}:${shown ? 'drawn' : 'none'}:${width}x${tall}:${height}:${shrink}`;
+    const key = `${entry?.startMs}:${shown ? 'drawn' : 'none'}:${width}x${tall}:${height}`;
     if (key === painted) return;
     painted = key;
     if (canvas.width !== width || canvas.height !== tall) {
@@ -173,16 +174,13 @@ export function pgsLayer(surface: PictureSurface, start: LayerStart): PgsLayer {
     // Lower-half pictures lift with the other subtitles.
     const lift = (height / 100) * tall;
     for (const { x, y, image } of shown.pictures) {
-      const centreY = y + image.height / 2;
-      const low = centreY > shown.height / 2;
-      const w = image.width * sx * shrink;
-      const h = image.height * sy * shrink;
+      const low = y + image.height / 2 > shown.height / 2;
       context.drawImage(
         image,
-        (x + image.width / 2) * sx - w / 2,
-        centreY * sy - h / 2 - (low ? lift : 0),
-        w,
-        h
+        x * sx,
+        y * sy - (low ? lift : 0),
+        image.width * sx,
+        image.height * sy
       );
     }
   };
@@ -234,10 +232,6 @@ export function pgsLayer(surface: PictureSurface, start: LayerStart): PgsLayer {
     },
     setHeight(percent) {
       height = percent;
-      paint();
-    },
-    setScale(scale) {
-      shrink = Math.min(1, scale);
       paint();
     },
     place,

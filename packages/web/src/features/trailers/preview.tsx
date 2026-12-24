@@ -1,14 +1,11 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { LuPause, LuPlay, LuVolume1, LuVolume2, LuVolumeX } from 'react-icons/lu';
 import { useReducedMotion } from 'motion/react';
 import { cn } from '@aiostreams/ui/core/styling';
-import { useSession } from '@/lib/jellyfin/session';
+import { useOptionalSession } from '@/lib/jellyfin/session';
 import { useItem } from '@/lib/jellyfin/queries';
-import {
-  usePlaybackPrefs,
-  type PlaybackPrefs,
-} from '@/lib/jellyfin/user-config';
 import { currentHost } from '@/lib/hosts';
 import { settings, useSetting, type TrailerSpot } from '@/lib/settings';
 import { usePageShown } from '@/lib/page-shown';
@@ -26,12 +23,20 @@ import {
   type Trailer,
 } from '@/lib/playback/trailers';
 import type { EngineFactory, VideoFrame } from '@/lib/playback/engine';
+import type { PlayerController } from '@/lib/playback/controller';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useLatest } from '@/hooks/use-latest';
-import { fadeMask, useVideoHole, type Box } from '@/lib/playback/video-hole';
+import { pageRtl } from '@/lib/direction';
 import { useWashShown } from '@/lib/artwork/background';
 import { PlayerControls } from '@/features/player/controls';
 import { OBJECT_FIT, usePlayerPage } from '@/app/player/page';
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 const boxOf = (el: HTMLElement): Box => {
   const r = el.getBoundingClientRect();
@@ -110,13 +115,28 @@ function probe(): Probe {
 /** Whether trailers may start by themselves in `spot` at all, whatever is happening now. */
 export function useTrailersAllowed(spot: TrailerSpot): boolean {
   const [on] = useSetting(settings.interface.trailer[spot]);
+  return useTrailerAutoplayAvailable(on);
+}
+
+/** Manual playback can be framed even when automatic motion is disabled. */
+export function trailerCanFrame(): boolean {
+  return probe().framed;
+}
+
+export function useTrailerAutoplayAvailable(enabled = true): boolean {
   const still = useReducedMotion();
-  return on && !still && !saveData() && probe().framed;
+  return enabled && !still && !saveData() && trailerCanFrame();
 }
 
 /** Whether trailers may start by themselves in `spot` here and now. */
 export function useTrailersOn(spot: TrailerSpot): boolean {
   const allowed = useTrailersAllowed(spot);
+  const ready = useTrailerContextReady();
+  return allowed && ready;
+}
+
+/** Also used by standalone Watch, which has no Jellyfin item session. */
+export function useTrailerContextReady(): boolean {
   const shown = usePageShown();
   const playback = usePlayback();
   const party = useParty();
@@ -124,7 +144,7 @@ export function useTrailersOn(spot: TrailerSpot): boolean {
     visibility.subscribe,
     visibility.get
   );
-  return allowed && shown && visible && !playback && !party;
+  return shown && visible && !playback && !party;
 }
 
 let stopShown: (() => void) | null = null;
@@ -177,8 +197,75 @@ function useSpotBox(spot: HTMLElement, onMoved: () => void): Box {
   return box;
 }
 
+const MASK = ['mask-image', '-webkit-mask-image'];
+
+/**
+ * The app's video lies beneath the page, which the page's background covers
+ * but in `box`: what the page draws there itself still shows over it.
+ */
+function useVideoHole(box: Box | null, radius: number, soft: boolean) {
+  React.useLayoutEffect(() => {
+    const background = document.querySelector<HTMLElement>(
+      '[data-ui=page-background]'
+    );
+    if (!box || !background) return;
+    const view = background.getBoundingClientRect();
+    const x = box.x - view.left;
+    const y = box.y - view.top;
+    const { width: w, height: h } = box;
+    const r = Math.min(radius, w / 2, h / 2);
+    /* eslint-disable lingui/no-unlocalized-strings -- SVG */
+    const arc = (dx: number, dy: number) => `A${r} ${r} 0 0 1 ${dx} ${dy}`;
+    const path =
+      `M0 0H${view.width}V${view.height}H0Z` +
+      `M${x + r} ${y}H${x + w - r}${arc(x + w, y + r)}V${y + h - r}` +
+      `${arc(x + w - r, y + h)}H${x + r}${arc(x, y + h - r)}V${y + r}${arc(x + r, y)}Z`;
+    const rtl = pageRtl();
+    const down = h * FADE;
+    const side = w * FADE;
+    // The page's background, fading back in over the hole's bottom and start,
+    // from a pixel past its edge so no seam shows there.
+    const edges = soft
+      ? `<defs><linearGradient id="d" x2="0" y2="1"><stop stop-opacity="0"/><stop offset="1"/></linearGradient>` +
+        `<linearGradient id="s" x1="${rtl ? 0 : 1}" x2="${rtl ? 1 : 0}"><stop stop-opacity="0"/><stop offset="1"/></linearGradient></defs>` +
+        `<rect x="${x - 1}" y="${y + h - down}" width="${w + 2}" height="${down + 1}" fill="url(#d)"/>` +
+        `<rect x="${rtl ? x + w - side : x - 1}" y="${y - 1}" width="${side + 1}" height="${h + 2}" fill="url(#s)"/>`
+      : '';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${view.width}" height="${view.height}"><path fill-rule="evenodd" d="${path}"/>${edges}</svg>`;
+    /* eslint-enable lingui/no-unlocalized-strings */
+    const mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    for (const name of MASK) background.style.setProperty(name, mask);
+    const html = document.documentElement;
+    html.setAttribute('data-video-hole', '');
+    return () => {
+      for (const name of MASK) background.style.removeProperty(name);
+      html.removeAttribute('data-video-hole');
+    };
+  }, [box, radius, soft]);
+}
+
 /** How much of a soft trailer's height and width its bottom and start fade over. */
 const FADE = 0.5;
+
+/** Fades a soft trailer's hole at its bottom and start, for an element drawn over `frame`. */
+function fadeMask(frame: Box, hole: Box): React.CSSProperties {
+  const rtl = pageRtl();
+  const bottom = frame.y + frame.height - (hole.y + hole.height);
+  const start = rtl
+    ? frame.x + frame.width - (hole.x + hole.width)
+    : hole.x - frame.x;
+  /* eslint-disable lingui/no-unlocalized-strings -- CSS */
+  const image =
+    `linear-gradient(to top, transparent ${bottom}px, #000 ${bottom + hole.height * FADE}px), ` +
+    `linear-gradient(${rtl ? 'to left' : 'to right'}, transparent ${start}px, #000 ${start + hole.width * FADE}px)`;
+  /* eslint-enable lingui/no-unlocalized-strings */
+  return {
+    maskImage: image,
+    WebkitMaskImage: image,
+    maskComposite: 'intersect',
+    WebkitMaskComposite: 'source-in',
+  };
+}
 
 /**
  * The page's background over a trailer's box, faded out once it plays: the
@@ -210,6 +297,10 @@ export interface TrailerPreviewProps {
   over?: boolean;
   /** Over the whole window with the player's controls, with sound. */
   full?: boolean;
+  /** A user-initiated inline trailer may have sound; autoplay stays muted. */
+  muted?: boolean;
+  /** Optional control rail outside the native frame, owned by standalone Watch. */
+  inlineControls?: HTMLElement | null;
   /** Fades out at its bottom and start into a background taken from artwork. */
   soft?: boolean;
   /** Whether the picture shows, so what covers it can fade. */
@@ -224,20 +315,33 @@ export interface TrailerPreviewProps {
  * embed behind the page. Trailers that won't play give way to the next.
  */
 export function TrailerPreview(props: TrailerPreviewProps) {
-  const { item, spot, full = false } = props;
+  const { item } = props;
   const details = useItem(item.Id ?? '');
-  const known =
-    details.data ?? (item.RemoteTrailers?.length ? item : undefined);
+  const known = details.data ?? (item.RemoteTrailers ? item : undefined);
   const trailers = React.useMemo(
     () => (known ? trailersOf(known) : []),
     [known]
   );
+  return <TrailerPlaybackPreview {...props} trailers={trailers} known={!!known} failed={details.isError}/>;
+}
+
+/** Exact public trailers supplied by a standalone metadata provider. */
+export function KnownTrailerPreview(props: TrailerPreviewProps & { trailers: Trailer[] }) {
+  return <TrailerPlaybackPreview {...props} known standalone/>;
+}
+
+function TrailerPlaybackPreview(props: TrailerPreviewProps & {
+  trailers: Trailer[];
+  known: boolean;
+  failed?: boolean;
+  standalone?: boolean;
+}) {
+  const { item, spot, full = false, trailers, known, failed, standalone = false } = props;
   const [at, setAt] = React.useState(0);
   const trailer = trailers[at];
   const playback = useTrailerPlayback(trailer?.url);
-  const prefs = usePlaybackPrefs();
   const [sound] = useSetting(settings.interface.trailerSound);
-  const muted = !full && !sound;
+  const muted = props.muted ?? (!full && (standalone || !sound));
   const ended = useLatest(props.onEnded);
   useOnlyOne(() => ended.current('stopped'));
   const box = useSpotBox(spot, () => !full && ended.current('stopped'));
@@ -254,25 +358,25 @@ export function TrailerPreview(props: TrailerPreviewProps) {
   const soft = !!props.soft && washShown;
 
   const none =
-    details.isError || (!!known && !trailer) || (muted && probe().ownVolume);
-  const unplayable = playback.isError || playback.data?.kind === 'external';
+    failed || (known && !trailer) || (muted && probe().ownVolume);
+  const unplayable = playback.isError || playback.data?.kind === 'external' || (standalone && full && playback.data?.kind === 'embed');
   React.useEffect(() => {
     if (none) ended.current('over');
   }, [none, ended]);
   React.useEffect(() => {
     if (unplayable) next();
-  }, [unplayable, next]);
+  }, [unplayable, next, trailer?.url]);
 
   const found = playback.data;
   // An embed has no controls of the page's, so its own page plays it whole.
   React.useEffect(() => {
-    if (!full || found?.kind !== 'embed' || !item.Id) return;
+    if (standalone || !full || found?.kind !== 'embed' || !item.Id) return;
     props.onExitFull?.();
     navigate(to.trailer(item.Id, at));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [full, found]);
 
-  if (none || !trailer || !found || prefs.isLoading) return null;
+  if (none || !trailer || !found) return null;
   const common = {
     frame,
     hole,
@@ -284,6 +388,7 @@ export function TrailerPreview(props: TrailerPreviewProps) {
     onFailed: next,
     onEnded: () => ended.current('over'),
   };
+  if (found.kind === 'embed' && standalone && full) return null;
   if (found.kind === 'embed')
     return <EmbeddedPreview key={trailer.url} id={found.id} {...common} />;
   if (found.kind !== 'video') return null;
@@ -295,9 +400,10 @@ export function TrailerPreview(props: TrailerPreviewProps) {
       trailer={trailer}
       url={found.url}
       originalLanguage={found.originalLanguage}
-      prefs={prefs.prefs}
       host={currentHost().player}
       full={full}
+      standalone={standalone}
+      inlineControls={props.inlineControls}
       onExitFull={props.onExitFull}
       onPrevious={at > 0 ? () => setAt(at - 1) : undefined}
       onNext={at < trailers.length - 1 ? next : undefined}
@@ -334,7 +440,6 @@ function PlayedPreview({
   trailer,
   url,
   originalLanguage,
-  prefs,
   host,
   frame,
   hole,
@@ -343,6 +448,8 @@ function PlayedPreview({
   muted,
   soft,
   full,
+  standalone,
+  inlineControls,
   several,
   onShown,
   onFailed,
@@ -355,15 +462,17 @@ function PlayedPreview({
   trailer: Trailer;
   url: string;
   originalLanguage: string | undefined;
-  prefs: PlaybackPrefs;
   host: EngineFactory | undefined;
   full: boolean;
+  standalone?: boolean;
+  inlineControls?: HTMLElement | null;
   several: boolean;
   onExitFull?: () => void;
   onPrevious?: () => void;
   onNext?: () => void;
 }) {
-  const { client } = useSession();
+  const session = useOptionalSession();
+  const client = standalone ? undefined : session?.client;
   const video = React.useRef<HTMLVideoElement>(null);
   const [engines] = React.useState(() => [host ?? videoEngine(video)]);
   const source = React.useMemo(
@@ -378,7 +487,6 @@ function PlayedPreview({
     item,
     url,
     source,
-    prefs,
     subtitleStyle,
     startMs: 0,
     onEnded,
@@ -428,13 +536,10 @@ function PlayedPreview({
     },
     [host, setFrame]
   );
-  useVideoHole(
-    host && shown && !full && !over ? hole : null,
-    radius,
-    soft ? FADE : 0
-  );
+  useVideoHole(host && shown && !full && !over ? hole : null, radius, soft);
   usePlayerPage(full);
-  React.useEffect(() => {
+  // Hide the browsing layer before the native full-window frame can appear.
+  React.useLayoutEffect(() => {
     if (!full) return;
     covering.set(true);
     return () => covering.set(false);
@@ -459,7 +564,7 @@ function PlayedPreview({
                     width: frame.width,
                     height: frame.height,
                     clipPath: clipTo(frame, hole, radius),
-                    ...(soft && fadeMask(frame, hole, FADE)),
+                    ...(soft && fadeMask(frame, hole)),
                   }
             }
             className={cn(
@@ -475,6 +580,8 @@ function PlayedPreview({
           />,
           document.body
         )}
+      {!full && shown && inlineControls &&
+        createPortal(<InlineTrailerControls player={player}/>, inlineControls)}
       {full &&
         createPortal(
           <div
@@ -487,7 +594,7 @@ function PlayedPreview({
               player={player}
               onBack={back}
               caption={trailer.name}
-              steps={several ? 'trailer' : undefined}
+              steps={several || standalone ? 'trailer' : undefined}
               onPrevious={onPrevious}
               onNext={onNext}
               showAtOpen
@@ -497,6 +604,28 @@ function PlayedPreview({
         )}
     </>
   );
+}
+
+/** Compact transport shares the same controller as the full player. */
+function InlineTrailerControls({player}:{player:PlayerController}) {
+  const {paused,volume,muted,maxVolume}=player.state;
+  const max=Math.max(1,Math.round(maxVolume*100));
+  const level=muted?0:Math.min(max,Math.max(0,Math.round(volume*100)));
+  const playLabel=paused?t`Play`:t`Pause`;
+  const muteLabel=muted?t`Unmute`:t`Mute`;
+  const VolumeIcon=level===0?LuVolumeX:level<50?LuVolume1:LuVolume2;
+  return <>
+    <button type="button" className="tsugi-read-action tsugi-watch-title-secondary tsugi-watch-title-trailer-icon"
+      aria-label={playLabel} title={playLabel} onClick={player.togglePlay}>
+      {paused?<LuPlay aria-hidden="true"/>:<LuPause aria-hidden="true"/>}
+    </button>
+    <button type="button" className="tsugi-read-action tsugi-watch-title-secondary tsugi-watch-title-trailer-icon"
+      aria-label={muteLabel} title={muteLabel} onClick={player.toggleMute}>
+      <VolumeIcon aria-hidden="true"/>
+    </button>
+    <input type="range" dir="ltr" min={0} max={max} step={1} value={level}
+      aria-label={t`Volume`} onChange={event=>player.setVolume(Number(event.currentTarget.value)/100)}/>
+  </>;
 }
 
 /** Shows only `hole` of a video drawn over `frame`. */
@@ -578,7 +707,7 @@ function EmbeddedPreview({
         width: hole.width,
         height: hole.height,
         borderRadius: radius,
-        ...(soft && fadeMask(hole, hole, FADE)),
+        ...(soft && fadeMask(hole, hole)),
       }}
       className={cn(
         'pointer-events-none fixed overflow-hidden transition-opacity duration-500',

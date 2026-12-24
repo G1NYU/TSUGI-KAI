@@ -1,0 +1,705 @@
+/* Native Watch shares the existing TSUGI palette and artwork scale. */
+.tsugi-watch-board {display:grid;gap:24px;min-width:0;}
+/* TVmaze shelves must fit the board's grid track, not set its intrinsic width.
+ * Keep the shared mouse carousel's arrows available in compact desktop windows. */
+.tsugi-watch-board [data-ui='series-discovery'] :is([data-ui='media-row'],.UI-Carousel__root){min-width:0;max-width:100%;}
+:root[data-host='desktop'] .tsugi-watch-board [data-ui='series-discovery'] [data-ui='media-row-nav'],
+:root[data-host='desktop'] .tsugi-watch-board[data-watch-home] [data-ui='media-row-nav']{display:flex;}
+.tsugi-watch-board-toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;}
+.tsugi-watch-search {display:flex;flex:1 1 220px;min-width:0;align-items:center;gap:8px;}
+.tsugi-watch-search>svg {flex:none;width:20px;height:20px;color:var(--tsugi-muted);}
+.tsugi-watch-search input {width:100%;min-width:0;}
+.tsugi-watch-board-toolbar select {max-width:100%;}
+.tsugi-watch-shelf {display:grid;gap:12px;min-width:0;scroll-margin-top:64px;}
+.tsugi-watch-shelf-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;}
+.tsugi-watch-shelf-heading>div:first-child {min-width:0;overflow-wrap:anywhere;}
+.tsugi-watch-shelf h3 {font-family:var(--tsugi-font);font-weight:650;font-size:clamp(1.25rem,2vw,1.65rem);line-height:1.4;color:var(--tsugi-ink);}
+.tsugi-watch-shelf small,.tsugi-watch-muted,.tsugi-watch-board-status {color:var(--tsugi-muted);}
+.tsugi-watch-shelf-track,.tsugi-watch-continue-track {display:flex;gap:14px;overflow-x:auto;min-width:0;max-width:100%;padding:4px 3px 12px;scroll-snap-type:x proximity;}
+.tsugi-watch-poster-card {flex:0 0 clamp(116px,11vw,178px);display:grid;align-content:start;gap:8px;min-width:0;text-align:start;color:var(--tsugi-ink);background:transparent;scroll-snap-align:start;}
+.tsugi-watch-poster {display:grid;place-items:center;width:100%;aspect-ratio:2/3;overflow:hidden;background:var(--tsugi-surface);border-radius:var(--tsugi-radius-art,12px);}
+.tsugi-watch-poster img {display:block;width:100%;height:100%;object-fit:cover;}
+.tsugi-watch-poster svg {width:36px;height:36px;color:var(--tsugi-muted);}
+.tsugi-watch-poster-card strong {font-size:.88rem;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+.tsugi-watch-poster-card:is(:hover,:focus-visible) .tsugi-watch-poster {outline:2px solid var(--tsugi-accent);outline-offset:2px;}
+.tsugi-watch-board button:focus-visible,.tsugi-watch-board input:focus-visible,.tsugi-watch-board select:focus-visible {outline:2px solid var(--tsugi-focus);outline-offset:2px;}
+.tsugi-watch-resume-card {flex:0 0 216px;display:grid;gap:8px;min-height:100px;padding:12px;min-width:0;text-align:start;background:var(--tsugi-surface);color:var(--tsugi-ink);border-radius:var(--tsugi-radius-art,12px);overflow-wrap:anywhere;}
+.tsugi-watch-resume-card progress {width:100%;height:5px;accent-color:var(--tsugi-accent);}
+.tsugi-watch-board-status {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.85rem;}
+.tsugi-watch-empty {display:grid;justify-items:start;gap:12px;padding:24px 0;color:var(--tsugi-muted);}
+.tsugi-watch-empty>svg {width:32px;height:32px;}
+.tsugi-watch-empty h3 {font-size:1.2rem;font-weight:600;color:var(--tsugi-ink);}
+.tsugi-watch-detail {order:-1;scroll-margin-top:64px;padding:20px 0;border-bottom:1px solid var(--tsugi-line);min-width:0;}
+.tsugi-watch-stream-groups {display:grid;gap:14px;}
+.tsugi-watch-stream-group {display:grid;gap:8px;min-width:0;}
+.tsugi-watch-stream-group h5 {font-size:.95rem;font-weight:650;}
+.tsugi-watch-stream-row {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;padding:12px;background:var(--tsugi-surface);border-radius:var(--tsugi-radius-art,12px);}
+.tsugi-watch-stream-row>span {min-width:0;overflow-wrap:anywhere;}
+.tsugi-watch-stream-row small {display:block;color:var(--tsugi-muted);}
+@media(max-width:760px){.tsugi-watch-board{gap:16px;}.tsugi-watch-search{flex-basis:100%;}.tsugi-watch-poster-card{flex-basis:126px;}.tsugi-watch-resume-card{flex-basis:190px;}}
+
+/* Keep catalogue state mounted while selecting streams, without background controls competing with the active media review. */
+.tsugi-watch-board[hidden]{display:none!important;}
+
+/* Reuse the video hub's actual media row, card and backdrop frame. The
+ * portrait remains a portrait; no unrelated artwork is labelled as a title. */
+.tsugi-watch-hub-header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.tsugi-watch-hub-header h3{font-size:clamp(1.25rem,2vw,1.75rem);font-weight:650;}
+.tsugi-watch-hub-header p{color:var(--tsugi-muted);}
+.tsugi-watch-featured{position:relative;isolation:isolate;display:flex;align-items:end;overflow:hidden;min-height:clamp(220px,32vw,440px);padding:24px;border-radius:var(--tsugi-radius-art);background:var(--tsugi-surface);}
+.tsugi-watch-featured-art{z-index:-1;width:min(58%,540px);}
+.tsugi-watch-featured-art .tsugi-watch-featured-poster{object-fit:contain;object-position:right center;}
+.tsugi-watch-featured-copy{display:grid;justify-items:start;gap:12px;max-width:70%;}
+.tsugi-watch-featured-copy h2{font-size:clamp(1.5rem,4vw,3rem);font-weight:650;overflow-wrap:anywhere;color:var(--tsugi-ink);}
+.tsugi-watch-featured-copy small{color:var(--tsugi-muted);}
+.tsugi-watch-shelf{display:block;}
+.tsugi-watch-shelf>small{display:block;margin-top:8px;}
+.tsugi-watch-board [data-ui="poster-card"]:disabled{cursor:default;}
+@media(max-width:760px){.tsugi-watch-featured{min-height:240px;padding:16px;}.tsugi-watch-featured-copy{max-width:80%;}}
+
+/* Match the shared Movies & TV row and card typography. */
+.tsugi-watch-featured-copy h2{font-family:var(--tsugi-font);font-weight:650;letter-spacing:-.035em;line-height:1.15;}
+:root[data-host='desktop'] .tsugi-watch-board [data-ui='media-row-title']{font:var(--tsugi-type-header);font-size:clamp(17px,1.5vw,21px);letter-spacing:var(--tsugi-tracking-header);}
+:root[data-host='desktop'] .tsugi-watch-board :is([data-ui='poster-card-title'],[data-ui='wide-card-title']){font:var(--tsugi-type-control);}
+:root[data-host='desktop'] .tsugi-watch-board :is([data-ui='poster-card-subtitle'],[data-ui='wide-card-subtitle']){font:var(--tsugi-type-sub-2);}
+.tsugi-watch-stream-group ul{display:grid;gap:8px;}
+.tsugi-watch-stream-row{width:100%;background:transparent;}
+
+/* Unified results use the same shared poster cards and desktop type scale. */
+.tsugi-watch-search-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:18px;align-items:start;}
+.tsugi-watch-search-grid [data-ui='poster-card']{min-width:0;}
+.tsugi-watch-featured-art .tsugi-watch-featured-backdrop{object-fit:cover;object-position:center;}
+@media(min-width:1200px){.tsugi-watch-search-grid{grid-template-columns:repeat(auto-fill,minmax(154px,1fr));}}
+
+/* Harbor-inspired ordered media sections: Series first, then Movies. */
+.tsugi-watch-search-results{display:grid;gap:28px;padding:12px 0 24px}
+.tsugi-watch-search-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tsugi-watch-search-heading h3{font-size:clamp(24px,3vw,34px);font-weight:700;letter-spacing:-.035em}
+.tsugi-watch-search-heading h4{font-size:20px;font-weight:650}
+.tsugi-watch-search-heading > span:not([data-count-badge]){font-size:12px;color:var(--tsugi-muted)}
+.tsugi-watch-search-section{min-width:0;display:grid;gap:14px}
+.tsugi-watch-search-row{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(116px,11.5vw,170px);gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 4px 14px}
+.tsugi-watch-search-row>[data-ui='poster-card']{min-width:0;scroll-snap-align:start}
+.tsugi-watch-featured{min-height:clamp(280px,34vw,480px);padding:clamp(24px,3vw,44px)}
+.tsugi-watch-featured-art{width:100%}
+.tsugi-watch-featured-art .tsugi-watch-featured-poster{object-fit:cover;filter:blur(18px) brightness(.5);object-position:center}
+.tsugi-watch-featured-copy{position:relative;z-index:1;max-width:min(650px,80%)}
+
+/* Centered title search, with the catalogue remaining mounted behind it. */
+.tsugi-watch-search-trigger{display:flex;align-items:center;gap:12px;width:min(100%,620px);min-height:48px;text-align:left;padding:12px 18px;border:1px solid color-mix(in srgb,var(--tsugi-muted) 26%,transparent);border-radius:999px;background:var(--tsugi-surface);color:var(--tsugi-ink);font-weight:600}
+.tsugi-watch-search-trigger>svg{width:21px;height:21px;flex:none;color:var(--tsugi-muted)}
+.tsugi-watch-search-trigger>span:last-child{margin-left:auto;font-size:12px}
+.tsugi-watch-search-dialog{margin:auto;position:fixed;inset:0;width:min(1060px,calc(100vw - 48px));max-width:100%;max-height:min(86vh,900px);padding:0;overflow:auto;border:1px solid color-mix(in srgb,var(--tsugi-muted) 28%,transparent);border-radius:22px;background:var(--tsugi-surface);color:var(--tsugi-ink);box-shadow:0 24px 100px #0008;overscroll-behavior:contain;scroll-padding-block-start:76px}
+.tsugi-watch-search-dialog::backdrop{background:#0008;backdrop-filter:none}
+.tsugi-watch-search-panel{padding:24px;min-width:0}
+/* One keyboard-reachable, persistent command row. The field treatment matches Reader. */
+.tsugi-watch-search-bar{position:sticky;inset-block-start:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px;min-width:0;padding:4px 0 10px;background:var(--tsugi-surface);border-bottom:1px solid var(--tsugi-line)}
+.tsugi-watch-search-field{display:flex;align-items:center;gap:10px;min-width:0;min-height:48px;padding-inline:12px 4px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--tsugi-muted) 72%,var(--tsugi-canvas));border-radius:var(--tsugi-radius-control,8px);background:var(--tsugi-canvas);color:var(--tsugi-ink)}
+.tsugi-watch-search-field>svg{width:18px;height:18px;flex:none;color:var(--tsugi-muted)}
+.tsugi-watch-search-field:focus-within{border-color:var(--tsugi-focus);outline:2px solid var(--tsugi-focus);outline-offset:2px}
+.tsugi-watch-search-field input{flex:1;width:0;min-width:0;min-height:44px;background:transparent;color:inherit;border:0;padding:0;box-shadow:none;font:inherit;font-size:clamp(16px,1.4vw,18px)}
+.tsugi-watch-search-field input:focus-visible{outline:none;box-shadow:none}
+.tsugi-watch-search-field input::placeholder{color:var(--tsugi-muted);opacity:1}
+.tsugi-watch-search-field input[type='search']::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.tsugi-watch-search-bar :is(.tsugi-watch-search-clear,.tsugi-watch-search-close){display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:var(--tsugi-radius-control,8px);background:transparent;color:var(--tsugi-muted);cursor:pointer}
+.tsugi-watch-search-clear{width:40px;height:40px}
+.tsugi-watch-search-close{width:44px;height:44px}
+.tsugi-watch-search-bar :is(.tsugi-watch-search-clear,.tsugi-watch-search-close)>svg{width:20px;height:20px}
+.tsugi-watch-search-bar :is(.tsugi-watch-search-clear,.tsugi-watch-search-close):hover{background:var(--tsugi-row);color:var(--tsugi-ink)}
+.tsugi-watch-search-bar :is(.tsugi-watch-search-clear,.tsugi-watch-search-close):focus-visible{outline:2px solid var(--tsugi-focus);outline-offset:2px}
+.tsugi-search-kind{display:flex;gap:8px;flex-wrap:wrap;padding:16px 0}
+.tsugi-search-kind button{border:1px solid color-mix(in srgb,var(--tsugi-muted) 26%,transparent);border-radius:999px;padding:7px 15px;color:var(--tsugi-muted);font-weight:600}
+.tsugi-search-kind button[aria-pressed=true]{background:var(--tsugi-ink);color:var(--tsugi-surface);border-color:var(--tsugi-ink)}
+.tsugi-watch-search-hint{padding:48px 8px;color:var(--tsugi-muted);text-align:center}
+.tsugi-search-best-match{position:relative;isolation:isolate;display:flex;align-items:end;min-height:190px;overflow:hidden;border-radius:16px;background:color-mix(in srgb,var(--tsugi-surface) 90%,black)}
+.tsugi-search-best-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;z-index:-2}
+.tsugi-search-best-match::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#080a0eee 0%,#080a0eb0 45%,#080a0e10 100%)}
+.tsugi-search-best-copy{display:grid;gap:10px;justify-items:start;max-width:min(600px,90%);padding:24px;color:white}
+.tsugi-search-best-copy small{font-size:12px;font-weight:650;color:#e5e5e5}
+.tsugi-search-best-copy h4{font-size:clamp(24px,3vw,34px);font-weight:700;line-height:1.1;letter-spacing:-.04em}
+.tsugi-search-best-copy p{font-size:14px;color:#e5e5e5;line-height:1.5}
+.tsugi-watch-search-dialog .tsugi-watch-search-results{gap:22px;padding-bottom:0}
+.tsugi-watch-search-dialog .tsugi-watch-search-row{grid-auto-columns:clamp(100px,12vw,152px)}
+@media(max-width:700px){.tsugi-watch-search-dialog{width:calc(100vw - 16px);border-radius:14px}.tsugi-watch-search-panel{padding:14px}.tsugi-search-best-copy{padding:16px}}
+
+
+/* A single desktop viewport should expose both common result shelves. */
+.tsugi-watch-search-dialog{width:min(1160px,calc(100vw - 48px));max-height:calc(100dvh - 64px)}
+.tsugi-watch-search-panel{padding:18px 22px}
+.tsugi-search-kind{padding:10px 0}
+.tsugi-watch-search-dialog .tsugi-watch-search-results{gap:12px;padding-top:4px}
+.tsugi-watch-search-dialog .tsugi-watch-search-heading h3{font-size:22px}
+.tsugi-watch-search-dialog .tsugi-watch-search-heading h4{font-size:17px}
+.tsugi-watch-search-dialog .tsugi-watch-search-section{gap:6px}
+.tsugi-watch-search-dialog .tsugi-watch-search-row{grid-auto-columns:min(420px,88%);gap:12px;padding:3px 3px 8px;align-items:stretch}
+.tsugi-watch-search-result{display:flex;align-items:center;gap:14px;min-width:0;min-height:116px;padding:8px;text-align:start;border:0;background:transparent;color:var(--tsugi-ink);border-radius:var(--tsugi-radius-control);scroll-snap-align:start;font-family:var(--tsugi-font)}
+.tsugi-watch-search-result-art{position:relative;flex:0 0 64px;aspect-ratio:2/3;overflow:hidden;border-radius:var(--tsugi-radius-control);background:var(--tsugi-panel)}
+.tsugi-watch-search-result-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.tsugi-watch-search-result-copy strong{font-size:15px;line-height:1.35;font-weight:650;white-space:normal;overflow-wrap:anywhere}
+.tsugi-watch-search-result-copy small{font-size:12px;line-height:1.4;color:var(--tsugi-muted)}
+.tsugi-watch-search-result-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.45;color:var(--tsugi-muted);overflow-wrap:anywhere}
+.tsugi-watch-search-result:is(:hover,:focus-visible):not(:disabled){background:var(--tsugi-wash)}
+.tsugi-watch-search-result:focus-visible{outline:2px solid var(--tsugi-focus);outline-offset:-2px}
+.tsugi-watch-search-result:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:700px){.tsugi-watch-search-dialog .tsugi-watch-search-row{grid-auto-columns:min(340px,96%)}.tsugi-watch-search-result{gap:10px}.tsugi-watch-search-result-copy strong{font-size:14px}}
+.tsugi-watch-search-dialog .tsugi-search-best-match{min-height:128px}
+.tsugi-watch-search-dialog .tsugi-search-best-copy{gap:6px;padding:16px 20px}
+.tsugi-watch-search-dialog .tsugi-search-best-copy h4{font-size:clamp(21px,2.4vw,30px)}
+.tsugi-watch-search-dialog .tsugi-search-best-copy p{font-size:13px;line-height:1.4}
+@media(max-width:700px){.tsugi-watch-search-dialog{width:calc(100vw - 16px);max-height:calc(100dvh - 20px)}.tsugi-watch-search-panel{padding:12px}}
+
+/* One search affordance, inside the same header slot for Watch and Anime.
+   A search-only board has no browsing rows or extra layout footprint. */
+.tsugi-watch-board[data-search-only]:not([hidden]){display:contents}
+.tsugi-watch-header-search{min-width:0}
+.tsugi-watch-header-search .tsugi-watch-board-toolbar{gap:10px;flex-wrap:nowrap}
+.tsugi-watch-header-search .tsugi-watch-search-trigger{flex:1 1 auto;width:auto;min-width:0;min-height:44px;line-height:1.4}
+.tsugi-watch-header-search .tsugi-watch-search-trigger span{font-size:14px;margin:0;overflow-wrap:anywhere}
+.tsugi-watch-header-search .tsugi-read-action{flex:none;min-height:44px}
+@media(max-width:760px){.tsugi-watch-header-search .tsugi-watch-board-toolbar{flex-wrap:wrap}.tsugi-watch-header-search .tsugi-watch-search-trigger{flex-basis:100%}}
+
+/* Cinematic, title-specific slide with a stable reading surface and real controls. */
+.tsugi-watch-featured{min-height:clamp(340px,40vw,560px);min-width:0}
+.tsugi-watch-featured-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--tsugi-surface) 0%,color-mix(in srgb,var(--tsugi-surface) 74%,transparent) 34%,transparent 85%),linear-gradient(0deg,var(--tsugi-surface),transparent 68%)}
+[dir='rtl'] .tsugi-watch-featured-art::after{background:linear-gradient(270deg,var(--tsugi-surface) 0%,color-mix(in srgb,var(--tsugi-surface) 74%,transparent) 34%,transparent 85%),linear-gradient(0deg,var(--tsugi-surface),transparent 68%)}
+.tsugi-watch-featured-copy{min-width:0;max-width:min(650px,90%)}
+.tsugi-watch-featured-nav,.tsugi-watch-featured-pips{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;max-width:100%}
+.tsugi-watch-featured-nav>button{min-width:40px;min-height:40px}
+.tsugi-watch-featured-pips>button{display:grid;place-items:center;min-width:34px;min-height:36px;padding:0;border-radius:999px;background:transparent;color:var(--tsugi-muted)}
+.tsugi-watch-featured-pips>button>span{width:7px;height:7px;border-radius:999px;background:currentColor;opacity:.7}
+.tsugi-watch-featured-pips>button[aria-current='true']{color:var(--tsugi-accent)}
+.tsugi-watch-featured-pips>button[aria-current='true']>span{width:20px;opacity:1}
+.tsugi-watch-featured-pips>button:hover{color:var(--tsugi-ink)}
+.tsugi-watch-featured-logo-fallback{display:flex;align-items:center;min-height:100%;overflow-wrap:anywhere}
+@media(max-width:760px){.tsugi-watch-featured{min-height:clamp(300px,75vw,420px)}.tsugi-watch-featured-copy{max-width:100%}.tsugi-watch-featured-art::after,[dir='rtl'] .tsugi-watch-featured-art::after{background:linear-gradient(0deg,var(--tsugi-surface),color-mix(in srgb,var(--tsugi-surface) 65%,transparent) 50%,transparent)}}
+.tsugi-watch-featured-logo{position:relative;display:block;width:min(340px,60vw);height:clamp(64px,8vw,100px)}
+.tsugi-watch-featured-logo img{width:100%;height:100%;object-fit:contain;object-position:left center}
+.tsugi-home-hero-title[data-hero-title-state="pending"] .tsugi-watch-featured-logo img{visibility:hidden}
+.tsugi-watch-featured-meta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;color:var(--tsugi-muted);font-size:13px}
+
+/* Fade the cinematic hero into the actual page canvas, not a framed card. */
+.tsugi-watch-board .tsugi-watch-featured{background:var(--tsugi-canvas)}
+.tsugi-watch-board .tsugi-watch-featured-art::after{background:linear-gradient(180deg,var(--tsugi-watch-hero-top-shade,var(--tsugi-canvas)) 0%,color-mix(in srgb,var(--tsugi-canvas) 48%,transparent) 18%,transparent 45%),linear-gradient(0deg,var(--tsugi-canvas),transparent 55%),linear-gradient(90deg,var(--tsugi-canvas),color-mix(in srgb,var(--tsugi-canvas) 62%,transparent) 40%,transparent 90%)}
+[dir='rtl'] .tsugi-watch-board .tsugi-watch-featured-art::after{background:linear-gradient(180deg,var(--tsugi-watch-hero-top-shade,var(--tsugi-canvas)) 0%,color-mix(in srgb,var(--tsugi-canvas) 48%,transparent) 18%,transparent 45%),linear-gradient(0deg,var(--tsugi-canvas),transparent 55%),linear-gradient(270deg,var(--tsugi-canvas),color-mix(in srgb,var(--tsugi-canvas) 62%,transparent) 40%,transparent 90%)}
+
+
+/* Latest maintainer reference: compact filled Watch selections.
+ * Retain the existing palette and shared settings outside this workspace. */
+.tsugi-watch-text-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
+.tsugi-watch-text-tabs button,.tsugi-watch-text-action{display:inline-flex;align-items:center;gap:7px;background:transparent;border:0;color:var(--tsugi-muted);font:inherit;font-weight:600;padding:10px 0;min-height:36px;text-align:start}
+.tsugi-watch-text-tabs button{position:relative;background:color-mix(in srgb,var(--tsugi-surface) 94%,var(--tsugi-ink) 6%);border-radius:5px;padding:8px 13px;min-height:34px;font-size:13px}
+.tsugi-watch-text-tabs button:is([aria-current='page'],[aria-pressed='true']){color:var(--tsugi-accent);background:color-mix(in srgb,var(--tsugi-accent) 17%,var(--tsugi-surface))}
+.tsugi-watch-text-tabs button:hover,.tsugi-watch-text-action:hover{color:var(--tsugi-accent)}
+.tsugi-watch-text-tabs button:disabled,.tsugi-watch-text-action:disabled{opacity:.55;cursor:not-allowed}
+.tsugi-watch-text-tabs button:focus-visible,.tsugi-watch-text-action:focus-visible{outline:2px solid var(--tsugi-focus);outline-offset:3px}
+.tsugi-watch-text-action svg{width:16px;height:16px;flex:none}
+.tsugi-watch-discover-tools{display:grid;gap:16px;min-width:0}
+.tsugi-watch-filter-row,.tsugi-watch-filter-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tsugi-watch-discover-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,154px),1fr));gap:24px 16px;align-items:start;min-width:0}
+
+.tsugi-watch-featured-index{font-size:12px;font-variant-numeric:tabular-nums;color:var(--tsugi-muted)}
+.tsugi-watch-featured{flex-direction:column;align-items:stretch;justify-content:flex-end;gap:16px}
+.tsugi-watch-featured-nav{align-self:flex-end;justify-content:flex-end;position:relative;z-index:1}
+.tsugi-watch-featured-nav>button{border:0;background:transparent;box-shadow:none}
+.tsugi-watch-featured-copy>small{font-weight:650;letter-spacing:.12em;text-transform:uppercase}
+.tsugi-watch-featured-copy h2{font-size:clamp(32px,4.5vw,66px);font-weight:750;line-height:1.05;letter-spacing:-.045em}
+.tsugi-watch-featured-copy>p{max-width:58ch;line-height:1.65}
+@media(max-width:760px){.tsugi-watch-text-tabs{gap:6px}.tsugi-watch-featured-nav{align-self:flex-start;justify-content:flex-start}.tsugi-watch-discover-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,108px),1fr))}}
+
+.tsugi-watch-featured-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;min-width:0}
+.tsugi-watch-featured-actions .tsugi-watch-text-action{color:var(--tsugi-ink)}
+.tsugi-watch-featured-actions .tsugi-watch-text-action:hover{color:var(--tsugi-accent)}
+.tsugi-watch-board .tsugi-search-kind button{border:0;border-radius:5px;background:var(--tsugi-surface);color:var(--tsugi-muted);padding:8px 13px;position:relative}
+.tsugi-watch-board .tsugi-search-kind{gap:7px}
+.tsugi-watch-board .tsugi-search-kind button[aria-pressed=true]{background:color-mix(in srgb,var(--tsugi-accent) 17%,var(--tsugi-surface));color:var(--tsugi-accent)}
+
+/* Editorial Discover: geometry from tsugi-series-hub-discover.html.
+ * Theme roles replace the prototype's literal red/grey palette. */
+.tsugi-discover-topbar{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:48px}
+.tsugi-discover-crumb,.tsugi-discover-top-tools,.tsugi-discover-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.tsugi-discover-crumb{font-size:12px;color:var(--tsugi-muted)}
+.tsugi-discover-crumb h3{font-size:13px!important;letter-spacing:0!important;color:var(--tsugi-ink)}
+.tsugi-discover-button,.tsugi-discover-icon,.tsugi-discover-search-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;border:0;border-radius:6px;background:color-mix(in srgb,var(--tsugi-surface) 93%,var(--tsugi-ink) 7%);color:var(--tsugi-ink);font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer}
+.tsugi-discover-icon{width:38px;padding:0;flex:none}
+.tsugi-discover-button svg,.tsugi-discover-icon svg,.tsugi-discover-search-button svg{width:17px;height:17px;flex:none}
+.tsugi-discover-search-button{justify-content:flex-start;color:var(--tsugi-muted);width:min(250px,100%);font-weight:500;text-align:start}
+.tsugi-discover-search-button kbd{margin-inline-start:auto;font:inherit;font-size:10px;white-space:nowrap;padding:2px 5px;background:color-mix(in srgb,var(--tsugi-surface) 88%,var(--tsugi-ink) 12%);border-radius:3px}
+.tsugi-discover-button:hover,.tsugi-discover-icon:hover,.tsugi-discover-search-button:hover{color:var(--tsugi-accent)}
+.tsugi-discover-primary{background:var(--tsugi-accent);color:var(--tsugi-canvas)}
+.tsugi-discover-primary:hover{color:var(--tsugi-canvas);filter:brightness(1.12)}
+:is(.tsugi-discover-button,.tsugi-discover-icon,.tsugi-discover-search-button):disabled{opacity:.45;cursor:not-allowed}
+.tsugi-discover-intro,.tsugi-discover-section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;min-width:0}
+.tsugi-discover-intro{margin:12px 0 24px}
+.tsugi-discover-intro h1{font-size:clamp(30px,3.2vw,48px)!important;font-weight:750!important;letter-spacing:-.045em!important;line-height:1.1;margin:0}
+.tsugi-discover-highlights{display:flex;flex-wrap:wrap;gap:12px;min-width:0}
+.tsugi-discover-highlights>.tsugi-discover-feature{flex:1 1 270px;min-height:clamp(150px,13vw,230px)}
+.tsugi-discover-feature{position:relative;isolation:isolate;overflow:hidden;border-radius:8px;min-width:0;color:white;background:var(--tsugi-surface)}
+.tsugi-discover-art{position:absolute;inset:0;z-index:-2;pointer-events:none}
+.tsugi-discover-art img{object-fit:cover;object-position:center 40%}
+.tsugi-discover-feature::after,.tsugi-discover-tile-art::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(0deg,#08090bf5 0%,#08090b86 39%,transparent 85%),linear-gradient(90deg,#08090b60,transparent 75%)}
+.tsugi-discover-feature-hit{position:absolute;inset:0;z-index:0;width:100%;border:0;border-radius:inherit;background:transparent}
+.tsugi-discover-feature-hit:focus-visible{outline-offset:-4px!important}
+.tsugi-discover-feature-copy{position:absolute;inset:auto 0 0;padding:18px 22px;pointer-events:none;min-width:0}
+.tsugi-discover-feature-copy h2{font-size:clamp(22px,2.4vw,35px)!important;font-family:var(--tsugi-display);font-weight:650!important;line-height:1.14;letter-spacing:var(--tsugi-tracking-display)!important;word-spacing:var(--tsugi-word-spacing-display);margin:8px 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tsugi-discover-feature-copy p{max-width:58ch;color:#e4dfe1;font-size:13px;line-height:1.65;margin:10px 0 16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tsugi-discover-feature-copy .tsugi-discover-actions{pointer-events:auto}
+[data-ui='watch-discover-bento'] .tsugi-discover-feature:not([data-lead]) .tsugi-discover-feature-copy{padding:16px 20px}
+@media(max-width:800px){[data-ui='watch-discover-bento'] .tsugi-discover-feature:not([data-lead]) .tsugi-discover-feature-copy{padding:12px}}
+
+.tsugi-discover-feature .tsugi-discover-edition,.tsugi-discover-tile-art .tsugi-discover-edition{position:absolute;inset:16px auto auto 16px;background:#101012ce;padding:6px 9px;border-radius:4px;font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.12em;color:#fff;pointer-events:none}
+.tsugi-discover-number{position:absolute;right:16px;top:16px;font-size:11px;letter-spacing:.12em;color:#fff9;pointer-events:none}
+.tsugi-discover-meta{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap;min-width:0;font-size:12px;color:var(--tsugi-muted)}
+.tsugi-discover-feature .tsugi-discover-meta{color:#e7e2e4}
+.tsugi-discover-rating{color:var(--tsugi-accent);font-weight:650}
+.tsugi-discover-moods{margin-block:24px 16px;min-width:0}
+.tsugi-discover-moods[data-has-moods]{margin-block:28px 28px}
+.tsugi-discover-browse-head{align-items:center;gap:10px 20px}
+.tsugi-discover-browse-head .tsugi-discover-catalogue-actions{margin-inline-start:auto}
+.tsugi-discover-moods:not([data-has-moods]) .tsugi-discover-section-head{margin-block-end:0}
+.tsugi-discover-section-head{margin-block-end:14px}
+.tsugi-discover-section-head h2{font-size:24px!important;letter-spacing:-.045em!important}
+.tsugi-discover-mood-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tsugi-discover-mood{position:relative;isolation:isolate;min-height:122px;overflow:hidden;text-align:start;padding:17px 18px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--tsugi-surface);color:#fff;border:0;border-radius:6px}
+.tsugi-discover-mood::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,color-mix(in srgb,var(--tsugi-accent) 28%,#131215),#1119)}
+.tsugi-discover-mood[data-mood='mystery']::before{background:linear-gradient(90deg,#17283bea,#10101244)}
+.tsugi-discover-mood[data-mood='drama']::before{background:linear-gradient(90deg,#56432eea,#10101244)}
+.tsugi-discover-mood[data-mood='fantasy']::before{background:linear-gradient(90deg,#254033ea,#10101244)}
+.tsugi-discover-mood .tsugi-discover-art{opacity:.65}
+.tsugi-discover-mood strong{font-size:19px;letter-spacing:-.035em;line-height:1.2}
+.tsugi-discover-mood small{font-size:12px;color:#f0eef0bf;margin-top:3px}
+.tsugi-discover-mood svg{position:absolute;right:13px;top:13px;width:17px;height:17px;color:#fff9}
+.tsugi-discover-mood:disabled{opacity:.5;cursor:not-allowed}
+/* Catalogue controls live directly on the page canvas. Use one aligned
+ * title/action row and one genre row; the controls themselves keep their
+ * approved filled selection states. Wrap naturally at smaller sizes. */
+.tsugi-discover-catalogue{min-width:0;scroll-margin-top:12px}
+.tsugi-watch-discover-tools{background:transparent;border:0;border-radius:0;padding:0;margin-bottom:20px;gap:12px}
+.tsugi-discover-catalogue .tsugi-discover-section-head{margin:0;gap:10px 20px;align-items:center}
+.tsugi-discover-catalogue-title,.tsugi-discover-catalogue-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-width:0}
+.tsugi-discover-catalogue-title h2{margin:0;line-height:1.2}
+.tsugi-discover-count{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.tsugi-discover-count .tsugi-watch-text-action{padding:0;min-height:34px;font-size:12px}
+.tsugi-discover-catalogue-actions{justify-content:flex-end;gap:8px 12px}
+.tsugi-discover-catalogue-actions .tsugi-watch-filter-controls{justify-content:flex-start;gap:7px;min-width:0;max-width:100%}
+.tsugi-discover-layout{gap:5px}
+.tsugi-discover-layout button{white-space:nowrap}
+.tsugi-discover-catalogue-actions .tsugi-menu-select{background:color-mix(in srgb,var(--tsugi-surface) 92%,var(--tsugi-ink) 8%);border:0;border-radius:5px;padding:7px 12px;min-height:34px;font-size:13px;max-width:100%}
+@media(max-width:1000px){.tsugi-discover-catalogue-actions{justify-content:flex-start}.tsugi-discover-browse-head .tsugi-discover-catalogue-actions{margin-inline-start:0}}
+@media(max-width:480px){.tsugi-discover-catalogue-title,.tsugi-discover-catalogue-actions{gap:7px}.tsugi-discover-catalogue .tsugi-watch-text-tabs button{white-space:normal;padding:7px 10px}.tsugi-discover-catalogue-actions .tsugi-menu-select{max-width:min(100%,170px)}.tsugi-discover-layout button{padding:7px 10px}}
+.tsugi-discover-landscape-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;min-width:0}
+.tsugi-discover-tile{position:relative;min-width:0;overflow:hidden;background:var(--tsugi-surface);border-radius:7px}
+.tsugi-discover-tile:nth-child(even){background:color-mix(in srgb,var(--tsugi-surface) 94%,var(--tsugi-ink) 6%)}
+.tsugi-discover-tile-main{display:block;text-align:start;width:100%;padding:0;border:0;background:transparent;color:var(--tsugi-ink)}
+.tsugi-discover-tile-main:focus-visible{outline-offset:-3px!important}
+.tsugi-discover-tile-art{aspect-ratio:16/10;position:relative;isolation:isolate;overflow:hidden;color:white;background:var(--tsugi-canvas)}
+.tsugi-discover-tile-art::after{background:linear-gradient(0deg,#09090ba6,transparent 45%)}
+.tsugi-discover-tile-art .tsugi-discover-edition{inset:12px auto auto 12px;letter-spacing:.02em;text-transform:none}
+.tsugi-discover-score{position:absolute;top:12px;right:12px;background:#111d;color:#f5e7d8;padding:5px 8px;border-radius:4px;font-size:11px;font-weight:650}
+.tsugi-discover-rank{position:absolute;left:12px;bottom:0;font-size:46px;font-weight:850;letter-spacing:-.07em;line-height:1.1;color:#fffd}
+.tsugi-discover-tile-copy{padding:15px 55px 17px 15px;min-width:0;min-height:98px}
+.tsugi-discover-tile-copy h3{font-size:18px!important;font-weight:700!important;line-height:1.2;margin-bottom:6px;letter-spacing:-.035em!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsugi-discover-tile-copy p{font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tsugi-muted);margin-top:6px}
+.tsugi-discover-tile>.tsugi-discover-save{position:absolute;right:12px;bottom:18px}
+.tsugi-discover-more{margin-top:18px}
+.tsugi-discover-feature:hover .tsugi-discover-art img,.tsugi-discover-tile:hover .tsugi-discover-art img{transform:scale(1.035)}
+@media(max-width:1150px){.tsugi-discover-mood-grid,.tsugi-discover-landscape-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.tsugi-discover-intro{margin:0 0 20px}.tsugi-discover-feature-copy{padding:13px}.tsugi-discover-feature-copy h2{font-size:22px!important}.tsugi-discover-search-button{width:180px}.tsugi-discover-top-tools{gap:7px}.tsugi-discover-number{display:none}}
+@media(max-width:480px){.tsugi-discover-feature-copy h2{font-size:17px!important}.tsugi-discover-feature .tsugi-discover-edition{inset:10px auto auto 10px;font-size:8px;padding:5px}.tsugi-discover-mood{min-height:100px;padding:12px}.tsugi-discover-mood strong{font-size:16px}.tsugi-discover-landscape-grid{gap:10px;grid-template-columns:1fr}.tsugi-discover-tile-copy h3{font-size:16px!important}.tsugi-discover-search-button{width:160px}.tsugi-discover-search-button kbd{display:none}}
+@media(prefers-reduced-motion:reduce){.tsugi-discover-art img{transition:none!important;transform:none!important}}
+
+.tsugi-discover-save[aria-pressed='true']{color:var(--tsugi-accent);background:color-mix(in srgb,var(--tsugi-accent) 20%,var(--tsugi-surface))}
+
+/* One cinematic spotlight, with the original mood and catalogue controls below it. */
+.tsugi-discover-hero {
+  --discover-shade-direction:90deg;
+  --discover-shade-mid:40%;
+  position:relative; isolation:isolate; display:grid; grid-template-rows:auto 1fr;
+  min-height:clamp(425px,52vh,670px); padding:22px 0 42px; overflow:hidden;
+  background:var(--tsugi-canvas);
+}
+.tsugi-discover-hero:dir(rtl){--discover-shade-direction:270deg}
+.tsugi-discover-hero>.tsugi-discover-intro{position:relative;z-index:1;justify-content:flex-end;margin:0}
+.tsugi-discover-hero>.tsugi-discover-feature{
+  position:static; isolation:auto; display:grid; align-items:end;
+  overflow:visible; background:transparent; border-radius:0;
+}
+.tsugi-discover-hero .tsugi-discover-art img{object-position:center 21%;transform:none}
+.tsugi-discover-hero .tsugi-discover-feature::after{
+  background:
+    linear-gradient(180deg,color-mix(in srgb,var(--tsugi-canvas) 66%,transparent),transparent 30%),
+    linear-gradient(var(--discover-shade-direction),color-mix(in srgb,var(--tsugi-canvas) 92%,transparent),color-mix(in srgb,var(--tsugi-canvas) var(--discover-shade-mid),transparent) 39%,transparent 83%),
+    linear-gradient(to top,var(--tsugi-canvas),color-mix(in srgb,var(--tsugi-canvas) 85%,transparent) 10%,color-mix(in srgb,var(--tsugi-canvas) 38%,transparent) 26%,transparent 51%);
+}
+@media (forced-colors:none) and (prefers-reduced-transparency:no-preference) {
+  .tsugi-discover-hero .tsugi-discover-art::after{
+    content:'';position:absolute;inset:auto 0 0;height:35%;
+    backdrop-filter:blur(14px);mask-image:linear-gradient(to bottom,transparent,black 74%);
+  }
+}
+.tsugi-discover-hero .tsugi-discover-feature-copy{position:relative;inset:auto;max-width:min(100%,555px);padding:16px 0 0}
+.tsugi-discover-hero .tsugi-discover-feature-copy h2{
+  font-size:clamp(35px,5vw,82px)!important;letter-spacing:var(--tsugi-tracking-display)!important;
+  text-wrap:balance;line-height:1.10;display:block;overflow:visible;
+}
+.tsugi-discover-hero .tsugi-discover-edition{
+  position:static;display:inline-block;margin-bottom:10px;font-size:10px;
+}
+.tsugi-discover-hero .tsugi-discover-actions>button,.tsugi-discover-intro .tsugi-discover-actions>button {
+  box-sizing:border-box;height:44px;min-height:44px;
+}
+.tsugi-discover-hero .tsugi-discover-actions>.tsugi-discover-icon{width:44px}
+.tsugi-discover-hero .tsugi-discover-intro .tsugi-watch-catalogue-refresh{
+  border-radius:6px;padding-inline:14px;color:var(--tsugi-ink);
+  background:color-mix(in srgb,var(--tsugi-canvas) 82%,var(--tsugi-ink) 18%);
+}
+.tsugi-discover-hero .tsugi-discover-intro .tsugi-watch-catalogue-refresh:hover:not(:disabled){color:var(--tsugi-accent)}
+
+.tsugi-discover-catalogue-actions :is(.tsugi-menu-select,.tsugi-discover-layout button) {
+  box-sizing:border-box;height:40px;min-height:40px;
+}
+@media(max-width:760px){
+  .tsugi-discover-hero {--discover-shade-mid:62%;min-height:clamp(365px,58vh,475px);padding-block-end:30px}
+  .tsugi-discover-hero .tsugi-discover-art img {object-position:70% 40%}
+  .tsugi-discover-hero .tsugi-discover-feature-copy p {font-size:12px}
+  .tsugi-discover-catalogue-actions :is(.tsugi-menu-select,.tsugi-discover-layout button) {height:44px;min-height:44px}
+}
+@media(forced-colors:active){
+  .tsugi-discover-hero .tsugi-discover-art,.tsugi-discover-hero .tsugi-discover-feature::after{display:none}
+  .tsugi-discover-hero,.tsugi-discover-hero .tsugi-discover-feature,.tsugi-discover-hero .tsugi-discover-feature-copy p{color:CanvasText}
+}
+/* Extend only the artwork. Copy and catalogue stay on the same content gutter. */
+:root[data-host='desktop'] .tsugi-direct-watch:has(>div:not([hidden])>.tsugi-watch-hub[data-watch-pane='discover']>.tsugi-watch-content:not([hidden])>.tsugi-watch-board:not([hidden])>[data-discover-hero]){
+  --discover-native-strip:max(40px,var(--tsugi-window-strip,40px));
+  border-block-start:0;
+  padding-block-start:calc(var(--tsugi-watch-top-inset) + var(--discover-native-strip));
+  & .tsugi-workspace-titlebar {display:none}
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub[data-watch-pane='discover']:has(>.tsugi-watch-content:not([hidden])>.tsugi-watch-board:not([hidden])>[data-discover-hero]) {
+  &>header {grid-row:1;z-index:2;align-self:start;background:transparent}
+  &>.tsugi-watch-content {grid-row:1}
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-discover-hero{
+  --discover-leading:calc(var(--tsugi-watch-side-inset) + var(--tsugi-page-gap,24px));
+  margin-inline:calc(-1 * var(--discover-leading)) calc(-1 * var(--tsugi-watch-side-inset));
+  margin-block-start:calc(-1 * (var(--tsugi-watch-top-inset) + var(--discover-native-strip,40px)));
+  padding-inline:var(--discover-leading) var(--tsugi-watch-side-inset);
+  padding-block-start:116px;
+}
+@media(max-width:760px){
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-discover-hero{padding-block-start:110px}
+}
+
+
+/* Movies Home reference: cinematic, quiet, and driven by real catalogue data.
+ * Keep search and profile actions in the existing rail. Scope the larger
+ * resume lead and source captions to Home rather than changing shared cards. */
+.tsugi-watch-board[data-watch-home]{gap:clamp(20px,1.8vw,28px);--tsugi-home-card-width:clamp(215px,20vw,300px);--tsugi-home-lead-width:clamp(300px,31vw,460px)}
+.tsugi-home-featured{gap:12px}
+.tsugi-home-featured .tsugi-watch-featured-copy{max-width:min(530px,100%);gap:12px}
+/* Give the large fallback headline room for ordinary whole words, without
+ * widening its logo treatment or compact layout. Keep emergency word wrap. */
+@media(min-width:1600px){
+  .tsugi-home-featured .tsugi-watch-featured-copy:has(>.tsugi-home-hero-title[data-hero-title-state='text']){max-width:min(560px,100%)}
+}
+.tsugi-home-featured .tsugi-watch-featured-copy>p{max-width:52ch;font-size:14px;line-height:1.55;color:var(--tsugi-ink);opacity:.88}
+.tsugi-home-featured .tsugi-watch-featured-meta{gap:8px 12px}
+.tsugi-home-featured .tsugi-watch-featured-meta .tsugi-watch-rating {color:var(--tsugi-accent,var(--tsugi-ink));}
+.tsugi-home-featured .tsugi-watch-featured-actions{gap:8px;min-width:0}
+.tsugi-home-featured .tsugi-home-hero-primary,.tsugi-home-featured .tsugi-home-hero-secondary{display:inline-flex;box-sizing:border-box;flex:0 0 auto;align-items:center;justify-content:center;align-self:center;height:44px;min-height:44px;max-width:100%;margin:0;border:0;border-radius:5px;padding:0 15px;font-size:13px;font-weight:650;line-height:1.2}
+.tsugi-home-featured .tsugi-watch-featured-actions>button>svg{width:16px;height:16px;flex:none}
+.tsugi-home-featured .tsugi-home-hero-primary{background:var(--tsugi-ink);color:var(--tsugi-canvas)}
+.tsugi-home-featured .tsugi-home-hero-primary:hover{filter:brightness(1.08);color:var(--tsugi-canvas)}
+.tsugi-home-featured .tsugi-home-hero-secondary{background:color-mix(in srgb,var(--tsugi-canvas) 78%,var(--tsugi-ink) 22%);color:var(--tsugi-ink)}
+.tsugi-home-featured .tsugi-home-hero-secondary[aria-pressed=true]{background:color-mix(in srgb,var(--tsugi-accent) 18%,var(--tsugi-surface));color:var(--tsugi-accent)}
+.tsugi-home-featured .tsugi-watch-featured-nav{gap:1px;align-self:flex-end}
+.tsugi-home-featured .tsugi-watch-featured-pips{gap:0}
+.tsugi-home-featured .tsugi-watch-featured-pips>button{min-width:25px;min-height:32px}
+.tsugi-home-featured .tsugi-watch-featured-nav>button{min-width:32px;min-height:32px;padding:4px 8px;font-size:22px}
+.tsugi-home-source-notice{display:flex;align-items:center;min-width:0;margin-block:-6px 0}
+.tsugi-home-stream-notice{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.tsugi-home-browse-only{color:var(--tsugi-muted);font-size:11px;white-space:nowrap}
+.tsugi-home-source-notice .tsugi-home-addon-action{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:4px 8px;
+  margin:0;border:0;border-radius:7px;background:transparent;color:var(--tsugi-ink);font-size:12px;font-weight:600;white-space:nowrap;
+}
+.tsugi-home-source-notice .tsugi-home-addon-action svg{width:16px;height:16px;flex:none}
+.tsugi-home-source-notice .tsugi-home-addon-action:hover:not(:disabled){background:var(--tsugi-row-hover)}
+.tsugi-home-source-notice .tsugi-home-addon-action:focus-visible{outline:2px solid var(--tsugi-focus);outline-offset:-2px}
+@media(max-width:850px){.tsugi-home-browse-only{display:none}}
+@media(max-width:560px){
+  .tsugi-watch-home-topbar .tsugi-watch-heading-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+  /* Keep the shelf name intact; the controls can flow below it on narrow windows. */
+  .tsugi-watch-board[data-watch-home] [data-ui='media-row'] div[data-row-title]{flex-wrap:wrap;gap:4px 12px}
+  .tsugi-watch-board[data-watch-home] [data-ui='media-row'] [data-ui='media-row-title']{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .tsugi-watch-board[data-watch-home] [data-ui='media-row'] div[data-row-title]>div{margin-inline-start:auto}
+}
+@media(pointer:coarse){.tsugi-home-source-notice .tsugi-home-addon-action{min-height:44px}}
+:root[data-host='desktop'] .tsugi-watch-board[data-watch-home] [data-ui='media-row-title']{font-size:clamp(18px,1.65vw,23px);letter-spacing:-.035em}
+.tsugi-home-source{display:inline-block;vertical-align:middle;margin-inline-start:8px;max-width:13ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:650;letter-spacing:0;line-height:1.4;padding:2px 4px;color:var(--tsugi-muted)}
+/* Full resume list: keep tracks equal, including the last incomplete row.
+ * Home keeps the original featured card + horizontal shelf. */
+[data-resume-grid] > [data-ui='card-grid'] {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(172px,20vw,244px)),1fr));
+  align-items:start;
+  gap:clamp(16px,2.1vw,24px) clamp(12px,1.3vw,18px);
+}
+[data-resume-grid] [data-ui='wide-card-image']{border-radius:6px}
+[data-resume-grid] [data-ui='artwork-fallback']{
+  align-items:center;justify-content:center;text-align:center;padding:10px 12px 32px;
+}
+[data-resume-grid] [data-ui='artwork-fallback'] span{-webkit-line-clamp:2;overflow-wrap:anywhere}
+.tsugi-watch-resume-tools{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;min-width:0}
+.tsugi-watch-resume-tools>nav{flex:1 1 270px;min-width:0}
+.tsugi-watch-resume-tools>button{margin-inline-start:auto}
+.tsugi-watch-board [data-home-catalogue] [data-ui='media-row-item']{flex-basis:clamp(145px,12vw,194px)}
+.tsugi-watch-board [data-home-catalogue] [data-ui='poster-card'] [data-focus-frame]{border-radius:6px}
+/* Isolate each existing horizontal viewport so poster hover paint stays in its own shelf. */
+.tsugi-watch-board [data-home-catalogue] .UI-Carousel__content{isolation:isolate}
+.tsugi-watch-board[data-watch-home] :is([data-home-resume],[data-home-spotlight],.tsugi-home-next-episodes) [data-ui='media-row-item']{flex-basis:var(--tsugi-home-card-width);max-width:100%;align-self:flex-start}
+.tsugi-watch-board[data-watch-home] :is([data-home-resume],[data-home-spotlight]) [data-ui='media-row-item']:first-child{flex-basis:var(--tsugi-home-lead-width)}
+.tsugi-watch-board[data-watch-home] :is([data-home-resume],.tsugi-home-next-episodes) [data-ui='wide-card-image']{border-radius:6px}
+.tsugi-next-episode-card{position:relative;min-width:0}
+.tsugi-next-episode-more{
+  position:absolute;inset-block-start:6px;inset-inline-end:6px;z-index:3;display:grid;place-items:center;
+  inline-size:36px;block-size:36px;padding:0;border-radius:6px;background:var(--tsugi-ink);color:var(--tsugi-canvas);
+  box-shadow:0 2px 8px #0005;transition:opacity .15s ease,background-color .15s ease;
+}
+.tsugi-next-episode-more svg{inline-size:17px;block-size:17px}
+.tsugi-next-episode-more:hover:not(:disabled){background:var(--tsugi-accent);color:var(--tsugi-canvas)}
+.tsugi-next-episode-more:focus-visible{outline:2px solid var(--tsugi-focus,var(--tsugi-accent));outline-offset:2px}
+.tsugi-next-episode-more:disabled{opacity:.55}
+@media(hover:hover) and (pointer:fine){
+  .tsugi-next-episode-card:not(:hover):not(:focus-within) .tsugi-next-episode-more:not([aria-expanded='true']){opacity:0}
+}
+@media(pointer:coarse){.tsugi-next-episode-more{inline-size:44px;block-size:44px}}
+@media(prefers-reduced-motion:reduce){.tsugi-next-episode-more{transition:none}}
+.tsugi-home-resume-lead [data-ui='wide-card-image']::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#08090be8 0%,#08090b80 27%,transparent 70%);pointer-events:none}
+.tsugi-home-resume-lead [data-ui='wide-card-text']{position:absolute;inset:auto 14px 18px;z-index:3;pointer-events:none;color:#fff}
+.tsugi-home-resume-lead [data-ui='wide-card-title']{font-size:clamp(17px,1.7vw,24px)!important;font-weight:700!important;line-height:1.18}
+.tsugi-home-resume-lead [data-ui='wide-card-subtitle']{color:#e4e2e2!important;font-size:12px!important}
+.tsugi-home-resume-lead [data-ui='wide-card-play']{z-index:1;background:transparent}
+.tsugi-home-resume-lead [data-ui='progress-bar']{z-index:2}
+[data-ui='watch-continue-shelf'] [data-ui='progress-bar']{height:3px}
+[data-ui='watch-continue-shelf'] [data-ui='progress-bar-fill']{background:var(--tsugi-accent)}
+@media(max-width:760px){.tsugi-watch-board[data-watch-home]{gap:24px;--tsugi-home-card-width:clamp(190px,42vw,260px);--tsugi-home-lead-width:min(86%,340px)}.tsugi-home-featured .tsugi-watch-featured-copy{max-width:100%}.tsugi-home-featured .tsugi-watch-featured-nav{align-self:flex-start}.tsugi-home-featured .tsugi-watch-featured-pips>button{min-width:23px}.tsugi-home-source{max-width:10ch}}
+
+/* Independent TMDB Home spotlights: one landscape lead and compact neighbours.
+ * Regular provider posters retain their own geometry and ordering. */
+.tsugi-home-customization{display:grid;gap:12px;min-width:0;max-inline-size:min(100%,61rem);padding:4px 0 12px}
+.tsugi-home-customization :is(h3,h4){margin:0;font-size:16px;font-weight:650;letter-spacing:-.02em;color:var(--tsugi-ink)}
+.tsugi-home-customization h3{font-size:20px}
+.tsugi-home-customization-block{display:grid;gap:8px}
+.tsugi-home-customization-row{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;min-width:0;min-block-size:40px;color:var(--tsugi-ink)}
+.tsugi-home-customization-row + .tsugi-home-customization-row:not(.tsugi-home-catalogue-region){border-block-start:1px solid var(--tsugi-settings-rim);padding-block-start:8px}
+.tsugi-home-customization-row>label{display:flex;align-items:center;gap:10px;min-block-size:36px;font-size:14px}
+/* The row stays put as a drop target. Only its contents move to open a gap. */
+.tsugi-home-customization-row[data-home-section-control]{position:relative}
+.tsugi-home-reorder-grip{display:none}
+@media (hover:hover) and (pointer:fine){
+  .tsugi-home-reorder-grip{display:grid;place-items:center;inline-size:26px;block-size:36px;align-self:center;flex:none;color:var(--tsugi-muted);cursor:grab}
+  .tsugi-home-reorder-grip[draggable='false']{cursor:default}
+  .tsugi-home-reorder-grip[draggable='true']:hover{color:var(--tsugi-ink)}
+  .tsugi-home-reorder-grip svg{inline-size:16px;block-size:16px;pointer-events:none}
+}
+.tsugi-home-customization-row[data-dragging]{z-index:1;border-radius:8px;background:var(--tsugi-panel);box-shadow:0 10px 24px rgb(0 0 0 / 28%)}
+.tsugi-home-customization-row[data-dragging] .tsugi-home-reorder-grip{cursor:grabbing}
+.tsugi-home-customization-row[data-drop-edge]::after{content:'';position:absolute;inset-inline:0;block-size:2px;background:var(--tsugi-accent);border-radius:1px;pointer-events:none}
+.tsugi-home-customization-row[data-drop-edge='before']::after{inset-block-start:-4px}
+.tsugi-home-customization-row[data-drop-edge='after']::after{inset-block-end:-4px}
+@media(prefers-reduced-motion:no-preference){
+  .tsugi-home-customization-row[data-home-section-control]>:is(label,.tsugi-home-customization-actions){transition:translate 120ms var(--tsugi-feedback-ease,ease-out)}
+  .tsugi-home-customization-row[data-drop-edge='before']>:is(label,.tsugi-home-customization-actions){translate:0 3px}
+  .tsugi-home-customization-row[data-drop-edge='after']>:is(label,.tsugi-home-customization-actions){translate:0 -3px}
+  .tsugi-home-customization-row[data-dragging]{translate:0 -2px}
+}
+.tsugi-home-customization input[type=checkbox]{width:var(--tsugi-checkbox-size,18px);height:var(--tsugi-checkbox-size,18px);accent-color:var(--tsugi-accent)}
+.tsugi-home-customization-actions{display:flex;gap:5px;flex-wrap:wrap}
+.tsugi-home-customization-actions > button.tsugi-read-action {padding-inline:10px;min-block-size:36px;font-size:12px}
+.tsugi-home-customization>button{justify-self:start}
+@media (max-width:560px){
+  .tsugi-home-customization-row.tsugi-home-catalogue-region .tsugi-menu-select{width:100%;max-inline-size:none}
+  .tsugi-home-customization-row[data-home-section-control] .tsugi-home-customization-actions{margin-inline-start:0}
+}
+.tsugi-home-spotlight-error{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--tsugi-muted)}
+.tsugi-home-spotlight-error h3{font-size:18px;font-weight:650;color:var(--tsugi-ink)}
+.tsugi-home-spotlight [data-ui='poster-card']{position:relative}
+.tsugi-home-spotlight [data-ui='poster-card-image']{border-radius:6px}
+.tsugi-home-spotlight [data-ui='poster-card-image']::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#08090bdc,transparent 58%);pointer-events:none}
+.tsugi-home-spotlight [data-ui='poster-card-text']{padding:0 4px 4px;color:#fff}
+.tsugi-home-spotlight [data-ui='poster-card-title']{font-size:clamp(16px,1.4vw,20px)!important;font-weight:700!important;line-height:1.2}
+.tsugi-home-spotlight [data-ui='media-row-item']:first-child [data-ui='poster-card-title']{font-size:clamp(20px,2vw,29px)!important}
+.tsugi-home-spotlight [data-ui='poster-card-subtitle']{color:#e4e2e2!important;font-size:12px!important}
+@media(max-width:760px){.tsugi-home-customization-actions{margin-inline-start:auto}}
+
+/* Pagination is an auxiliary text action, subordinate to the row title and arrows. */
+.tsugi-watch-board .tsugi-watch-page-action{font-size:12px;min-height:30px;padding:4px 7px;border-radius:4px;background:transparent;border:0;box-shadow:none;white-space:nowrap}
+.tsugi-watch-board .tsugi-watch-page-action:hover:not(:disabled){background:color-mix(in srgb,var(--tsugi-surface) 90%,var(--tsugi-ink) 10%)}
+
+.tsugi-watch-catalogue-tools{display:flex;justify-content:flex-end;margin-block:8px;min-width:0;}
+.tsugi-watch-catalogue-refresh{display:inline-flex;align-items:center;gap:6px;min-height:32px;font-size:12px;white-space:nowrap;}
+.tsugi-watch-catalogue-refresh svg{width:16px;height:16px;flex:none;}
+
+/* Regional release shelves use the existing Watch carousel and theme. */
+.tsugi-release-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;flex-wrap:wrap}
+.tsugi-release-toolbar .tsugi-watch-catalogue-tools{margin:0;margin-inline-start:auto;gap:6px}
+.tsugi-watch-board:has(>[data-calendar]){gap:16px}
+[data-calendar]{--tsugi-release-card-height:clamp(108px,6vw,150px);display:grid;gap:18px}
+[data-calendar]>:not([hidden])~:not([hidden]){margin-block:0}
+:root[data-host="desktop"] .tsugi-release-shelf [data-ui="media-row"]{padding-block:0}
+.tsugi-release-day{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tsugi-release-day h2{font-size:clamp(20px,1.5vw,25px);line-height:1.2;font-weight:650;margin:0}
+.tsugi-release-day>span{display:inline-flex;padding:5px 10px;border-radius:20px;background:var(--tsugi-surface);color:var(--tsugi-muted);font-size:12px}
+.tsugi-release-shelf{display:grid;gap:8px;min-width:0;max-width:100%}
+.tsugi-release-region{display:flex;align-items:center;gap:9px;min-width:0}
+.tsugi-release-region img{width:28px;height:28px;object-fit:cover;border-radius:50%;flex:none}
+.tsugi-release-global{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--tsugi-surface);color:var(--tsugi-muted)}
+.tsugi-release-global svg{width:16px;height:16px}
+.tsugi-release-region h3{margin:0;color:var(--tsugi-ink);font-size:16px;font-weight:650;line-height:1.2}
+.tsugi-release-region small{display:block;color:var(--tsugi-muted);font-size:11px;line-height:1.4;margin-top:3px}
+.tsugi-release-shelf [data-ui='media-row']{position:relative;min-width:0}
+.tsugi-release-shelf [data-ui='media-row-item'].tsugi-release-slide{flex:0 0 clamp(280px,calc((100% - 44px)/4.12),416px);max-width:100%;min-width:0}
+.tsugi-release-card{--release-card-padding:10px;--release-action-size:34px;--release-action-gap:8px;position:relative;min-width:0}
+.tsugi-release-card-open{display:grid;grid-template-columns:auto minmax(0,1fr);height:var(--tsugi-release-card-height);width:100%;padding:var(--release-card-padding);gap:12px;min-width:0;border:1px solid var(--tsugi-line);border-radius:11px;background:var(--tsugi-panel,var(--tsugi-surface));color:var(--tsugi-ink);text-align:start}
+.tsugi-release-card-open:hover{background:var(--tsugi-row-hover,var(--tsugi-surface));border-color:color-mix(in srgb,var(--tsugi-line) 60%,var(--tsugi-ink) 40%)}
+.tsugi-watch-board .tsugi-release-card-open:focus-visible{outline-offset:-2px}
+.tsugi-watch-calendar-art{position:relative;display:block;aspect-ratio:2/3;height:100%;width:auto;overflow:hidden;border-radius:7px;background:var(--tsugi-canvas)}
+.tsugi-release-card-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-width:0;height:100%;gap:5px}
+.tsugi-release-card-title{display:flex;align-items:flex-start;gap:6px;min-width:0;width:100%}
+.tsugi-release-card-title strong{min-width:0;font-size:clamp(14px,1vw,17px);line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.tsugi-release-network{flex:0 1 auto;min-width:0;max-width:10ch;margin-inline-start:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px;padding:2px 6px;font-size:10px;line-height:1.4;color:var(--tsugi-muted);background:var(--tsugi-surface)}
+.tsugi-release-episode{width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tsugi-muted);font-size:12px;line-height:1.2}
+.tsugi-release-card-meta{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}
+.tsugi-release-clock{display:flex;align-items:center;min-width:0;max-width:100%;font-size:12px;font-weight:650;color:var(--tsugi-ink);background:color-mix(in srgb,var(--tsugi-accent) 15%,transparent);padding:3px 7px;border-radius:5px;line-height:1.2;white-space:nowrap}
+.tsugi-release-clock time{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tsugi-release-card-meta small,.tsugi-release-view{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:11px;line-height:1.4}
+.tsugi-release-card-meta small{flex:none;color:var(--tsugi-muted)}
+.tsugi-release-card-meta svg,.tsugi-release-view svg{width:13px;height:13px;flex:none}
+.tsugi-release-card-bottom{width:100%;display:flex;align-items:center;justify-content:flex-end;min-width:0;flex:none;height:var(--release-action-size);margin-top:auto}
+.tsugi-release-card[data-has-queue] .tsugi-release-card-bottom{padding-inline-end:calc(var(--release-action-size) + var(--release-action-gap))}
+.tsugi-release-view{height:100%;min-width:0;color:var(--tsugi-ink);padding:0 7px;border-radius:7px;background:var(--tsugi-surface)}
+.tsugi-release-view>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tsugi-release-card-open:hover .tsugi-release-view{color:var(--tsugi-accent)}
+.tsugi-release-queue{position:absolute;inset-inline-end:calc(var(--release-card-padding) + 1px);inset-block-end:calc(var(--release-card-padding) + 1px);display:grid;place-items:center;width:var(--release-action-size);height:var(--release-action-size);border-radius:7px;border:0;background:transparent;color:var(--tsugi-muted)}
+.tsugi-release-queue svg{width:16px;height:16px}
+.tsugi-release-queue:is(:hover,[aria-pressed='true']){color:var(--tsugi-accent);background:var(--tsugi-surface)}
+.tsugi-release-shelf [data-ui='media-row-nav']{position:absolute;inset-inline:-6px;inset-block-end:calc((var(--tsugi-release-card-height) - 36px)/2);height:36px;justify-content:space-between;pointer-events:none;z-index:3}
+.tsugi-release-shelf [data-ui='media-row-nav'] button{width:36px;height:36px;pointer-events:auto;background:var(--tsugi-surface);border:1px solid var(--tsugi-line);border-radius:50%;box-shadow:0 3px 10px #0005}
+.tsugi-release-shelf [data-ui='media-row-nav'] button:disabled{opacity:0;visibility:hidden;pointer-events:none}
+@media(min-width:761px) and (max-width:2499px){
+  .tsugi-release-card{--release-action-size:30px}
+  .tsugi-release-card-copy{gap:3px}
+  .tsugi-release-card-title strong{-webkit-line-clamp:1}
+}
+@media(min-width:761px) and (max-width:1600px){
+  .tsugi-release-card{--release-card-padding:8px}
+  .tsugi-release-card-open{gap:8px}
+  .tsugi-release-card-copy{gap:2px}
+}
+@media(max-width:760px){
+  [data-calendar]{--tsugi-release-card-height:138px;gap:16px}
+  .tsugi-release-shelf [data-ui='media-row-item'].tsugi-release-slide{flex-basis:min(100%,320px)}
+  .tsugi-release-card{--release-card-padding:9px}
+  .tsugi-release-card-open{gap:8px}
+  .tsugi-release-card-copy{gap:4px}
+  .tsugi-release-card-title strong{font-size:14px}
+  .tsugi-release-network{max-width:8ch}
+  .tsugi-release-shelf [data-ui='media-row-nav']{position:static;height:auto;gap:5px}
+  .tsugi-release-shelf [data-ui='media-row-nav'] button{width:32px;height:32px}
+  .tsugi-release-toolbar{gap:8px}
+}
+.tsugi-featured-autoplay{display:inline-grid;place-items:center;background:transparent;border:0;color:var(--tsugi-muted);border-radius:50%;box-shadow:none}
+.tsugi-featured-autoplay svg{width:16px;height:16px}
+.tsugi-featured-autoplay:is(:hover,[aria-pressed='true']){color:var(--tsugi-accent)}
+.tsugi-featured-autoplay:focus-visible{outline:2px solid var(--tsugi-focus);outline-offset:2px}
+
+
+/* Only the standalone Movies Home uses painted frost over its moving hero.
+ * Keep the same rim/reflection; avoid live readback of the scrolling backdrop. */
+@media (forced-colors:none) {
+  [data-page='direct-watch'] .tsugi-watch-board[data-watch-home] button[data-surface-finish='glass-pill'] {
+    border-radius:999px;
+    backdrop-filter:none;
+    background:var(--tsugi-pill-finish),
+      color-mix(in srgb,var(--pill-tint) 88%,var(--tsugi-canvas)) !important;
+  }
+  @media (prefers-reduced-transparency:reduce) {
+    [data-page='direct-watch'] .tsugi-watch-board[data-watch-home] button[data-surface-finish='glass-pill'] {
+      background:var(--pill-tint) !important;
+    }
+  }
+}
+
+.tsugi-home-provider-credit {margin-inline-start:.6rem;color:var(--tsugi-muted);font-size:.67rem;font-weight:600;letter-spacing:0;}
+.tsugi-home-catalogue-region .tsugi-menu-select {max-inline-size:min(100%,19rem);}
+.tsugi-home-catalogue-note {color:var(--tsugi-muted);font-size:.85rem;line-height:1.45;margin-block:-.25rem .4rem;}
+
+/* Move the small title layer only. Do not animate the full hero, artwork or hit targets. */
+@media (prefers-reduced-motion:no-preference) {
+  .tsugi-home-hero-title:not([data-hero-title-state="pending"]) {animation:tsugi-home-hero-title-in 180ms var(--tsugi-feedback-ease,ease-out) both;}
+}
+@keyframes tsugi-home-hero-title-in {from {opacity:.55;transform:translateY(3px)} to {opacity:1;transform:none}}
+
+/* Only the incoming decoded pixels fade; the previous frame stays opaque below. */
+.tsugi-home-featured .tsugi-hero-frame {position:absolute;inset:0;width:100%;height:100%;opacity:1}
+.tsugi-home-featured .tsugi-hero-frame[data-hero-frame='front'] {transition:opacity 380ms ease-out}
+.tsugi-home-featured .tsugi-hero-frame[data-hero-frame='pending'] {opacity:0}
+@media (prefers-reduced-motion:reduce) {
+  .tsugi-home-featured .tsugi-hero-frame[data-hero-frame='front'] {transition:none}
+}
+
+/* One artwork coordinate space from hero to shelves. The blurred slice uses
+ * the exact same cover dimensions and bottom alignment as the sharp frame.
+ * Only the lower slice is filtered; the scroll surface is never read back. */
+.tsugi-home-hero-ambient {display:none}
+@media (forced-colors:none) and (prefers-reduced-transparency:no-preference) {
+  .tsugi-watch-board[data-watch-home] {isolation:isolate}
+  .tsugi-watch-board[data-watch-home] .tsugi-home-featured {
+    --tsugi-home-tail:max(0px,min(var(--tsugi-home-ambient-reach,0px),1080px));
+    --tsugi-home-scene-x:50%;
+    overflow:visible;isolation:auto;background:transparent;
+  }
+  .tsugi-home-featured .tsugi-watch-featured-art {
+    inset-block-end:calc(-1 * var(--tsugi-home-tail));
+    overflow:clip;
+    mask-image:linear-gradient(to top,transparent,black min(calc(var(--tsugi-home-tail) * .52),340px));
+  }
+  .tsugi-home-featured .tsugi-watch-featured-art .tsugi-hero-frame {
+    object-position:var(--tsugi-home-scene-x) bottom;
+  }
+  .tsugi-home-hero-ambient {
+    display:block;position:absolute;inset-inline:0;bottom:0;z-index:1;
+    height:calc(var(--tsugi-home-tail) + 115px);
+    pointer-events:none;overflow:clip;
+    mask-image:linear-gradient(to bottom,transparent 0%,black 240px);
+  }
+  .tsugi-home-hero-ambient::before {
+    content:'';position:absolute;inset:0;
+    --tsugi-home-scene-height:calc(var(--tsugi-home-hero-height,0px) + var(--tsugi-home-tail));
+    background-image:var(--tsugi-hero-ambient-art);
+    background-size:max(100%,calc(var(--tsugi-home-scene-height) * var(--tsugi-hero-ambient-ratio))) auto;
+    background-position:var(--tsugi-home-scene-x) bottom;
+    background-repeat:no-repeat;filter:blur(16px);
+  }
+  .tsugi-watch-board .tsugi-home-featured .tsugi-watch-featured-art::after {
+    z-index:2;
+    --tsugi-home-shade-direction:90deg;
+    background:
+      linear-gradient(180deg,var(--tsugi-watch-hero-top-shade,var(--tsugi-canvas)),transparent 32%),
+      linear-gradient(var(--tsugi-home-shade-direction),var(--tsugi-canvas) 0%,color-mix(in srgb,var(--tsugi-canvas) 80%,transparent) 34%,color-mix(in srgb,var(--tsugi-canvas) 28%,transparent) 90%),
+      linear-gradient(to top,var(--tsugi-canvas),color-mix(in srgb,var(--tsugi-canvas) 42%,transparent) 47%,transparent 80%);
+  }
+  [dir='rtl'] .tsugi-watch-board .tsugi-home-featured .tsugi-watch-featured-art::after {--tsugi-home-shade-direction:270deg}
+  @media(max-width:760px) {
+    .tsugi-watch-board[data-watch-home] .tsugi-home-featured {
+      --tsugi-home-tail:max(0px,min(var(--tsugi-home-ambient-reach,0px),760px));--tsugi-home-scene-x:70%;
+    }
+  }
+}
+@supports (background-clip:text) {
+  @media (forced-colors:none) {
+    .tsugi-home-featured .tsugi-home-hero-title[data-hero-title-state='text']>span {
+      background:linear-gradient(175deg,var(--tsugi-ink) 35%,color-mix(in srgb,var(--tsugi-ink) 72%,var(--tsugi-accent)) 97%);
+      background-clip:text;color:transparent;
+    }
+  }
+}

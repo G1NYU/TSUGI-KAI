@@ -1,0 +1,67 @@
+/* The Reader header's search treatment, scoped to contextual Watch search.
+ * The owning form still handles submission, validation and provider selection. */
+.tsugi-watch-context-search {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  min-height:44px;
+  box-sizing:border-box;
+  padding-inline-start:12px;
+  border:1px solid color-mix(in srgb,var(--tsugi-muted) 72%,var(--tsugi-canvas));
+  border-radius:999px;
+  background:var(--tsugi-canvas);
+  color:var(--tsugi-muted);
+}
+.tsugi-watch-context-search > svg {
+  width:16px;
+  height:16px;
+  flex:none;
+  pointer-events:none;
+}
+.tsugi-watch-context-search > input {
+  flex:1;
+  min-width:0;
+  min-height:42px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  outline:none;
+  background:transparent;
+  color:var(--tsugi-ink);
+  font:inherit;
+  font-size:14px;
+}
+/* The composed field owns focus; outrank the desktop's default input ring. */
+:root .tsugi-watch-amv .tsugi-watch-context-search > input:is(:focus,:focus-visible) { outline:none;box-shadow:none; }
+.tsugi-watch-context-search > input::placeholder { opacity:1;color:var(--tsugi-muted); }
+.tsugi-watch-context-search:has(> input:focus) {
+  outline:2px solid var(--tsugi-focus);
+  outline-offset:2px;
+}
+.tsugi-watch-context-search > button {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:44px;
+  height:42px;
+  padding:0;
+  border:0;
+  border-radius:var(--tsugi-radius-control,8px);
+  background:transparent;
+  color:var(--tsugi-muted);
+}
+.tsugi-watch-context-search > button svg { width:16px;height:16px; }
+.tsugi-watch-context-search > button:not(:disabled):hover { color:var(--tsugi-ink); }
+.tsugi-watch-amv .tsugi-watch-context-search > button:focus-visible {
+  color:var(--tsugi-ink);
+  background:var(--tsugi-surface);
+  outline:2px solid var(--tsugi-focus);
+  outline-offset:-3px;
+}
+.tsugi-watch-context-search > button:disabled { opacity:.35; }
+[dir='rtl'] .tsugi-watch-context-search > button svg { transform:scaleX(-1); }
+@media (forced-colors:active) {
+  .tsugi-watch-context-search:has(> input:focus) { outline-color:Highlight; }
+  .tsugi-watch-amv .tsugi-watch-context-search > button:focus-visible { outline:2px solid Highlight;outline-offset:-3px; }
+}

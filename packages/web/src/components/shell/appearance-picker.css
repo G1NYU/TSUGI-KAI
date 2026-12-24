@@ -1,0 +1,60 @@
+/* Avara-style growing surface, using TSUGI theme tokens rather than importing a
+   demo's theme, unused gradient editor, or separate icon library. */
+:root[data-host=desktop] .tsugi-appearance-tray {
+  border:1px solid var(--tsugi-line); border-radius:22px; background:var(--tsugi-row);
+  padding:6px; min-width:0; box-shadow:0 12px 30px -24px #0009;
+}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-appearance-tray-trigger {
+  display:flex; align-items:center; gap:12px; width:100%; min-height:58px; padding:7px 10px;
+  border:0; border-radius:16px; background:transparent; color:var(--tsugi-ink); text-align:start;
+  transition:background 180ms ease,scale 240ms cubic-bezier(.22,1,.36,1);
+}
+.tsugi-appearance-preview { width:42px;height:42px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff30,0 3px 8px #0003; }
+.tsugi-appearance-current {display:grid;min-width:0;flex:1;gap:3px;}
+.tsugi-appearance-current strong {font:var(--tsugi-type-subheader);overflow-wrap:anywhere;}
+.tsugi-appearance-current small {font:12px/1.3 var(--tsugi-font);color:var(--tsugi-muted);overflow-wrap:anywhere;}
+.tsugi-appearance-chevron {display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--tsugi-wash);color:var(--tsugi-muted);transition:transform 300ms cubic-bezier(.22,1,.36,1);}
+.tsugi-appearance-tray[data-open=true] .tsugi-appearance-chevron,.tsugi-accent-studio[data-open=true] .tsugi-accent-studio-trigger svg:last-child {transform:rotate(180deg);}
+.tsugi-appearance-tray-panel {display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 440ms cubic-bezier(.22,1,.36,1), opacity 260ms ease;}
+[data-open=true] > .tsugi-appearance-tray-panel {grid-template-rows:1fr;opacity:1;}
+.tsugi-appearance-tray-inner {min-height:0;overflow:hidden;}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-global-palettes,
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-accent-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr));gap:7px;margin:6px 5px 8px;}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-appearance-tray :is(.tsugi-global-palettes,.tsugi-accent-options)>button {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-width:0;min-height:76px;padding:5px 3px;gap:6px;
+  background:transparent!important;background-image:none!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:14px!important;font:600 11px/1.25 var(--tsugi-font);color:var(--tsugi-ink);
+  transition:background 180ms ease,transform 220ms cubic-bezier(.22,1,.36,1);
+}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-appearance-tray :is(.tsugi-global-palettes,.tsugi-accent-options)>button[aria-pressed=true] {background:var(--tsugi-wash)!important;background-image:none!important;border-color:var(--tsugi-accent)!important;}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-appearance-tray :is(.tsugi-global-palettes,.tsugi-accent-options)>button:hover {background:var(--tsugi-row-hover)!important;background-image:none!important;}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-global-swatch {position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:3px;width:62px;max-width:100%;height:34px;border:1px solid;border-radius:9px;padding:4px;box-shadow:0 3px 8px #0003;}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-global-swatch i {width:100%;height:15px;margin:0;opacity:1;border-radius:4px;}
+.tsugi-palette-check {position:absolute;top:2px;right:5px;font:700 11px/1 var(--tsugi-font);color:inherit;}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-accent-options {grid-template-columns:repeat(auto-fit,minmax(min(65px,100%),1fr));}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-appearance-tray .tsugi-accent-options button {min-height:74px;}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-accent-options button i {display:grid;place-items:center;width:34px;height:34px;border-radius:50%;outline:1px solid #ffffff30;outline-offset:-1px;font-style:normal;font-weight:700;font-size:17px;box-shadow:0 3px 9px -5px #0009;transition:scale 280ms cubic-bezier(.22,1,.36,1);}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-accent-options button:hover i {scale:1.08;}
+.tsugi-appearance-tray :is(button,input,[role=slider]):focus-visible {outline:2px solid var(--tsugi-focus)!important;outline-offset:-1px!important;}
+.tsugi-appearance-tray-trigger:hover,.tsugi-accent-studio-trigger:hover {background:var(--tsugi-row-hover);}
+.tsugi-accent-studio {margin:3px 5px 5px;min-width:0;border-top:1px solid var(--tsugi-line);}
+.tsugi-accent-studio-trigger {width:100%;display:flex;align-items:center;gap:9px;min-height:44px;background:transparent;border:0;padding:7px 4px;color:var(--tsugi-ink);text-align:start;font-size:12px;font-weight:600;}
+.tsugi-accent-studio-trigger svg {width:16px;height:16px;color:var(--tsugi-muted);flex:none;}
+.tsugi-accent-studio-trigger svg:last-child {margin-inline-start:auto;transition:transform 300ms ease;}
+.tsugi-accent-studio-inner {display:grid;gap:12px;padding:7px 4px 12px;}
+.tsugi-accent-studio[data-open=false] .tsugi-accent-studio-inner {padding-block:0;}
+.tsugi-color-area {position:relative;width:100%;height:136px;border-radius:14px;background-image:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent);cursor:crosshair;touch-action:none;}
+.tsugi-color-area>span {position:absolute;translate:-50% -50%;width:17px;height:17px;border-radius:50%;border:3px solid white;box-shadow:0 1px 5px #0007;pointer-events:none;}
+.tsugi-color-hue {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;font-size:12px;color:var(--tsugi-muted);}
+.tsugi-color-hue input {width:100%;min-width:0;height:18px;appearance:none;border:0;border-radius:999px;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red);cursor:pointer;}
+.tsugi-color-hue input::-webkit-slider-thumb {appearance:none;width:19px;height:19px;border:3px solid white;border-radius:50%;background:transparent;box-shadow:0 1px 5px #0008;}
+.tsugi-color-hue input::-moz-range-thumb {width:15px;height:15px;border:3px solid white;border-radius:50%;background:transparent;box-shadow:0 1px 5px #0008;}
+.tsugi-color-field {display:flex;align-items:center;gap:8px;min-width:0;}
+.tsugi-color-preview {width:35px;height:35px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px #8887;}
+.tsugi-color-field label {display:flex;align-items:center;gap:6px;flex:1;min-width:0;background:var(--tsugi-panel);border:1px solid var(--tsugi-line);border-radius:11px;padding:5px 8px;min-height:42px;color:var(--tsugi-muted);font:11px/1.3 monospace;}
+.tsugi-color-field label>span {flex:none;white-space:nowrap;}
+.tsugi-color-field input {width:100%;min-width:0;color:var(--tsugi-ink);background:transparent;border:0;padding:3px 0;font:13px/1.3 monospace;}
+:root[data-host=desktop] .tsugi-global-appearance .tsugi-color-apply {display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding:6px 10px;border:1px solid var(--tsugi-line);border-radius:11px;background:var(--tsugi-accent-solid)!important;background-image:none!important;color:var(--tsugi-on-accent-solid)!important;box-shadow:none!important;font-size:12px;font-weight:600;}
+.tsugi-accent-studio-inner p {margin:0;color:var(--tsugi-ink);font-size:12px;}
+@container tsugi-appearance (max-width:330px){:root[data-host=desktop] .tsugi-global-appearance .tsugi-global-palettes {grid-template-columns:repeat(3,minmax(0,1fr));}:root[data-host=desktop] .tsugi-global-appearance .tsugi-accent-options {grid-template-columns:repeat(4,minmax(0,1fr));}.tsugi-color-field {flex-wrap:wrap;}:root[data-host=desktop] .tsugi-global-appearance .tsugi-color-apply {flex-basis:100%;}}
+@media (prefers-reduced-motion:reduce){.tsugi-appearance-tray *{transition:none!important;animation:none!important;}}
+@media (forced-colors:active){.tsugi-appearance-tray{border-color:ButtonText}.tsugi-global-swatch,.tsugi-global-swatch i,.tsugi-appearance-preview,.tsugi-accent-options button i,.tsugi-color-preview,.tsugi-color-area,.tsugi-color-hue input{forced-color-adjust:none;}.tsugi-appearance-tray [aria-pressed=true]{outline:2px solid Highlight!important;}}

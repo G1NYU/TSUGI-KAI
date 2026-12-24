@@ -1,7 +1,6 @@
 import type { Request, Response } from 'express';
 import { pipeline } from 'node:stream/promises';
 import {
-  contentDisposition,
   createLogger,
   mimeForFilename,
   type ByteRangeRequest,
@@ -39,6 +38,17 @@ export interface ServeRangeStreamOptions {
   /** `none` omits Content-Disposition (WebDAV). Defaults to `inline`. */
   disposition?: 'inline' | 'attachment' | 'none';
   contentType?: (filename: string) => string;
+}
+
+/**
+ * RFC 5987 ext-value encoder: `encodeURIComponent` leaves `'()*` unescaped,
+ * which are not valid attr-chars.
+ */
+function encodeRfc5987(value: string): string {
+  return encodeURIComponent(value).replace(
+    /['()*]/g,
+    (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase()
+  );
 }
 
 const CLIENT_GONE_CODES = new Set([
@@ -107,9 +117,12 @@ export async function serveRangeStream(
       (opts.contentType ?? mimeForFilename)(filename)
     );
     if (disposition !== 'none') {
+      const asciiName = filename
+        .replace(/[^\x20-\x7e]/g, '_')
+        .replace(/["\\]/g, '_');
       res.setHeader(
         'Content-Disposition',
-        contentDisposition(disposition, filename)
+        `${disposition}; filename="${asciiName}"; filename*=UTF-8''${encodeRfc5987(filename)}`
       );
     }
     res.setHeader('Content-Length', String(end - start));

@@ -1,4 +1,3 @@
-import React from 'react';
 import { t } from '@lingui/core/macro';
 import { formatLocale } from '@/lib/i18n';
 import { useSession } from '@/lib/jellyfin/session';
@@ -123,7 +122,7 @@ function jobLabel(kind: string): string {
 }
 
 /** The cast with their characters, then the crew with every job they held. */
-export const CastAndCrew = React.memo(function CastAndCrew({
+export function CastAndCrew({
   people,
 }: {
   people: BaseItemPerson[] | null | undefined;
@@ -162,4 +161,4 @@ export const CastAndCrew = React.memo(function CastAndCrew({
       />
     </>
   );
-});
+}

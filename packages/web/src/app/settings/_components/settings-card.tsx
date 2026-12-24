@@ -20,6 +20,7 @@ export const hasWords = (
 };
 
 export const SettingsSearch = React.createContext<readonly string[]>([]);
+export const LocalWatchSettings = React.createContext(false);
 
 /**
  * Where a card's settings are kept: with the profile, on the device with a
@@ -76,6 +77,7 @@ export function SettingsCard({
 }) {
   const words = React.useContext(SettingsSearch);
   const layer = useSettingsLayer();
+  const localWatch = React.useContext(LocalWatchSettings);
   const root = React.useRef<HTMLDivElement>(null);
   // By the text each line shows, so a search covers whatever this device lists.
   React.useLayoutEffect(() => {
@@ -93,9 +95,8 @@ export function SettingsCard({
       for (const item of items) item.hidden = false;
     };
   });
-  if (!holdsIn(layer, holds) || !React.Children.toArray(children).length)
-    return null;
-  const where = holds && !plain && holdsText(layer, holds, locked);
+  if (!holdsIn(layer, holds)) return null;
+  const where = holds && !plain && (localWatch ? t`Kept on this device.` : holdsText(layer, holds, locked));
   if (where)
     description = description ? (
       <>
@@ -109,7 +110,7 @@ export function SettingsCard({
       ref={root}
       data-ui="settings-card"
       data-name={name}
-      className="over-art space-y-3"
+      className="space-y-3"
     >
       {(title || description) && (
         <div>
@@ -130,13 +131,13 @@ export function SettingsCard({
       )}
       <Card
         data-ui="settings-card-body"
-        className="over-art divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
+        className="divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
       >
         {React.Children.map(children, (child) =>
           child ? (
             <div
               data-ui="settings-card-item"
-              className="over-art p-3 transition-colors hover:bg-gray-900 empty:hidden"
+              className="p-3 transition-colors hover:bg-gray-900 empty:hidden"
             >
               {child}
             </div>
@@ -161,7 +162,7 @@ export function SettingsPageHeader({
   return (
     <div data-ui="settings-header" className="flex items-center gap-3">
       {leading ?? (
-        <div className="rounded-lg border border-brand-500/15 bg-gradient-to-br from-brand-500/10 to-purple-500/10 p-2">
+        <div data-ui="settings-header-icon" className="rounded-lg border border-brand-500/15 bg-gradient-to-br from-brand-500/10 to-purple-500/10 p-2">
           <Icon className="text-2xl text-brand-400" />
         </div>
       )}

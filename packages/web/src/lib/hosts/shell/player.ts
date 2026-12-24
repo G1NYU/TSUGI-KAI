@@ -8,10 +8,10 @@ import {
 import { settings, type SubtitleStyle } from '@/lib/settings';
 import { subtitleLanguages } from '@/lib/jellyfin/user-config';
 import {
-  MPV_OUTLINE,
   MPV_SHADOW,
   mpvColor,
-  shownFont,
+  outlineThickness,
+  subtitleShadowColor,
   subtitleScale,
 } from '@/lib/subtitles/style';
 import { parseChapters } from '@/lib/playback/chapters';
@@ -33,14 +33,9 @@ import {
   type VideoFrame,
 } from '@/lib/playback/engine';
 import { audioCodes } from '@/lib/playback/track-picks';
-import { currentHost, type Host } from '..';
-import {
-  appBridge,
-  appPlayer,
-  ask,
-  type AppTrack,
-  type ShellMessage,
-} from './bridge';
+import { currentHost } from '..';
+import { appBridge, type AppTrack, type ShellMessage } from './bridge';
+import { AddonError } from './stremio';
 import { exoStats } from './exo-stats';
 import { passthroughFormats } from './sound';
 
@@ -109,12 +104,19 @@ function unzoomed(frame: VideoFrame): VideoFrame {
   };
 }
 
+export const shellFeatures = (): PlayerFeature[] => [
+  'audio',
+  'chapters',
+  'stats',
+  'headers',
+  'upscaling',
+  'anyFormat',
+  ...(appBridge()?.pip ? ['pictureInPicture' as const] : []),
+];
+
 export const appEngine: EngineFactory = (emit, { launched }) => {
   const external = !!launched;
   const shell = appBridge()!;
-  const { features } = appPlayer();
-  const has = (feature: PlayerFeature) =>
-    !external && features.includes(feature);
   const target = external ? { external: true } : {};
   const send = (type: string, fields: Record<string, unknown> = {}) =>
     shell.send({ type, ...fields, ...target });
@@ -132,6 +134,9 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
   let statsPage: string | null = null;
   let fullscreen = false;
   let unsubscribe = () => {};
+  let nativeTimer: ReturnType<typeof setTimeout> | undefined;
+  let nativeGeneration = 0;
+  let nativeStarted = false;
 
   const load = (played: PlayedFile, append: boolean) => {
     const prefs = file?.prefs ?? {};
@@ -175,6 +180,9 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
   return {
     load(next) {
       unsubscribe();
+      clearTimeout(nativeTimer);
+      const generation = ++nativeGeneration;
+      nativeStarted = false;
       if (!external) loadedBy = self;
       file = next;
       subtitles = next.subtitles;
@@ -194,7 +202,7 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
 
       unsubscribe = shell.subscribe((m) => {
         const toLaunched = 'external' in m && m.external === true;
-        if (fromPlayer(m) && (moved || toLaunched !== external)) return;
+        if (fromPlayer(m) && (moved || toLaunched !== external || (next.openNative && !nativeStarted))) return;
         switch (m.type) {
           case 'player-state': {
             const { positionMs, buffered, idle } = m;
@@ -258,8 +266,9 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
             const other = playsWithExoPlayer() ? 'mpv' : 'exoplayer';
             const offer =
               !retried &&
-              has('otherEngine') &&
+              !external &&
               !LINK_FAILURES.has(m.error ?? '') &&
+              appBridge()?.platform === 'android' &&
               // Automatic has tried both engines before a failure reaches the page.
               settings.player.engine.read() !== 'auto';
             return emit({
@@ -299,6 +308,31 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
           title: fullTitle(next.item),
         });
       }
+      if (next.openNative) {
+        // StrictMode's discarded effect must not consume or invalidate a grant.
+        nativeTimer = setTimeout(() => {
+          if (generation !== nativeGeneration || loadedBy !== self) return;
+          nativeStarted = true;
+          send('player-frame', { frame: null });
+          send('player-set', { paused: !!next.paused, subtitleDelayMs: next.subtitleDelayMs, ...next.volume });
+          report({ fullscreen: !!currentHost().fullscreen?.active() });
+          void next.openNative!(() => generation === nativeGeneration && loadedBy === self).catch((reason:unknown) => {
+            if (generation !== nativeGeneration || loadedBy !== self) return;
+            // Only fixed categories from the native bridge; never expose
+            // provider URLs, request parameters, headers or raw errors.
+            const code=reason instanceof AddonError?reason.code:'request';
+            const error=code==='expired-review'?t`The stream selection expired before playback. Open Versions to refresh the results.`:
+              code==='disabled-source'||code==='profile-changed'?t`The addon or profile changed before playback. Open Versions to select a current stream.`:
+              code==='invalid-media-selection'?t`This stream is no longer available. Refresh Versions and select it again.`:
+              code==='network'?t`The native player did not respond to the selected stream. Try another version.`:
+              code==='unsupported'?t`The native playback engine is unavailable.`:
+              code==='invalid-response'?t`The native player returned an invalid playback response. Open Versions to try again.`:
+              t`The native player rejected the selected stream. Try another version.`;
+            emit({type:'failed',error});
+          });
+        }, 0);
+        return;
+      }
       send('player-sync');
       // The player keeps pause from the last file.
       send('player-set', {
@@ -311,12 +345,15 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
       if (!adopting) load(next, false);
     },
     close() {
+      ++nativeGeneration;
+      clearTimeout(nativeTimer);
       unsubscribe();
       unsubscribe = () => {};
       if (statsPage) showOverlay(null);
       if (!external) {
         if (loadedBy !== self) return;
         loadedBy = null;
+        if (file?.openNative && !nativeStarted) return;
         return send('player-stop');
       }
       if (!moved) send('player-set', { paused: true });
@@ -348,19 +385,23 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
     },
     setSubtitleDelay: (subtitleDelayMs) =>
       send('player-set', { subtitleDelayMs }),
-    skipAhead: has('skips')
-      ? (skips) => send('player-skips', { segments: skips })
-      : undefined,
-    showControls: has('controlsShown')
-      ? (shown) => shell.send({ type: 'player-controls', shown })
-      : undefined,
-    setFrame: has('miniPlayer')
-      ? (frame) =>
-          shell.send({
-            type: 'player-frame',
-            frame: frame && unzoomed(frame),
-          })
-      : undefined,
+    skipAhead:
+      external || appBridge()?.platform !== 'android'
+        ? undefined
+        : (skips) => send('player-skips', { segments: skips }),
+    // The Android app draws the screen faster while they show.
+    showControls:
+      external || appBridge()?.platform !== 'android'
+        ? undefined
+        : (shown) => shell.send({ type: 'player-controls', shown }),
+    setFrame:
+      external || !shell.miniPlayer
+        ? undefined
+        : (frame) =>
+            shell.send({
+              type: 'player-frame',
+              frame: frame && unzoomed(frame),
+            }),
     // The user's own player keeps its own look.
     setStyle({ subtitleStyle, fit, height }) {
       if (external || !subtitleStyle) return;
@@ -373,9 +414,8 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
     toggleFullscreen: external
       ? () => send('player-set', { fullscreen: !fullscreen })
       : () => shell.send({ type: 'fullscreen' }),
-    togglePictureInPicture: has('pictureInPicture')
-      ? () => shell.send({ type: 'pip' })
-      : undefined,
+    togglePictureInPicture:
+      external || !shell.pip ? undefined : () => shell.send({ type: 'pip' }),
     ownText(id) {
       const track = tracks.find((t) => t.id === id && t.external);
       return (track?.title && added.get(track.title)) || null;
@@ -446,7 +486,9 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
         ? exoPlayerStats
         : { pages: statsPages(), draw: showOverlay };
     },
-    picksTracks: true,
+    // The secure grant carries no server track preferences. The common
+    // controller applies the device's actual languages to reported tracks.
+    get picksTracks() { return !file?.openNative; },
     ownSubtitles: true,
     ownVolume: external,
     fits: !external,
@@ -483,8 +525,9 @@ export function setEngine(name: string): void {
   engine = name;
 }
 
-/** Whether the app plays with ExoPlayer, which has none of mpv's own options or stats. */
-export const playsWithExoPlayer = () => engine === 'exoplayer';
+/** Whether the Android app plays with ExoPlayer, which has none of mpv's own options or stats. */
+export const playsWithExoPlayer = () =>
+  appBridge()?.platform === 'android' && engine === 'exoplayer';
 
 function statusMeaning(status: number): string | undefined {
   if (status === 401 || status === 403) return t`refused`;
@@ -515,42 +558,34 @@ function failure(
   return error ?? t`the player could not play this version`;
 }
 
-export const keepSubtitleFont: NonNullable<Host['subtitleFont']> = async (
-  file
-) => {
-  await ask(
-    {
-      type: 'subtitle-font',
-      name: file?.name,
-      data: file && (await base64(new Blob([file.data]))),
-    },
-    'subtitle-font',
-    { timeoutMs: 30_000, errors: true }
-  );
-};
-
 /** The user's subtitle style in the units mpv and libass share. */
 function subtitleLook(style: SubtitleStyle, height: number) {
-  const font = shownFont(style);
   return {
     scale: subtitleScale(style),
     bold: style.bold,
     color: mpvColor(style.textColor),
     outlineColor: mpvColor(style.outlineColor),
-    outlineSize: MPV_OUTLINE[style.outline],
-    shadowSize: style.shadow ? MPV_SHADOW : 0,
-    font: font === 'default' || font === 'file' ? undefined : font,
-    fontFile: font === 'file' ? style.fontFile : undefined,
+    outlineSize: outlineThickness(style),
+    shadowSize: style.shadow ? (style.shadowOffset ?? MPV_SHADOW) : 0,
+    font: style.font === 'default' ? undefined : style.font,
     backColor: mpvColor(style.backgroundColor, style.backgroundOpacity),
     box: style.backgroundOpacity > 0,
     override: style.overrideStyled ? 'force' : 'scale',
     position: 100 - height,
-    hdrBrightness: style.hdrBrightness,
+    ...(currentHost().name === 'desktop' ? {
+      fontName: appBridge()?.subtitleFontFiles && style.fontFileId && style.fontFileFamily ? style.fontFileFamily : style.customFont || undefined,
+      fontFileId: appBridge()?.subtitleFontFiles && /^[a-f0-9]{64}$/.test(style.fontFileId ?? '') ? style.fontFileId : undefined,
+      shadowColor: mpvColor(subtitleShadowColor(style), style.shadowOpacity ?? 100),
+      spacing: style.letterSpacing ?? 0,
+      lineSpacing: style.lineSpacing ?? 0,
+      marginX: style.horizontalMargin ?? 19,
+    } : {}),
   };
 }
 
 /** This device's player settings, which each app applies its own way. */
 export function playerSettings() {
+  const android = appBridge()?.platform === 'android';
   const { video, audio } = settings;
   return {
     hardwareDecoding: video.hardwareDecoding.read(),
@@ -563,10 +598,15 @@ export function playerSettings() {
     ac3Encode: audio.ac3Encode.read(),
     cacheMb: Number(settings.player.cacheSize.read()) || 0,
     upscaling: upscalingOn(),
-    frameRate: video.frameRate.read(),
-    tunneling: video.tunneling.read(),
-    gpuSubtitles: video.gpuSubtitles.read(),
-    audioDevice: audio.device.read(),
-    superResolution: video.superResolution.read(),
+    ...(android
+      ? {
+          frameRate: video.frameRate.read(),
+          tunneling: video.tunneling.read(),
+          gpuSubtitles: video.gpuSubtitles.read(),
+        }
+      : {
+          audioDevice: audio.device.read(),
+          superResolution: video.superResolution.read(),
+        }),
   };
 }

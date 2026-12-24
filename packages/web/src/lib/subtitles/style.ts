@@ -9,10 +9,8 @@ import {
   type SubtitleSize,
   type SubtitleStyle,
 } from '@/lib/settings';
-import { fontFileFamily } from './font-file';
 
 const SCALE: Record<SubtitleSize, number> = {
-  tiny: 0.65,
   small: 0.8,
   normal: 1,
   large: 1.25,
@@ -21,7 +19,6 @@ const SCALE: Record<SubtitleSize, number> = {
 
 export const subtitleSizeLabel = (size: SubtitleSize) =>
   ({
-    tiny: t`Tiny`,
     small: t`Small`,
     normal: t`Normal`,
     large: t`Large`,
@@ -30,9 +27,12 @@ export const subtitleSizeLabel = (size: SubtitleSize) =>
 
 /** One size up or down; null at either end. */
 export function stepSubtitleSize(sign: number): SubtitleSize | null {
-  const at = SUBTITLE_SIZES.indexOf(settings.subtitle.size.read());
+  const style = settings.subtitle.style.read();
+  const scale = subtitleScale(style);
+  const at = SUBTITLE_SIZES.reduce((best,size,index)=>Math.abs(SCALE[size]-scale)<Math.abs(SCALE[SUBTITLE_SIZES[best]]-scale)?index:best,0);
   const next = SUBTITLE_SIZES[at + sign];
   if (!next) return null;
+  settings.subtitle.scalePercent.write(0);
   settings.subtitle.size.write(next);
   return next;
 }
@@ -64,16 +64,9 @@ export const MPV_OUTLINE: Record<SubtitleOutline, number> = {
   thick: 3,
 };
 
-/** A font file only on a device that keeps one. */
-export const shownFont = (style: SubtitleStyle): SubtitleFont =>
-  style.font === 'file' && !style.fontFile ? 'default' : style.font;
-
 /** The desktop app's fonts first, then the Android app's names for them. */
 /* eslint-disable lingui/no-unlocalized-strings -- CSS font families */
-const FONT_FAMILIES: Record<
-  Exclude<SubtitleFont, 'default' | 'file'>,
-  string
-> = {
+const FONT_FAMILIES: Record<Exclude<SubtitleFont, 'default'>, string> = {
   'sans-serif': 'sans-serif',
   serif: 'serif',
   monospace: 'Consolas, Menlo, monospace',
@@ -86,8 +79,11 @@ const FONT_FAMILIES: Record<
 /** mpv's shadow offset, in the same units, from the outline's edge. */
 export const MPV_SHADOW = 3;
 
-export const subtitleScale = (style?: SubtitleStyle) =>
-  style ? SCALE[style.size] : 1;
+export const subtitleScale = (style: SubtitleStyle) =>
+  style.scalePercent && style.scalePercent >= 50 && style.scalePercent <= 200 ? style.scalePercent / 100 : SCALE[style.size];
+export const outlineThickness = (style: SubtitleStyle) =>
+  style.outlineThickness !== undefined && style.outlineThickness >= 0 ? style.outlineThickness : MPV_OUTLINE[style.outline];
+export const subtitleShadowColor = (style: SubtitleStyle) => style.shadowColor ?? style.outlineColor;
 
 /** How long subtitles take to slide above the controls, or back. */
 export const SUBTITLE_LIFT_MS = 300;
@@ -108,28 +104,23 @@ export const subtitleLine = (
 ) => 97 - height;
 
 /* eslint-disable lingui/no-unlocalized-strings -- CSS values */
-function rgba(hex: string, opacity: number, brightness = 100): string {
+function rgba(hex: string, opacity: number): string {
   const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [16, 8, 0].map((shift) =>
-    Math.round((((n >> shift) & 255) * brightness) / 100)
-  );
-  return `rgba(${r}, ${g}, ${b}, ${opacity / 100})`;
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${opacity / 100})`;
 }
 
-/** `brightness` is a percent. */
-export function subtitleCss(
-  style: SubtitleStyle,
-  brightness = 100
-): {
+export function subtitleCss(style: SubtitleStyle): {
   color: string;
   backgroundColor: string;
   textShadow: string;
   fontSize: string;
   fontWeight: number;
   fontFamily?: string;
+  letterSpacing?: string;
+  lineHeight?: string;
 } {
-  const px = OUTLINE_PX[style.outline];
-  const c = rgba(style.outlineColor, 100, brightness);
+  const px = style.outlineThickness !== undefined && style.outlineThickness >= 0 ? style.outlineThickness : OUTLINE_PX[style.outline];
+  const c = style.outlineColor;
   const shadows = px
     ? [
         `${-px}px ${-px}px 0 ${c}`,
@@ -139,25 +130,18 @@ export function subtitleCss(
       ]
     : [];
   // A text shadow starts from the letters, so it clears the outline as mpv's does.
-  const offset = `calc(${px}px + 0.08em)`;
-  if (style.shadow) shadows.push(`${offset} ${offset} 0 ${c}`);
-  const font = shownFont(style);
+  const offset = `calc(${px + (style.shadowOffset ?? MPV_SHADOW)}px)`;
+  if (style.shadow) shadows.push(`${offset} ${offset} 0 ${rgba(subtitleShadowColor(style), style.shadowOpacity ?? 100)}`);
   return {
-    color: rgba(style.textColor, 100, brightness),
-    backgroundColor: rgba(
-      style.backgroundColor,
-      style.backgroundOpacity,
-      brightness
-    ),
+    color: style.textColor,
+    backgroundColor: rgba(style.backgroundColor, style.backgroundOpacity),
     textShadow: shadows.join(', ') || 'none',
-    fontSize: `${SCALE[style.size] * 100}%`,
+    fontSize: `${subtitleScale(style) * 100}%`,
     fontWeight: style.bold ? 700 : 500,
-    fontFamily:
-      font === 'default'
-        ? undefined
-        : font === 'file'
-          ? fontFileFamily()
-          : FONT_FAMILIES[font],
+    fontFamily: style.customFont ? `${JSON.stringify(style.customFont)}, sans-serif` :
+      style.font === 'default' ? undefined : FONT_FAMILIES[style.font],
+    letterSpacing: `${style.letterSpacing ?? 0}px`,
+    lineHeight: `calc(1.25em + ${style.lineSpacing ?? 0}px)`,
   };
 }
 /* eslint-enable lingui/no-unlocalized-strings */

@@ -6,11 +6,11 @@ import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
-import { tvLayout } from '@/lib/device';
+import { currentHost } from '@/lib/hosts';
 import { useSession } from '@/lib/jellyfin/session';
 import { useEpisodes, useSeasons, openingSeason } from '@/lib/jellyfin/queries';
 import { posterUrl } from '@/lib/artwork/urls';
-import { isUnaired, seasonLabel } from '@/lib/format';
+import { isUnaired } from '@/lib/format';
 import { navigate, to } from '@/lib/paths';
 import { settings, useSetting } from '@/lib/settings';
 import { MediaRow } from '@/components/media/media-row';
@@ -26,14 +26,9 @@ import { RatingButton } from './rating';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { navWait, tab, tabList } from '@/lib/input';
 import { CachedImage } from '@/components/cached-image';
-import {
-  ChoiceMark,
-  type SeasonMark,
-  useEpisodeChoice,
-} from '@/features/downloads/choose-episodes';
 import { Section } from './section';
 
-export const Seasons = React.memo(function Seasons({
+export function Seasons({
   series,
   initialSeasonId,
   focusEpisodeId,
@@ -67,24 +62,13 @@ export const Seasons = React.memo(function Seasons({
     },
     [series.Id]
   );
-  const choice = useEpisodeChoice();
-  const choosing = choice?.choosing ? choice : null;
-  const press = React.useMemo(
-    () =>
-      choosing
-        ? (id: string) => {
-            pick(id);
-            choosing.pick({ season: id });
-          }
-        : undefined,
-    [choosing, pick]
-  );
   const season = list.find((s) => s.Id === seasonId);
   React.useEffect(() => onSeason(season), [season, onSeason]);
   React.useEffect(() => () => onSeason(undefined), [onSeason]);
   // A show of one season is rated as the show, as is any show on a TV.
   const rateSeason =
-    !tvLayout() && list.filter((s) => (s.IndexNumber ?? 0) > 0).length > 1;
+    !currentHost().tv &&
+    list.filter((s) => (s.IndexNumber ?? 0) > 0).length > 1;
   const episodes = useEpisodes(series.Id!, seasonId);
   const items = episodes.data?.Items ?? [];
   const loading = seasons.isLoading || episodes.isLoading;
@@ -118,27 +102,11 @@ export const Seasons = React.memo(function Seasons({
   }, [episodes.data, focusEpisodeId]);
 
   return (
-    <Section
-      ref={choice?.section}
-      name="episodes"
-      title={ownPosters ? undefined : list.length ? t`Seasons` : t`Episodes`}
-    >
+    <Section name="episodes" title={ownPosters ? undefined : t`Episodes`}>
       {ownPosters ? (
-        <SeasonPosters
-          seasons={list}
-          selected={seasonId}
-          onSelect={pick}
-          onPress={press}
-          mark={choosing?.seasonMark}
-        />
+        <SeasonPosters seasons={list} selected={seasonId} onSelect={pick} />
       ) : (
-        <SeasonPills
-          seasons={list}
-          selected={seasonId}
-          onSelect={pick}
-          onPress={press}
-          mark={choosing?.seasonMark}
-        />
+        <SeasonPills seasons={list} selected={seasonId} onSelect={pick} />
       )}
       {season?.Overview && (
         <p
@@ -172,7 +140,7 @@ export const Seasons = React.memo(function Seasons({
                 summary &&
                 items.length > 1 && (
                   <AllEpisodes
-                    title={(season && seasonLabel(season)) || t`Episodes`}
+                    title={season?.Name ?? t`Episodes`}
                     summary={summary}
                     episodes={items}
                   />
@@ -204,7 +172,7 @@ export const Seasons = React.memo(function Seasons({
       )}
     </Section>
   );
-});
+}
 
 const ROW_WIDTH =
   'basis-[85%] sm:basis-[20rem] lg:basis-[22rem] 2xl:basis-[24rem]';
@@ -236,14 +204,10 @@ const SeasonPosters = React.memo(function SeasonPosters({
   seasons,
   selected,
   onSelect,
-  onPress = onSelect,
-  mark,
 }: {
   seasons: BaseItemDto[];
   selected?: string;
   onSelect: (id: string) => void;
-  onPress?: (id: string) => void;
-  mark?: (id: string) => SeasonMark;
 }) {
   const { client } = useSession();
   const bar = useSlidingBar(selected);
@@ -251,7 +215,7 @@ const SeasonPosters = React.memo(function SeasonPosters({
     <div {...tabList}>
       <MediaRow
         id="seasons"
-        title={t`Seasons`}
+        title={t`Episodes`}
         shape="poster"
         itemClass="basis-[7rem] sm:basis-[8rem] lg:basis-[8.5rem]"
       >
@@ -266,7 +230,7 @@ const SeasonPosters = React.memo(function SeasonPosters({
                 data-selected={isSelected || undefined}
                 data-focus="own"
                 {...tab(isSelected, () => onSelect(s.Id!))}
-                onClick={() => onPress(s.Id!)}
+                onClick={() => onSelect(s.Id!)}
                 className="group/season w-full space-y-2 text-start"
               >
                 <div
@@ -287,20 +251,13 @@ const SeasonPosters = React.memo(function SeasonPosters({
                   )}
                   {/* Drawn inside, since the row clips anything outside it. */}
                   <span className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-white/10" />
-                  {mark ? (
-                    <ChoiceMark
-                      mark={mark(s.Id!)}
-                      className="end-1.5 top-1.5 size-5"
-                    />
-                  ) : (
-                    s.UserData?.Played && (
-                      <span
-                        data-ui="watched-badge"
-                        className="absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full bg-brand-500 text-white"
-                      >
-                        <BiCheck />
-                      </span>
-                    )
+                  {s.UserData?.Played && (
+                    <span
+                      data-ui="watched-badge"
+                      className="absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full bg-brand-500 text-white"
+                    >
+                      <BiCheck />
+                    </span>
                   )}
                 </div>
                 <p
@@ -312,7 +269,7 @@ const SeasonPosters = React.memo(function SeasonPosters({
                       : 'text-[--muted] group-hover/season:text-white group-focus-visible/season:text-white'
                   )}
                 >
-                  {seasonLabel(s)}
+                  {s.Name}
                 </p>
                 <span
                   ref={bar(s.Id!)}

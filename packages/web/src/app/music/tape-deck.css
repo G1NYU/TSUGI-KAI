@@ -1,0 +1,120 @@
+.oto-reference-stage[data-layout="tape"] > .oto-reference-body{
+  grid-template-rows:auto;align-items:safe center;padding:clamp(14px,4vh,58px) clamp(14px,4vw,48px) 28px
+}
+.oto-reference-composition[data-composition="tape"]:not([data-lyrics-focus]){display:block;width:min(100%,630px);margin-inline:auto}
+.oto-tape{min-inline-size:0;color:var(--tsugi-ink)}
+.oto-tape-case{
+  position:relative;isolation:isolate;padding:clamp(20px,4vw,38px) clamp(18px,5.2vw,54px) 14px;
+  border:1px solid #060605;border-radius:22px;background:linear-gradient(151deg,#323230 0%,#181818 58%,#101010 100%);
+  box-shadow:inset 0 2px 3px #ffffff3d,inset 0 -7px 0 #070707,0 24px 45px #0009
+}
+.oto-tape-case::before{
+  content:"";position:absolute;inset:7px;z-index:-1;border:1px solid #090909;border-radius:16px;
+  box-shadow:inset 0 1px #ffffff1a,0 1px #ffffff1a;pointer-events:none
+}
+.oto-tape-fastener{
+  position:absolute;display:grid;place-items:center;inline-size:17px;block-size:17px;border-radius:50%;
+  border:1px solid #070707;background:linear-gradient(#666561,#252525);box-shadow:0 1px 2px #000
+}
+.oto-tape-fastener:is([data-corner="tl"],[data-corner="tr"]){inset-block-start:13px}
+.oto-tape-fastener:is([data-corner="bl"],[data-corner="br"]){inset-block-end:14px}
+.oto-tape-fastener:is([data-corner="tl"],[data-corner="bl"]){inset-inline-start:13px}
+.oto-tape-fastener:is([data-corner="tr"],[data-corner="br"]){inset-inline-end:13px}
+.oto-tape-fastener::before,.oto-tape-fastener::after{
+  content:"";grid-area:1/1;width:9px;height:2px;background:#151515;box-shadow:0 1px #ffffff45;transform:rotate(45deg)
+}
+.oto-tape-fastener::after{transform:rotate(-45deg)}
+.oto-tape-cartridge-label{
+  --tsugi-ink:#20201e;--tsugi-muted:#50504b;
+  position:relative;border:4px solid #fffffff0;border-radius:11px;background:#f7f7f5;color:var(--tsugi-ink);
+  box-shadow:inset 0 0 14px #2c272314,0 1px 2px #0008;
+}
+.oto-tape-print{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:15px clamp(10px,2.4vw,20px) 12px}
+.oto-tape-track{min-width:0}
+.oto-tape-stamp,.oto-tape-side{
+  font:700 11px/1.35 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.11em
+}
+.oto-tape-side{display:grid;justify-items:end;flex:none;gap:5px;text-align:end;color:#4b4a45;font-size:10px}
+.oto-tape-side strong{background:#242423;color:#fff;border-radius:50px;padding:4px 8px;white-space:nowrap}
+:root[data-host="desktop"] .oto-player[data-stage="tape"] .oto-reference-stage .oto-tape-track .tsugi-track-title{
+  font-size:clamp(19px,4.6vw,25px);font-weight:750;line-height:1.17;margin:4px 0;color:var(--tsugi-ink);text-align:start
+}
+.oto-tape-track :is(.oto-reference-artist,.oto-reference-album){font-size:12px;line-height:1.25;margin:1px 0;overflow-wrap:anywhere}
+.oto-tape-track :is(.oto-reference-artist,.oto-reference-album) button{font-size:inherit;color:inherit;text-align:start}
+.oto-tape-stripes{position:relative;display:grid;place-items:center}
+.oto-tape-stripes::before{
+  content:"";position:absolute;inset-inline:0;top:50%;height:56%;transform:translateY(-50%);
+  background:linear-gradient(to bottom,#00bb52 0 27%,transparent 27% 37%,#00bdab 37% 64%,transparent 64% 74%,#2784ff 74%)
+}
+.oto-tape-cassette{position:relative;display:block;width:min(68%,330px);overflow:visible}
+.oto-tape-pack{fill:#151515;stroke:#51504c;stroke-width:2;stroke-dasharray:1.5 2}
+.oto-tape-reel{animation:tape-reel-turn 1.4s linear infinite paused}
+.oto-tape[data-playing="true"] .oto-tape-reel{animation-play-state:running}
+@keyframes tape-reel-turn{to{transform:rotate(1turn)}}
+.oto-tape-ribbon{padding:0 clamp(10px,2.4vw,20px) 15px}
+.oto-tape-ribbon input{
+  display:block;width:100%;height:44px;margin:0;appearance:none;background:transparent;
+  color:#30302d;cursor:pointer
+}
+.oto-tape-ribbon input::-webkit-slider-runnable-track{
+  height:3px;border-radius:4px;background:linear-gradient(to right,#353533 var(--tape-progress),#b5b4af var(--tape-progress));
+}
+.oto-tape-ribbon input:dir(rtl)::-webkit-slider-runnable-track{background:linear-gradient(to left,#353533 var(--tape-progress),#b5b4af var(--tape-progress))}
+.oto-tape-ribbon input::-webkit-slider-thumb{
+  appearance:none;width:14px;height:14px;margin-top:-5.5px;border:1px solid #c5c4c0;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0005
+}
+.oto-tape-ribbon input:disabled{opacity:.5;cursor:default}
+.oto-tape-time{display:flex;justify-content:space-between;font:600 11px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.oto-tape-transport{
+  position:relative;isolation:isolate;display:flex;justify-content:center;align-items:center;gap:10px;margin-block-start:13px
+}
+.oto-tape-transport::before{
+  content:"";position:absolute;z-index:-1;inset-block:0;inline-size:min(100%,252px);clip-path:polygon(13% 0,87% 0,100% 100%,0 100%);
+  background:linear-gradient(#282826,#1d1d1c)
+}
+.oto-tape-transport button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff}
+.oto-tape-transport button::before{
+  content:"";grid-area:1/1;width:34px;height:34px;border-radius:inherit;background:linear-gradient(#555552,#3d3d3a);border:1px solid #72726d;
+  transition:filter 160ms,transform 160ms
+}
+.oto-tape-transport button[data-transport-action="toggle"]{width:50px;height:50px}
+.oto-tape-transport button[data-transport-action="toggle"]::before{width:46px;height:46px;background:#82827a;border-color:#aaa99f}
+.oto-tape-transport button > .tsugi-transport-study-glyph{grid-area:1/1;z-index:1;inline-size:18px;block-size:18px}
+.oto-tape-transport button:hover:not(:disabled)::before{filter:brightness(1.25)}
+.oto-tape-transport button:active:not(:disabled)::before{transform:scale(.92)}
+.oto-tape-transport button:disabled{opacity:.55}
+.oto-tape-accessories{display:grid;justify-items:center;gap:8px;padding:15px 0 0}
+.oto-tape-source{display:flex;justify-content:center;align-items:center;gap:8px;min-width:0;max-width:100%}
+.oto-tape-source .oto-reference-art{flex:0 0 40px;width:40px;margin:0}
+.oto-tape-source .oto-reference-art [data-listening-companion]{display:none}
+.oto-tape-source .oto-reference-quality{justify-content:center}
+.oto-tape-options{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px}
+.oto-tape-options button{min-height:44px;padding-inline:8px;border-radius:8px;color:var(--tsugi-muted);font-size:12px}
+.oto-tape-options button:is(:hover,[aria-pressed="true"],[aria-expanded="true"]){background:var(--tsugi-row-hover,var(--tsugi-panel));color:var(--tsugi-ink)}
+.oto-tape-options button:disabled{opacity:.5}
+.oto-tape :is(.oto-tape-transport button,.oto-tape-options button):focus-visible{outline:2px solid var(--tsugi-focus,var(--tsugi-accent));outline-offset:1px}
+.oto-tape-ribbon input:focus-visible{outline:2px solid #62522d;outline-offset:-3px;border-radius:5px}
+@media (max-width:480px){
+  .oto-tape-case{padding:23px 15px 12px}
+  .oto-tape-fastener{inline-size:10px;block-size:10px}
+  .oto-tape-fastener:is([data-corner="tl"],[data-corner="tr"]){inset-block-start:9px}
+  .oto-tape-fastener:is([data-corner="bl"],[data-corner="br"]){inset-block-end:10px}
+  .oto-tape-fastener:is([data-corner="tl"],[data-corner="bl"]){inset-inline-start:9px}
+  .oto-tape-fastener:is([data-corner="tr"],[data-corner="br"]){inset-inline-end:9px}
+  .oto-tape-fastener::before,.oto-tape-fastener::after{width:5px;height:1px}
+  .oto-tape-print{gap:7px;padding-block:12px 10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .oto-tape-reel{animation:none}
+  .oto-tape-transport button::before{transition:none}
+  .oto-tape-transport button:active::before{transform:none}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){
+  .oto-reference-stage[data-layout="tape"] .tsugi-album-backdrop{visibility:hidden}
+}
+@media (forced-colors:active){
+  .oto-tape :is(.oto-tape-case,.oto-tape-cartridge-label,.oto-tape-options button,.oto-tape-transport button){border:1px solid ButtonText}
+  .oto-tape-ribbon input::-webkit-slider-runnable-track{background:CanvasText;forced-color-adjust:none}
+  .oto-tape-options button:is([aria-pressed="true"],[aria-expanded="true"]){border-color:Highlight;color:Highlight}
+  .oto-tape :is(button,input):focus-visible{outline-color:Highlight}
+}

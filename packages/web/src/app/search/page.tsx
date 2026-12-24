@@ -2,25 +2,19 @@ import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
 import { toast } from 'sonner';
-import {
-  BiCog,
-  BiHistory,
-  BiMicrophone,
-  BiPlayCircle,
-  BiSearch,
-  BiX,
-} from 'react-icons/bi';
+import { BiHistory, BiMicrophone, BiSearch, BiX } from 'react-icons/bi';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuLabel,
   ContextMenuTrigger,
 } from '@aiostreams/ui/context-menu';
-import { TextInput } from '@aiostreams/ui/text-input';
+import { CompactSearch } from '@/components/shell/search-controls';
+import { AioSpotlight, type SpotlightGroup } from './spotlight';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useDebounce } from '@aiostreams/ui/hooks/debounce';
-import { tvLayout } from '@/lib/device';
 import { currentHost, type Hearing } from '@/lib/hosts';
 import { useAction } from '@/lib/input';
 import { useSession } from '@/lib/jellyfin/session';
@@ -33,7 +27,6 @@ import {
   useSchedules,
 } from '@/features/live-tv/live-tv';
 import { settings, useSetting } from '@/lib/settings';
-import { linkProblem, parseLink, type PlayLink } from '@/lib/playback/links';
 import { useSearchHistory } from './search-history';
 import { cardImages, cardShape, animatedPosterOf } from '@/lib/artwork/urls';
 import { itemSubtitle, progressOf } from '@/lib/format';
@@ -50,7 +43,6 @@ import { ItemMenu } from '@/components/media/item-menu';
 import { PeopleRow } from '@/components/media/people';
 
 const SUGGESTIONS = 5;
-const SEARCH_AFTER_MS = 1000;
 
 function nameWords(text: string): string[] {
   return (
@@ -65,17 +57,11 @@ function nameWords(text: string): string[] {
 export function SearchPage({ initialTerm }: { initialTerm: string }) {
   const { client, user } = useSession();
   const [term, setTerm] = React.useState(initialTerm);
-  // A term picked rather than typed, which suggests nothing.
+  // A term picked rather than typed, which searches at once and suggests nothing.
   const [chosen, setChosen] = React.useState(initialTerm);
-  const [searched, setSearched] = React.useState(initialTerm);
   const typed = term.trim();
-  React.useEffect(() => {
-    const timer = setTimeout(() => setSearched(typed), SEARCH_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [typed]);
-  // A link plays rather than searches, and isn't kept as a recent search.
-  const link = React.useMemo(() => parseLink(typed), [typed]);
-  const query = link || !typed ? '' : searched;
+  const debounced = useDebounce(typed, 400);
+  const query = typed === chosen ? typed : debounced;
   const [combine] = useSetting(settings.interface.combineSearch);
   // One search per kind, so neither fills the other's result limit.
   const mixed = useSearch(query, 'Movie,Series', combine);
@@ -94,7 +80,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
   const episodeItems = episodes.isPlaceholderData
     ? []
     : (episodes.data?.Items ?? []);
-  const suggesting = typed !== chosen && !link;
+  const suggesting = typed !== chosen;
   const suggestions = useSearchSuggestions(
     useDebounce(typed, 200),
     SUGGESTIONS,
@@ -105,22 +91,22 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
     const next = picked.trim();
     setTerm(next);
     setChosen(next);
-    setSearched(next);
     history.add(next);
   };
   const voice = useVoice(choose, setTerm);
   // A remote reaches the microphone in one press, and the keyboard only on Select.
-  const voiceFirst = !!voice && tvLayout();
+  const voiceFirst = !!voice && !!currentHost().tv;
+  const desktop = currentHost().name === 'desktop';
 
   // Keeps the term in the address, so back returns to the same results.
   React.useEffect(() => {
     if (query !== initialTerm) {
-      navigate(to.search(query), { replace: true });
+      navigate(to.search(query), { replace: true, keepScroll: desktop });
     }
-  }, [query, initialTerm]);
+  }, [query, initialTerm, desktop]);
 
   const hints =
-    suggesting && typed.length >= 2
+    suggesting && typed.length >= 2 && !suggestions.isPlaceholderData
       ? (suggestions.data?.SearchHints ?? [])
       : [];
   useKeyboardCompletions(hints.map((h) => h.Name ?? '').filter(Boolean));
@@ -157,9 +143,10 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
     ? []
     : (channels.data?.Items ?? []);
   const loading =
-    (combine ? mixed.isLoading : moviesLoading || showsLoading) ||
-    people.isLoading ||
-    people.isPlaceholderData;
+    (combine ? mixed.isLoading || mixed.isPlaceholderData : moviesLoading || showsLoading) ||
+    people.isLoading || people.isPlaceholderData ||
+    (live && (channels.isLoading || channels.isPlaceholderData)) ||
+    (stock && (collections.isLoading || collections.isPlaceholderData || episodes.isLoading || episodes.isPlaceholderData));
   const found =
     (combine
       ? !!mixed.data?.Items?.length || !!named.length
@@ -168,36 +155,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
     !!collectionItems.length ||
     !!episodeItems.length;
 
-  return (
-    <PageBody>
-      <h1 data-ui="page-title" className="text-3xl font-bold">
-        <Trans>Search</Trans>
-      </h1>
-      <div className="flex max-w-xl items-center gap-2">
-        {voiceFirst && voice.button}
-        <TextInput
-          autoFocus={!voiceFirst}
-          type="search"
-          autoComplete="off"
-          enterKeyHint="search"
-          value={term}
-          onValueChange={setTerm}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return;
-            if (!link) choose(term);
-            else if (!linkProblem(link)) navigate(to.link(typed));
-          }}
-          placeholder={
-            voice?.hearing ? t`Listening…` : t`Movies, shows, people or a link`
-          }
-          leftIcon={<BiSearch className="text-xl" />}
-          data-ui="search-input"
-          fieldClass="flex-1"
-        />
-        {!voiceFirst && voice?.button}
-      </div>
-      {link && <LinkRow link={link} text={typed} />}
-      {hints.length > 0 && (
+  const suggestionRows = hints.length > 0 && (
         <ul data-ui="search-suggestions" className="-mx-2 max-w-xl">
           {hints.map((hint) => (
             <li
@@ -214,8 +172,8 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
             </li>
           ))}
         </ul>
-      )}
-      {!typed && history.terms.length > 0 && (
+      );
+  const historyRows = (portalContainer?: HTMLElement | null) => !typed && history.terms.length > 0 && (
         <section data-ui="search-history" className="max-w-xl space-y-1">
           <div className="flex items-center justify-between gap-3">
             <h2
@@ -244,14 +202,15 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
                       onClick={() => choose(term)}
                     />
                   </ContextMenuTrigger>
-                  <ContextMenuContent data-ui="search-history-menu">
-                    <ContextMenuItem onClick={() => history.remove(term)}>
-                      <BiX />
+                  <ContextMenuContent data-ui="search-history-menu" aria-label={t`Search history actions`} portalContainer={portalContainer}>
+                    <ContextMenuLabel className="tsugi-card-menu-title"><span className="tsugi-card-menu-title-text">{term}</span></ContextMenuLabel>
+                    <ContextMenuItem onSelect={() => history.remove(term)}>
+                      <BiX className="tsugi-card-menu-icon" aria-hidden />
                       <Trans>Remove</Trans>
                     </ContextMenuItem>
                   </ContextMenuContent>
                 </ContextMenu>
-                {!tvLayout() && (
+                {!currentHost().tv && (
                   <IconButton
                     size="sm"
                     intent="gray-basic"
@@ -265,7 +224,57 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
             ))}
           </ul>
         </section>
-      )}
+      );
+
+  if (desktop) {
+    const mixedItems = mixed.isPlaceholderData ? [] : (mixed.data?.Items ?? []);
+    const groups: SpotlightGroup[] = [
+      ...(combine ? [{ id: 'mixed' as const, label: t`Movies and shows`, items: mixedItems }] : [
+        { id: 'movies' as const, label: t`Movies`, items: movieItems },
+        { id: 'shows' as const, label: t`Shows`, items: showItems },
+      ]),
+      { id: 'collections', label: t`Collections`, items: collectionItems },
+      { id: 'episodes', label: t`Episodes`, items: episodeItems },
+      { id: 'people', label: t`People`, items: named.map(({person}) => person) },
+      { id: 'channels', label: t`Channels`, items: channelItems },
+    ];
+    return <AioSpotlight
+      term={term} query={query} loading={loading}
+      groups={groups} peopleFirst={peopleFirst} voice={voice?.button} listening={!!voice?.hearing}
+      onTerm={setTerm} onChoose={choose} onResult={()=>history.add(query)}
+      suggestions={suggestionRows} history={historyRows}
+    />;
+  }
+
+  return (
+    <PageBody>
+      <section className="space-y-6">
+      <h1 data-ui="page-title" className="text-3xl font-bold">
+        <Trans>Search</Trans>
+      </h1>
+      <div className="flex items-center gap-2 max-w-xl">
+        {voiceFirst && voice.button}
+        <CompactSearch
+          autoFocus={!voiceFirst}
+          type="search"
+          autoComplete="off"
+          enterKeyHint="search"
+          value={term}
+          onChange={event=>setTerm(event.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') choose(term);
+          }}
+          placeholder={
+            voice?.hearing ? t`Listening…` : t`Movies, shows and people`
+          }
+          data-ui="search-input"
+          fieldClass="flex-1"
+        />
+        {!voiceFirst && voice?.button}
+      </div>
+      {suggestionRows}
+      {historyRows()}
+      </section>
       {searching && (
         <div
           data-ui="search-results"
@@ -365,43 +374,6 @@ function ChannelRow({
   );
 }
 
-/** Plays the link, or says why this device can't, opening the settings where one would let it. */
-function LinkRow({ link, text }: { link: PlayLink; text: string }) {
-  const problem = linkProblem(link);
-  const fix = problem?.inSettings;
-  const Icon = fix ? BiCog : BiPlayCircle;
-  return (
-    <div data-ui="search-link" className="-mx-2 flex max-w-xl">
-      <button
-        type="button"
-        data-focus="own"
-        disabled={!!problem && !fix}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors focus-visible:bg-white/10 enabled:hover:bg-white/[0.04] disabled:opacity-60 [[data-tv]_&]:py-3"
-        onClick={() => navigate(fix ? to.settings('player') : to.link(text))}
-      >
-        <Icon className="flex-none text-2xl text-[--muted]" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate">
-            {link.kind === 'file' ? (
-              <Trans>Play file</Trans>
-            ) : (
-              <Trans>Play link</Trans>
-            )}
-          </span>
-          <span
-            className={cn(
-              'block text-sm text-[--muted]',
-              !problem && 'truncate'
-            )}
-          >
-            {problem?.reason ?? link.name}
-          </span>
-        </span>
-      </button>
-    </div>
-  );
-}
-
 /** Offers the suggestions on the on-screen keyboard too, where a remote can reach them while typing. */
 function useKeyboardCompletions(names: string[]) {
   const show = currentHost().keyboardCompletions;
@@ -425,6 +397,7 @@ const TermButton = React.forwardRef<
       ref={ref}
       type="button"
       data-focus="own"
+      data-aio-result=""
       className={cn(
         'flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-start focus-visible:bg-white/10 [[data-tv]_&]:py-3',
         className
@@ -540,7 +513,7 @@ function useVoice(
       <IconButton
         data-ui="search-voice"
         data-listening={!!hearing || undefined}
-        autoFocus={tvLayout()}
+        autoFocus={!!currentHost().tv}
         intent={hearing ? 'primary' : 'gray-subtle'}
         className="relative rounded-full"
         icon={<BiMicrophone className="text-xl" />}

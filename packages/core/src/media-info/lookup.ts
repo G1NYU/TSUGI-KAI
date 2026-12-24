@@ -87,9 +87,7 @@ function layout(record: MediaInfoRecord): string {
       t.forced,
       t.hearingImpaired,
       t.commentary,
-      t.type === 'audio'
-        ? [t.channels, t.channelLayout, t.sampleRate]
-        : undefined,
+      t.type === 'audio' ? [t.channels, t.channelLayout] : undefined,
       t.type === 'video'
         ? [t.width, t.height, t.dvProfile, t.hdr10Plus, t.colorTransfer, t.hdr]
         : undefined,
@@ -125,42 +123,18 @@ function namedRow(
 /** The file a stream plays, or a pack's files that may share one layout. */
 type Pick = { file: StoredFile } | { siblings: StoredFile[] };
 
-const largest = (rows: StoredFile[]) =>
-  rows.reduce((a, b) => {
-    const by = (b.size ?? 0) - (a.size ?? 0);
-    return by > 0 || (by === 0 && originRank(b) < originRank(a)) ? b : a;
-  });
-
-/**
- * A file over half the release is its largest. Sizes in stream titles are
- * rounded, and GB may mean GiB.
- */
-function mainFile(
-  rows: StoredFile[],
-  releaseSize: number | undefined
-): StoredFile | undefined {
-  if (!releaseSize) return undefined;
-  const fits = rows.filter(
-    (r) => r.size && r.size > releaseSize / 2 && r.size <= releaseSize * 1.1
-  );
-  return fits.length === 1 ? fits[0] : undefined;
-}
-
 async function pickFile(
   identity: MediaInfoIdentity,
   rows: StoredFile[],
-  releaseFiles: number,
   metadata: () => Promise<TitleMetadata | undefined>
 ): Promise<Pick | undefined> {
   const named = namedRow(identity, rows);
   if (named) return { file: named };
-  if (releaseFiles === 1) return { file: largest(rows) };
+  const single = rows.find((r) => r.releaseFiles === 1);
+  if (single) return { file: single };
 
   const episode = await metadata();
-  const isMovie = !episode?.season && !episode?.episode;
-  if (!isMovie && (!episode?.season || !episode.episode)) return undefined;
-  const main = isMovie ? mainFile(rows, identity.size) : undefined;
-  if (isMovie && !main) return undefined;
+  if (!episode?.season || !episode.episode) return undefined;
   const features = featureFiles(
     rows.map((row, index) => ({
       name: baseName(row.file),
@@ -178,13 +152,6 @@ async function pickFile(
     parsed,
     episode
   );
-  if (isMovie) {
-    // In a collection the resolver picks by title, not by size.
-    return picked?.index !== undefined && rows[picked.index] === main
-      ? { file: main }
-      : undefined;
-  }
-  if (!episode) return undefined;
   const pickedParse = picked?.name ? parsed.get(picked.name) : undefined;
   if (
     picked?.index !== undefined &&
@@ -238,14 +205,9 @@ async function findRecords(
 
   const picks: (Pick | undefined)[] = [];
   for (const [index, identity] of identities.entries()) {
-    const all = keys[index].flatMap((k) => rowsByKey.get(k) ?? []);
-    // Any source that knows how many files the release has counts.
-    const releaseFiles = Math.max(0, ...all.map((r) => r.releaseFiles));
-    const rows = byFile(all);
+    const rows = byFile(keys[index].flatMap((k) => rowsByKey.get(k) ?? []));
     picks.push(
-      rows.length
-        ? await pickFile(identity, rows, releaseFiles, metadata)
-        : undefined
+      rows.length ? await pickFile(identity, rows, metadata) : undefined
     );
   }
   const wanted = picks.flatMap((pick) =>

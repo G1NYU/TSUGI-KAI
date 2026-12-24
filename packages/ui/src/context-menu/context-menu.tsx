@@ -8,27 +8,10 @@ import { cn, defineStyleAnatomy } from '../core/styling';
  * -----------------------------------------------------------------------------------------------*/
 
 export const ContextMenuAnatomy = defineStyleAnatomy({
-  root: cva([
-    'UI-ContextMenu__root',
-    'z-50 max-h-[var(--radix-context-menu-content-available-height)] min-w-[14rem] overflow-y-auto rounded-xl border bg-[--background] p-1 text-[--foreground] shadow-lg',
-    'data-[state=open]:animate-in',
-    'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-    'data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-95',
-  ]),
-  item: cva([
-    'UI-ContextMenu__item',
-    'relative flex cursor-pointer select-none items-center rounded-[--radius] px-2 py-2 text-sm outline-none transition-colors',
-    'focus:bg-[--subtle] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-    '[&>svg]:me-2 [&>svg]:text-lg',
-  ]),
-  label: cva([
-    'UI-ContextMenu__label',
-    'px-2 py-1.5 text-xs font-semibold text-[--muted]',
-  ]),
-  separator: cva([
-    'UI-ContextMenu__separator',
-    '-mx-1 my-1 h-px bg-[--border]',
-  ]),
+  root: cva('UI-ContextMenu__root tsugi-card-menu outline-none'),
+  item: cva('UI-ContextMenu__item relative cursor-pointer select-none outline-none'),
+  label: cva('UI-ContextMenu__label'),
+  separator: cva('UI-ContextMenu__separator'),
 });
 
 /* -------------------------------------------------------------------------------------------------
@@ -41,15 +24,16 @@ export const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
 
 export const ContextMenuContent = React.forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Content>
->(({ className, ...rest }, ref) => (
-  <ContextMenuPrimitive.Portal>
+  React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Content> & { portalContainer?: HTMLElement | null }
+>(({ className, portalContainer, ...rest }, ref) => (
+  <ContextMenuPrimitive.Portal container={portalContainer ?? undefined}>
     {/* Anchored to a point, partial stickiness would let it leave the screen. */}
     <ContextMenuPrimitive.Content
       ref={ref}
       className={cn(ContextMenuAnatomy.root(), className)}
       collisionPadding={8}
       sticky="always"
+      data-card-menu="context"
       {...rest}
     />
   </ContextMenuPrimitive.Portal>

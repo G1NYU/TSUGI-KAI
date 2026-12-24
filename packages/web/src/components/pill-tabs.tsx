@@ -1,7 +1,7 @@
-import React from 'react';
 import { Button } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
 import { tab, tabList } from '@/lib/input';
+import { SelectionGlide } from '@/components/shell/selection-glide';
 
 const PILL_LIMIT = 12;
 const PILL_CHARACTERS = 120;
@@ -11,42 +11,28 @@ export const fitsAsPills = (labels: string[]) =>
   labels.length <= PILL_LIMIT &&
   labels.reduce((n, label) => n + label.length, 0) <= PILL_CHARACTERS;
 
-export interface PillOption<T> {
-  value: T;
-  label: string;
-  note?: string;
-  icon?: React.ReactNode;
-}
-
-/**
- * A row of pills picking one option; `name` tells rows apart for custom CSS.
- * Alone on its line, a pill picks as the keys reach it; beside other controls
- * (`pick="press"`), only on a press, so keys can cross it.
- */
+/** A row of pills picking one option; `name` tells rows apart for custom CSS. */
 export function PillTabs<T>({
   name,
   options,
   value,
   onChange,
-  pick = 'focus',
   className,
 }: {
   name: string;
-  options: PillOption<T>[];
+  options: { value: T; label: string; note?: string }[];
   value: T;
   onChange: (value: T) => void;
-  pick?: 'focus' | 'press';
   className?: string;
 }) {
   return (
     <div
       data-ui="pill-tabs"
+      data-selection-glide="pill"
       data-name={name}
-      {...(pick === 'focus'
-        ? tabList
-        : { role: 'radiogroup', 'data-nav-enter': '[aria-checked=true]' })}
+      {...tabList}
       className={cn(
-        'over-art flex w-fit max-w-full flex-none gap-1 overflow-x-auto rounded-full bg-gray-900 p-1 [scrollbar-width:none]',
+        'flex w-fit max-w-full flex-none gap-1 overflow-x-auto rounded-full bg-gray-900 p-1 [scrollbar-width:none]',
         className
       )}
     >
@@ -59,14 +45,11 @@ export function PillTabs<T>({
             data-selected={selected || undefined}
             size="xs"
             intent={selected ? 'white' : 'gray-basic'}
-            className="over-art h-7 rounded-full px-3"
-            aria-label={option.icon ? option.label : undefined}
-            {...(pick === 'focus'
-              ? tab(selected, () => onChange(option.value))
-              : { role: 'radio', 'aria-checked': selected })}
+            className="rounded-full"
+            {...tab(selected, () => onChange(option.value))}
             onClick={() => onChange(option.value)}
           >
-            {option.icon ?? option.label}
+            {option.label}
             {option.note && (
               <span data-ui="pill-tab-note" className="ms-1.5 opacity-60">
                 {option.note}
@@ -75,6 +58,7 @@ export function PillTabs<T>({
           </Button>
         );
       })}
+      <SelectionGlide kind="pill" selection={String(value)} />
     </div>
   );
 }

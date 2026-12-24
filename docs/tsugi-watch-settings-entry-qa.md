@@ -1,0 +1,3 @@
+## December 16 — Standalone Watch Settings entry and rating logos
+
+In the overnight test build, standalone Watch’s browse and settings panes reused the same scroll container. Opening **Settings** from 1,000 px down Movies & TV Home retained that offset and put **Installed addons** above the viewport. Settings panes now reset that container before paint; the Home and AIOStreams layouts are unchanged. **Watch Settings → Artwork** reuses the locally bundled MAL, IMDb, TMDB, TVmaze, MDBList and SIMKL marks without changing the existing checkbox names or settings. The browser regression opens a long Addons list from a scrolled Home and checks the six logos and keyboard toggling at wide and compact widths.

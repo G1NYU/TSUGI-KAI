@@ -13,10 +13,12 @@ export function ChannelCard({
   channel,
   programmes,
   now,
+  onHideHome,
 }: {
   channel: BaseItemDto;
   programmes: BaseItemDto[] | undefined;
   now: number;
+  onHideHome?: { label: string; run: () => void };
 }) {
   const { client } = useSession();
   const picker = useVersionPicker();
@@ -25,7 +27,7 @@ export function ChannelCard({
     (channel.CurrentProgram && airingAt([channel.CurrentProgram], now));
   const logo = posterUrl(client, channel, { maxWidth: 240 });
   return (
-    <ItemMenu item={channel}>
+    <ItemMenu item={channel} onHideHome={onHideHome}>
       <WideCard
         onClick={() => picker.play(channel)}
         image={(width) =>

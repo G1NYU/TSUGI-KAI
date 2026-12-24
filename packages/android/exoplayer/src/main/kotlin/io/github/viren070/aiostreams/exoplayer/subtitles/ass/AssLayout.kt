@@ -25,8 +25,6 @@ internal data class AssStyle(
     val shadowSize: Double,
     /** Drawn in place of the bundled font where the style is forced; null keeps it. */
     val fontFile: String?,
-    /** Percent of every colour drawn, styled lines' too. */
-    val brightness: Int,
 ) {
     companion object {
         const val NONE = 0

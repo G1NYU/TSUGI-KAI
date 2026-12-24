@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -16,8 +15,7 @@ import kotlinx.serialization.json.putJsonArray
 
 /**
  * The licences of what the app ships besides the page, in the page's list shape: the libs AAR's
- * native libraries, the Rust crates in the app's own native library, the renderer and the Gradle
- * libraries.
+ * native libraries, the Rust crates in the app's own native library, and the Gradle libraries.
  */
 class Licenses private constructor(private val context: Context) {
     private val texts = mutableListOf<String>()
@@ -70,20 +68,6 @@ class Licenses private constructor(private val context: Context) {
         }
     }
 
-    private fun renderer() {
-        val list = asset("renderer-licenses.json")?.let(Json::parseToJsonElement) ?: return
-        val ids = list.jsonObject.getValue("texts").jsonArray.map { text(it.jsonPrimitive.content) }
-        for (entry in list.jsonObject.getValue("libraries").jsonArray) {
-            library(
-                entry.string("name") ?: continue,
-                entry.string("version"),
-                entry.string("licence"),
-                entry.string("url"),
-                entry.jsonObject["texts"]?.jsonArray.orEmpty().map { ids[it.jsonPrimitive.int] },
-            )
-        }
-    }
-
     /** AboutLibraries' list of the Gradle libraries, with each licence's text once. */
     private fun gradle() {
         val json = runCatching {
@@ -114,7 +98,6 @@ class Licenses private constructor(private val context: Context) {
         fun answer(context: Context): JsonObject = Licenses(context).apply {
             natives()
             crates()
-            renderer()
             gradle()
         }.answer()
     }

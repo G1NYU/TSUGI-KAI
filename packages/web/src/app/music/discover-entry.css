@@ -1,0 +1,316 @@
+/* One cinematic frame for catalogue and Now Playing. Keep the existing 40px
+   hero blur and separate 44px workspace artwork under the page. */
+.tsugi-oto[data-music-view='discover'] .tsugi-music-workspace:has(.oto-discover-editorial){
+  position:relative;
+}
+.tsugi-oto .oto-topbar[data-discover-available]{
+  position:relative;min-width:0;
+}
+.tsugi-oto[data-music-view='discover'] .tsugi-music-workspace:has(.oto-discover-editorial)>.oto-topbar{
+  position:absolute;inset:0 0 auto;z-index:5;min-height:44px;margin:0;
+}
+.tsugi-oto[data-music-view='discover'] .tsugi-music-workspace:has(.oto-discover-editorial)>.tsugi-music-section-header{display:none}
+.oto-topbar[data-discover-available] .oto-breadcrumb{min-width:0;gap:8px}
+.oto-discover-crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oto-discover-top-actions{display:flex;align-items:center;gap:7px;flex:none}
+.oto-discover-top-actions button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;border-radius:22px;border:1px solid #fff3;
+  background:var(--music-cine-glass);padding:0 12px;color:var(--music-cine-ink);font:550 12px/1 var(--tsugi-font);
+  transition:background 160ms ease,color 160ms ease;
+}
+.oto-discover-top-actions button:hover{background:var(--music-cine-glaze);color:var(--tsugi-accent)}
+.oto-discover-top-actions svg{height:15px;width:15px;flex:none}
+.oto-discover-editorial{
+  --discover-footer-inset:52px;
+  --discover-hero-height:386px;
+  --discover-hero-padding:88px;
+  --discover-hero-overlap:0px;
+  --discover-nav-slot:0px;
+  --discover-badge-slot:0px;
+  --discover-playing-side:clamp(105px,26cqi,348px);
+  position:relative;isolation:isolate;display:grid;align-items:end;min-height:calc(var(--discover-hero-height) + var(--discover-hero-overlap));
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(min-content,1fr) minmax(var(--discover-badge-slot),max-content) minmax(var(--discover-nav-slot),max-content);
+  overflow:hidden;margin-block-start:calc(var(--tsugi-window-strip,36px) - 52px);margin-block-end:-12px;margin-inline:calc(-1 * var(--oto-gap,32px));
+  /* Cancel the full-bleed pull for content, not for the artwork. */
+  padding:calc(var(--discover-hero-padding) + var(--discover-hero-overlap)) var(--oto-gap,32px) var(--discover-footer-inset);background:transparent;color:var(--tsugi-ink);
+}
+/* The slide selector occupies one shared line measured from the content
+   gutters, independent of title length, artwork, or the playback layout. */
+.oto-discover-editorial:has(.oto-discover-feature-dots){--discover-nav-slot:44px;padding-block-end:8px}
+/* Fade the art and scrim together so the bottom is the same surface as the row below. */
+.oto-discover-hero-art{
+  position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none;
+  mask-image:linear-gradient(180deg,#000 50%,rgba(0,0,0,.7) 68%,rgba(0,0,0,.25) 84%,transparent 100%);
+}
+.oto-discover-banner-img{
+  display:block;position:absolute;inset:0 0 0 8%;width:92%;height:100%;object-fit:cover;object-position:58% 42%;
+  mask-image:linear-gradient(90deg,transparent 0%,#000 29%,#000 86%,rgba(0,0,0,.62) 100%);filter:saturate(.84);animation:oto-discover-art-in 300ms ease-out both;
+}
+.oto-discover-hero-art span.oto-discover-banner-img{display:none}
+@keyframes oto-discover-art-in{from{opacity:.42}to{opacity:1}}
+.oto-discover-hero-art::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,var(--tsugi-canvas,#0b0b0c) 0%,color-mix(in srgb,var(--tsugi-canvas,#0b0b0c) 94%,transparent) 15%,color-mix(in srgb,var(--tsugi-canvas,#0b0b0c) 75%,transparent) 34%,#0b0b0c29 74%,#0b0b0c66 100%),
+    linear-gradient(180deg,#0b0b0cb8,transparent 30%,transparent 52%,#0b0b0cb5);
+}
+.oto-discover-hero-art:not(.oto-discover-hero-atmosphere)::before{
+  content:'';position:absolute;z-index:1;inset:0;backdrop-filter:blur(16px);
+  mask-image:radial-gradient(ellipse at 68% 32%,transparent 26%,#0000 40%,#000 100%);
+}
+@media(prefers-reduced-transparency:reduce){
+  .oto-discover-hero-art:not(.oto-discover-hero-atmosphere)::before{backdrop-filter:none}
+}
+.oto-discover-playing-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 46%;filter:blur(40px) saturate(1.05);transform:scale(1.12);opacity:.86}
+.oto-discover-hero-art span.oto-discover-playing-art{display:none}
+.oto-discover-editorial .oto-discover-hero-atmosphere::after{
+  background:linear-gradient(100deg,color-mix(in srgb,var(--tsugi-canvas,#0b0b0c) 94%,transparent),color-mix(in srgb,var(--tsugi-canvas,#0b0b0c) 76%,transparent) 44%,#0b0b0c3d 82%),linear-gradient(0deg,#0b0b0c80,transparent 70%);
+}
+.oto-discover-playing-cover{aspect-ratio:1;border-radius:10px;overflow:hidden;box-shadow:0 12px 38px #0005;pointer-events:none}
+.oto-discover-hero-copy{grid-area:1/1;position:relative;min-width:0;max-width:min(65%,620px)}
+.oto-discover-editorial[data-artwork=true] .oto-discover-hero-copy{color:var(--music-cine-ink)}
+.oto-discover-kicker{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:650}
+.oto-discover-kicker::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--tsugi-accent);flex:none}
+.oto-discover-editorial h2{
+  /* Reserve descender room for the Interface face inside the two-line clip.
+     Take the padding from the existing title-to-metadata gap. */
+  margin:11px 0 max(0px,calc(13px - .1em));padding-block-end:.1em;
+  font:var(--tsugi-type-hero);letter-spacing:var(--tsugi-tracking-display);word-spacing:var(--tsugi-word-spacing-display);
+  text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.oto-discover-byline{display:flex;align-items:center;flex-wrap:wrap;gap:9px;font-size:14px;line-height:1.55}
+.oto-discover-byline i{font-style:normal}.oto-discover-byline:empty{display:none}
+.oto-discover-kind{color:var(--music-cine-ink);font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.07em;padding:3px 6px;border:1px solid var(--music-cine-line);border-radius:5px;background:var(--music-cine-glass);text-transform:uppercase}
+.oto-discover-provenance{font-size:12px}
+.oto-discover-hero-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:22px}
+.oto-discover-hero-actions :is(.oto-discover-primary,.oto-discover-secondary){
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;border-radius:23px;border:1px solid transparent;
+  padding:0 15px;font:650 13px/1.1 var(--tsugi-font);transition:background .16s ease,color .16s ease,transform .16s cubic-bezier(.23,1,.32,1);
+}
+.oto-discover-hero-actions svg{width:17px;height:17px;flex:none}
+.oto-discover-primary{background:var(--music-cine-ink);color:var(--music-cine-canvas)}
+.oto-discover-hero-actions .oto-discover-secondary{background:var(--music-cine-glass);color:var(--music-cine-ink);border-color:#fff3;backdrop-filter:blur(12px)}
+.oto-discover-hero-actions .oto-discover-automix { white-space:nowrap; }
+@media (forced-colors:none) {
+  .oto-discover-hero-actions .oto-discover-automix[data-automix-state=on][data-surface-finish="glass-pill"] {
+    --pill-tint:color-mix(in srgb,var(--tsugi-accent) 46%,var(--tsugi-surface));
+    --pill-rim:color-mix(in srgb,var(--tsugi-accent) 56%,transparent);
+  }
+  .oto-discover-automix[data-automix-state=on] .oto-automix-state { color:var(--tsugi-accent); }
+}
+.oto-discover-feature-dots{grid-area:3/1/4/-1;align-self:center;justify-self:center;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 0;max-inline-size:100%}
+.oto-discover-feature-dots button{display:grid;place-items:center;min-block-size:44px;min-inline-size:44px;padding:0 5px;background:none;border:0;border-radius:999px}
+.oto-discover-editorial .oto-discover-feature-dots button:focus-visible{outline:2px solid var(--tsugi-focus,var(--tsugi-accent));outline-offset:-2px}
+.oto-discover-feature-dots i{width:6px;height:6px;border-radius:8px;background:color-mix(in srgb,var(--music-cine-ink) 65%,transparent);transition:width 205ms cubic-bezier(.23,1,.32,1),background 160ms ease}
+.oto-discover-feature-dots button[aria-pressed=true] i{width:22px;background:var(--music-cine-ink)}
+.oto-discover-editorial[data-artwork=false] .oto-discover-feature-dots i{background:var(--tsugi-muted)}
+.oto-discover-editorial[data-artwork=false] .oto-discover-feature-dots button[aria-pressed=true] i{background:var(--tsugi-accent)}
+.oto-discover-entry{
+  --ease:var(--tsugi-feedback-ease,cubic-bezier(.23,1,.32,1));display:grid;min-width:0;gap:10px;
+  container:discover-shelf / inline-size;
+  margin-top:0;
+}
+:root[data-host='desktop'] .tsugi-oto .oto-discover-section-title{margin:0;font:650 20px/1.2 var(--tsugi-font);letter-spacing:-.025em}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace > .oto-source-status {
+  margin:-14px 0 -12px;
+  padding-block-end:8px;
+}
+.oto-discover-row-head{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px}
+.oto-discover-row-link{display:inline-flex;align-items:center;min-height:39px;gap:6px;background:none;border:0;color:var(--tsugi-muted);font-size:12px;padding:0 5px}
+.oto-discover-row-link:hover{color:var(--tsugi-ink)}
+.oto-discover-row-link:focus-visible{outline:2px solid var(--tsugi-focus,var(--tsugi-accent));outline-offset:2px;border-radius:6px}
+.oto-discover-row-link svg{width:15px;height:15px;flex:none}
+.oto-discover-pick-grid{display:grid;grid-template-columns:repeat(var(--discover-pick-count,3),minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
+.oto-discover-pick{
+  min-width:0;position:relative;border:1px solid var(--music-cine-line);border-radius:11px;overflow:hidden;background:var(--tsugi-panel);
+  transition:translate 180ms var(--tsugi-feedback-ease),border-color 140ms var(--tsugi-feedback-ease);
+}
+.oto-discover-pick-target{
+  position:relative;display:flex;isolation:isolate;min-height:clamp(108px,9vw,188px);width:100%;align-items:flex-end;gap:7px;text-align:left;
+  padding:12px;border:0;background:none;color:var(--music-cine-ink);
+}
+.oto-discover-pick-target::after{
+  /* The art is the texture. Only shade the lower part where the title sits. */
+  content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,var(--music-cine-canvas,#0b0b0c) 2%,color-mix(in srgb,var(--music-cine-canvas,#0b0b0c) 82%,transparent) 29%,#0b0b0c24 72%,transparent);
+}
+.oto-discover-pick-art{position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;filter:saturate(.85)}
+.oto-discover-pick-art>svg{display:none}
+.oto-discover-pick-copy{min-width:0;flex:1}
+.oto-discover-pick-copy small{display:block;color:var(--music-cine-ink);opacity:.88;font-size:11px;line-height:1.35;margin-block-end:3px}
+.oto-discover-pick-copy strong{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:1.35}
+.oto-discover-pick-more{
+  position:absolute;right:5px;top:5px;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;
+  border:1px solid #fff3;background:var(--music-cine-glass);color:var(--music-cine-ink);opacity:0;transition:opacity 140ms var(--tsugi-feedback-ease);
+}
+.oto-discover-pick-more svg{width:18px;height:18px}
+.oto-discover-pick:hover .oto-discover-pick-more,.oto-discover-pick:focus-within .oto-discover-pick-more,.oto-discover-pick:has([data-state=open]) .oto-discover-pick-more{opacity:1}
+.oto-discover-pick-target:focus-visible{outline-offset:-3px!important}.oto-discover-pick:focus-within{border-color:#fff5}
+.tsugi-discovery-workspace .tsugi-catalog-lane{scroll-margin-block-start:calc(var(--tsugi-window-strip,0px) + 18px)}
+@media(hover:hover) and (pointer:fine){.oto-discover-pick:hover{border-color:#fff5}}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .oto-discover-pick:hover{translate:0 -2px}
+}
+@media(hover:none),(pointer:coarse){.oto-discover-pick-more{opacity:1}}
+@media(min-width:1021px){
+  .oto-discover-editorial[data-spotlight=playing]:not([data-artwork=true]) .oto-discover-hero-copy{max-width:min(65%,780px)}
+  .oto-discover-editorial[data-spotlight=playing]:not([data-artwork=true]) h2{max-width:620px}
+  /* Keep room for the sleeve when switching between Discover slides. */
+  .oto-discover-editorial{--discover-hero-height:max(386px,calc(var(--discover-playing-side) + 148px))}
+}
+@media(max-width:1020px){.oto-discover-editorial{--discover-hero-height:350px}}
+@media(max-width:830px){
+  .oto-discover-editorial{--discover-footer-inset:26px;--discover-hero-padding:74px}
+  .oto-discover-editorial[data-spotlight=playing] .oto-discover-hero-actions :is(.oto-discover-primary,.oto-discover-secondary){padding-inline:11px;font-size:12px}
+}
+/* Measure the shelf, not the browser: the full rail still occupies part of
+   an intermediate-width window. Use enough room for both title and text. */
+@container discover-shelf (max-width:740px){
+  .oto-discover-entry .tile-arrow{display:none}
+}
+@container discover-shelf (max-width:440px){
+  .oto-discover-pick-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr))}
+  .oto-discover-pick-grid > .oto-discover-pick:nth-child(odd):last-child{grid-column:1/-1}
+  .oto-discover-pick-target strong{font-size:13px}
+}
+@container discover-shelf (max-width:300px){
+  .oto-discover-entry .tile-icon{width:24px;height:24px}
+}
+@media(max-width:520px){
+  .oto-discover-editorial{--discover-footer-inset:20px;--discover-hero-height:340px}
+  .oto-discover-editorial:has(.oto-discover-feature-dots){--discover-hero-height:452px}
+  .oto-discover-hero-copy{max-width:100%}
+  .oto-discover-banner-img{mask-image:none;inset-inline-start:-12%;width:130%;object-position:55% 40%}
+  .oto-discover-hero-art::after{background:linear-gradient(0deg,color-mix(in srgb,var(--tsugi-canvas) 86%,transparent) 0%,#0007 53%,#0002 72%,#000b 100%),linear-gradient(90deg,#0003,transparent 70%)}
+  .oto-discover-editorial h2{font-size:clamp(38px,11vw,56px);margin-block:8px max(0px,calc(8px - .1em))}
+  .oto-discover-byline{font-size:12px;gap:6px}
+  .oto-discover-hero-actions{margin-top:13px;gap:7px}
+  .oto-discover-hero-actions :is(.oto-discover-primary,.oto-discover-secondary){padding-inline:11px;font-size:12px}
+  .oto-discover-top-actions button{width:34px;height:34px;min-height:34px;padding:0}
+  .oto-discover-top-actions button span{display:none}
+  .oto-discover-pick-target{padding:8px}
+}
+@media(prefers-reduced-motion:reduce){.oto-discover-feature-dots i,.oto-discover-pick,.oto-discover-top-actions button{transition:none}.oto-discover-banner-img{animation:none}}
+@media(prefers-reduced-transparency:reduce){:is(.oto-discover-top-actions button,.oto-discover-hero-actions .oto-discover-secondary){backdrop-filter:none;background:var(--music-cine-panel)}}
+.oto-discover-crumb-dot{width:4px;height:4px;border-radius:50%;background:var(--tsugi-muted);flex:none}
+.tsugi-oto[data-music-view='discover'] .tsugi-music-workspace:has(.oto-discover-editorial) .oto-breadcrumb>button:disabled{display:none}
+/* The catalogue can contain long unbroken titles. Its intrinsic width must
+   not expand the shared grid or push the full-bleed hero beyond the rail. */
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace[data-discover-style=cinematic]{grid-template-columns:minmax(0,1fr)}
+/* Override the shared hub's direct-section margin without touching siblings. */
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace>.oto-discover-editorial{
+  margin:calc(var(--tsugi-window-strip,36px) - 52px - var(--discover-hero-overlap)) calc(-1 * var(--oto-gap,32px)) -12px;
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace>.oto-discover-editorial>.oto-discover-hero-art{margin:0}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace>.oto-discover-editorial[data-artwork=true] {
+  --discover-hero-overlap:var(--oto-titlebar-overlap);
+}
+.oto-discover-banner-img{max-width:none}
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace>.oto-discover-entry>.oto-discover-row-head:first-child{margin:0}
+
+/* Light imported palettes use a light scrim under text instead of darkening the
+   artwork/canvas seam. Keep the existing art position and fade mask. */
+:root[data-tsugi-tone='light'] .oto-discover-editorial .oto-discover-hero-art::after {
+  background:linear-gradient(90deg,var(--tsugi-canvas) 0%,color-mix(in srgb,var(--tsugi-canvas) 93%,transparent) 29%,color-mix(in srgb,var(--tsugi-canvas) 81%,transparent) 48%,transparent 86%),
+    linear-gradient(180deg,var(--tsugi-canvas),transparent 16%,transparent 58%,var(--tsugi-canvas));
+}
+@media(max-width:700px) {
+  :root[data-tsugi-tone='light'] .oto-discover-editorial .oto-discover-hero-art::after {
+    background:linear-gradient(0deg,var(--tsugi-canvas) 12%,color-mix(in srgb,var(--tsugi-canvas) 89%,transparent) 47%,color-mix(in srgb,var(--tsugi-canvas) 42%,transparent) 78%,var(--tsugi-canvas));
+  }
+}
+
+/* The cover and title share a bottom edge. The badge is playback metadata,
+   not a slide control, so it gets its own column in the hero footer. */
+.oto-discover-playing-badges { min-inline-size:0; }
+.oto-discover-playing-badges .oto-audio-badges { margin:0;justify-content:center;text-align:center; }
+@media (min-width:521px) {
+  .oto-discover-editorial[data-spotlight=playing][data-artwork=true] {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) min(var(--discover-playing-side),32%) max(0px,calc(10% - var(--oto-gap,32px) - 16px));
+    column-gap:16px;
+  }
+  .oto-discover-editorial[data-spotlight=playing][data-artwork=true] .oto-discover-hero-copy {
+    grid-area:1/1;max-width:min(100%,760px);
+  }
+  .oto-discover-editorial[data-spotlight=playing][data-artwork=true] .oto-discover-playing-cover {
+    grid-area:1/2;width:100%;
+  }
+  .oto-discover-playing-badges { grid-area:3/2;align-self:start;padding-block-start:18px;z-index:1; }
+}
+@media (max-width:1100px) {
+  /* Reserve the badge shelf on every slide so its appearance doesn't push the
+     shared selector down on playback slides. */
+  .oto-discover-editorial:has(.oto-discover-feature-dots,.oto-discover-playing-badges){--discover-badge-slot:43px}
+  .oto-discover-playing-badges{grid-row:2}
+}
+@media (max-width:520px) {
+  .oto-discover-editorial:has(.oto-discover-feature-dots,.oto-discover-playing-badges){--discover-badge-slot:37px;--discover-hero-padding:61px}
+  .oto-discover-editorial[data-spotlight=playing][data-artwork=true] {
+    grid-template-columns:minmax(0,1fr) 68px;column-gap:12px;
+  }
+  .oto-discover-editorial[data-spotlight=playing][data-artwork=true] .oto-discover-hero-copy { grid-area:1/1;max-width:none; }
+  .oto-discover-editorial[data-spotlight=playing][data-artwork=true] .oto-discover-playing-cover {
+    grid-area:1/2;align-self:end;border-radius:6px;
+  }
+  .oto-discover-playing-badges { grid-area:2/1/3/-1;justify-self:end;max-inline-size:100%;padding-block-start:12px; }
+}
+
+/* Short desktop windows have a taller, two-row transport. Keep the hero's
+   title and actions compact so its footer clears the transport. */
+@media (min-width:521px) and (max-width:1100px) and (max-height:700px) {
+  /* Reclaim the restored badge gutter from top padding in short windows;
+     do not push the shared controls down toward the floating transport. */
+  /* Outfit's two-line title needs a few more pixels than the prior face.
+     Reclaim them from the top inset, not the shared selector or transport. */
+  .oto-discover-editorial{--discover-hero-height:354px;--discover-hero-padding:49px}
+  .oto-discover-editorial[data-spotlight=playing][data-artwork=true] {
+    grid-template-columns:minmax(0,1fr) min(26%,var(--discover-playing-side));column-gap:12px;
+  }
+  .oto-discover-editorial h2 { font-size:clamp(34px,5vw,46px);margin-top:8px; }
+  .oto-discover-editorial .oto-discover-byline { font-size:12px;gap:6px; }
+  .oto-discover-editorial .oto-discover-hero-actions { margin-top:14px;gap:6px; }
+  .oto-discover-editorial .oto-discover-hero-actions button { padding-inline:8px; }
+  .oto-discover-editorial .oto-discover-hero-actions button svg { width:14px;height:14px; }
+}
+
+/* Short desktop playback needs the same selector baseline as editorial
+ * slides. Keep all actions in the existing row when room permits; two
+ * supplementary catalogue shortcuts use their existing icon and label hint. */
+@media (min-width:521px) and (max-width:1100px) and (max-height:700px) {
+  .oto-discover-editorial[data-spotlight=playing] .oto-discover-hero-copy { container:discover-hero-copy / inline-size; }
+  .oto-discover-editorial[data-spotlight=playing] .oto-discover-hero-actions .oto-discover-catalogue-action {
+    inline-size:44px;min-inline-size:44px;justify-content:center;padding:0;
+  }
+  .oto-discover-editorial[data-spotlight=playing] .oto-discover-catalogue-action > span { position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap; }
+  @container discover-hero-copy (max-width:450px) {
+    .oto-discover-editorial[data-spotlight=playing] .oto-discover-hero-actions .oto-discover-library-action {
+      inline-size:44px;min-inline-size:44px;justify-content:center;padding:0;
+    }
+    .oto-discover-editorial[data-spotlight=playing] .oto-discover-library-action > span { position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap; }
+  }
+  @container discover-hero-copy (max-width:370px) {
+    .oto-discover-editorial[data-spotlight=playing] .oto-discover-hero-actions .oto-discover-primary {
+      inline-size:44px;min-inline-size:44px;justify-content:center;padding:0;
+    }
+    .oto-discover-editorial[data-spotlight=playing] .oto-discover-primary > span { position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap; }
+  }
+}
+
+/* The compact Now Playing card has a narrow copy column beside its sleeve.
+ * Keep supplementary actions accessible without adding several label rows. */
+@media (max-width:520px) {
+  .oto-discover-editorial[data-spotlight=playing] .oto-discover-hero-actions :is(.oto-discover-catalogue-action,.oto-discover-library-action) {
+    inline-size:44px;min-inline-size:44px;justify-content:center;padding:0;
+  }
+  .oto-discover-editorial[data-spotlight=playing] :is(.oto-discover-catalogue-action,.oto-discover-library-action) > span {
+    position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;
+  }
+}
+@media (max-width:380px) {
+  .oto-discover-editorial[data-spotlight=playing] .oto-discover-hero-actions .oto-discover-primary {
+    inline-size:44px;min-inline-size:44px;justify-content:center;padding:0;
+  }
+  .oto-discover-editorial[data-spotlight=playing] .oto-discover-primary > span {
+    position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;
+  }
+}

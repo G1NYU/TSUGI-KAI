@@ -1,0 +1,1216 @@
+// Real Movies routes, original fixture artwork and a synthetic Jellyfin session.
+// No private server, account, external images or native playback are needed.
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { installStremioFixture } from './stremio-addons-browser.mjs';
+import { assertPrimarySearchLine } from './shared-layout-browser.mjs';
+import { captureConnectedSettings } from './hub-settings-blueprint-browser.mjs';
+import { assertContextMenuDesign } from './context-menu-design-browser.mjs';
+import { collectAppPerformance, installAppPerformanceFixture } from './app-performance-browser.mjs';
+import { installLowerDiscoverFixture } from './music-discover-lower-browser.mjs';
+
+export async function verifyMoviesLayoutBrowser({ browser, origin, installDesktopFixture, screenshotDir, sidebarOnly = false, settingsGallery = false, aioVisualCorrections = false, baseline = false, performanceViewport, aioSearchSpotlight = false, kaiAioCohesion = false }) {
+  const page = await browser.newPage({ viewport: performanceViewport ?? (aioVisualCorrections ? { width: 2048, height: 1124 } : { width: 1600, height: 1000 }), locale: 'en-GB', reducedMotion: performanceViewport || aioSearchSpotlight ? 'no-preference' : 'reduce' });
+  page.setDefaultTimeout(20_000);
+  const failures = [];
+  const unexpected = new Set();
+  const requests = new Set();
+  const detailIds=new Set(),nextUpModes=[];
+  let washFixture = false;
+  let holdHomeChannels;
+  let homeChannelsRequested = false;
+  let emptyHomeChannels = false;
+  const washPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAHElEQVR4nGOU04hiYWAgBbEyM5ACRjWMahg6GgCzOAGS0Fm3NwAAAABJRU5ErkJggg==', 'base64');
+  page.on('pageerror', error => failures.push(error.message));
+  const secretCanary = 'fixture-only-connection-capability-'.repeat(7);
+  const basePath = '/__tsugi_movies_layout/' + secretCanary;
+  const base = origin + basePath;
+  const userId = '22222222222222222222222222222222';
+  const user = { Id: userId, Name: 'Original movie viewer', Configuration: {}, Policy: { EnableUserPreferenceAccess: true } };
+  const libraries = [{ Id: 'original-movies', Name: 'Original movies', CollectionType: 'movies' },
+    { Id: 'original-live', Name: 'Live TV', CollectionType: 'livetv' }];
+  const channelTitle = 'Harbour Television — A Long Weekend Sports Special with Live Coverage and Commentary';
+  const channel = { Id:'fixture-channel', Name:channelTitle, Type:'TvChannel', MediaType:'Video', ChannelNumber:'31', UserData:{IsFavorite:true} };
+  const movies = ['The Quiet Coast', 'A Winter Crossing', 'The Last Observatory', 'Letters from Home', 'The Paper Moon', 'A Small Departure'].map((Name, i) => ({
+    Id: `original-movie-${i + 1}`, Name, Type: 'Movie', MediaType: 'Video',
+    ProductionYear: 2024, RunTimeTicks: 54_000_000_000, CommunityRating: 8.1,
+    Overview: 'An original story follows a small expedition along a remote coast, where an unexpected discovery changes the journey home.',
+    Genres: ['Adventure'], People: [], Studios: [], MediaSources: [],
+    RemoteTrailers: [{Name:'Fixture trailer',Url:'https://fixture.googlevideo.com/trailer.mp4'}],
+    ImageTags: { Primary: 'original-poster' }, BackdropImageTags: ['original-backdrop'],
+    UserData: { Played: false, PlayCount: 0, IsFavorite: false, UnplayedItemCount: i === 2 ? 601 : undefined },
+  }));
+  const importedEpisode = {Id:'kai-next-304',Type:'Episode',Name:'The exact imported episode',SeriesName:'Imported series fixture',
+    SeriesId:'kai-series-300',SeasonId:'kai-season-303',ParentIndexNumber:3,IndexNumber:4,RunTimeTicks:14_400_000_000,
+    UserData:{PlaybackPositionTicks:0,Played:false},MediaSources:[],ImageTags:{Primary:'fixture-episode'},BackdropImageTags:['fixture-backdrop'],SeriesPrimaryImageTag:'fixture-series'};
+  const importedSeries = {Id:'kai-series-300',Type:'Series',Name:'Imported series fixture',Overview:'Imported server fixture',MediaSources:[],ImageTags:{Primary:'fixture-series'},BackdropImageTags:['fixture-backdrop']};
+  const nodes = Items => ({ Items, TotalRecordCount: Items.length, StartIndex: 0 });
+  const originalArt = (poster, i) => `<svg xmlns="http://www.w3.org/2000/svg" width="${poster ? 480 : 1600}" height="${poster ? 720 : 900}" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="900" fill="${['#45585c','#5c5047','#404e65'][i % 3]}"/><circle cx="1190" cy="200" r="100" fill="#e5d4ae"/><path d="M0 660L310 340L700 620L1080 330L1600 590V900H0Z" fill="#22383e"/><path d="M0 790L420 600L820 810L1220 570L1600 740V900H0Z" fill="#17292f"/></svg>`;
+  const capture = async name => {
+    if (!screenshotDir) return;
+    await mkdir(screenshotDir, { recursive: true });
+    await page.mouse.move(1590, 5);
+    await page.screenshot({ path: join(screenshotDir, name + '.png'), animations: 'disabled', timeout: 10_000 });
+  };
+  const visibleShell = () => page.locator('.tsugi-video-shell:visible');
+  const sidebar = () => visibleShell().locator('[data-ui="sidebar"]');
+  const home = () => page.locator('[data-page="home"]:not([inert])');
+  const settingsPage = () => page.locator('[data-page="settings"]:not([inert])');
+  const noHorizontalOverflow = async label => {
+    const dimensions = await page.evaluate(() => {
+      const width=innerWidth,scroll=document.documentElement.scrollWidth;
+      const outside=scroll>width+1?[...document.querySelectorAll('[data-ui="home-rows"] [data-ui="media-row"],[data-ui="home-rows"] [class~="lg:-me-10"]')].map(node=>({ui:node.getAttribute('data-ui'),right:node.getBoundingClientRect().right,marginEnd:getComputedStyle(node).marginInlineEnd})).filter(row=>row.right>width+1):[];
+      return {width,scroll,outside};
+    });
+    assert.ok(dimensions.scroll <= dimensions.width + 1, `${label}: no horizontal document overflow (${JSON.stringify(dimensions)})`);
+  };
+  try {
+    await page.addInitScript({content:`(${installDesktopFixture.toString()})();(${installStremioFixture.toString()})(false);if(window.top===window)window.aiostreamsApp.miniPlayer=true;${performanceViewport ? `if(window.top===window){(${installLowerDiscoverFixture.toString()})();(${installAppPerformanceFixture.toString()})();}` : ''}`});
+    await page.addInitScript(({ base, userId, sidebarOnly, aioVisualCorrections, kaiAioCohesion }) => {
+      const put = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+      put('aiostreams-web-servers', [{ base, name: 'Original movie server', logo: null, lastUsed: 1 }]);
+      put('aiostreams-web-server', base);
+      if (new URL(location.href).searchParams.has('signed-out-fixture')) localStorage.removeItem('jellyfin_credentials');
+      else put('jellyfin_credentials', { Servers: [{ Id: 'original-fixture-server', ManualAddress: base, AccessToken: 'original-test-only', UserId: userId, DateLastAccessed: 1, LastConnectionMode: 2 }] });
+      put(`aiostreams-web-picked-user:${base}`, userId);
+      // This is an existing configured installation, not a first-launch welcome test.
+      put('tsugi-onboarding-complete-v1', true);
+      put('tsugi-startup-area-v1', 'video');
+      if(kaiAioCohesion) put('tsugi-watch-first-version-mode','off');
+      put('aiostreams-web-interface-desktop-navigation', 'sidebar');
+      if (aioVisualCorrections && window.top===window) {
+        window.__stremioFixture.profiles[0].refract={connected:true,username:'Original fixture',enabled:false,pending:0,sent:0,skipped:0,retryAt:0,lastError:null};
+      }
+      if (sidebarOnly) {
+        localStorage.setItem('tsugi-watch-sidebar', 'expanded');
+        localStorage.setItem('tsugi-music-sidebar', 'collapsed');
+      }
+    }, { base, userId, sidebarOnly, aioVisualCorrections, kaiAioCohesion });
+    await page.routeWebSocket(url => url.pathname.startsWith(basePath + '/'), () => {});
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (performanceViewport && ((url.origin === origin && /^\/(?:__tsugi_read\/page\/|api\/v1\/manga\/)/.test(url.pathname))
+        || (url.hostname === 'lh3.googleusercontent.com' && url.pathname.includes('lower-discover-fixture')))) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: originalArt(true, 0) });
+      }
+      if (!url.href.startsWith(base + '/')) {
+        if (url.origin === origin) return route.continue();
+        return route.abort();
+      }
+      const path = url.pathname.slice(basePath.length);
+      requests.add(path);
+      if (kaiAioCohesion && /^\/Items\/kai-(?:next-304|series-300)\/Images\//.test(path)) return route.fulfill({ contentType:'image/svg+xml',body:originalArt(path.includes('/Primary'),2) });
+      if (/^\/Items\/original-movie-\d+\/Images\//.test(path)) {
+        const i = Number(path.match(/movie-(\d+)/)[1]) - 1;
+        if (washFixture) return route.fulfill({ contentType: 'image/png', body: washPng });
+        return route.fulfill({ contentType: 'image/svg+xml', body: originalArt(path.includes('/Primary'), i) });
+      }
+      let json;
+      if (path === '/Users/Me') json = user;
+      else if (path === '/System/Info/Public') json = { ServerName: 'Original movie server', Id: 'original-fixture-server', aiostreams: { features: aioVisualCorrections || kaiAioCohesion ? {history:1} : {}, ...(aioVisualCorrections?{configureUrl:"/configure"}:{}) } };
+      else if (path === '/UserViews') json = nodes(libraries);
+      else if (path === '/QuickConnect/Enabled') json = true;
+      else if (path === '/Users/Public') json = [{ ...user, HasPassword:true }];
+      else if (path === '/QuickConnect/Initiate') json = { Code:'654321', Secret:'fixture-code-only', Authenticated:false };
+      else if (path === '/QuickConnect/Connect') json = { Code:'654321', Authenticated:false };
+      else if (path === '/LiveTv/Channels') {
+        if (holdHomeChannels) {
+          homeChannelsRequested = true;
+          await holdHomeChannels;
+        }
+        json = nodes(emptyHomeChannels ? [] : [channel]);
+      }
+      else if (path === '/LiveTv/Programs') json = nodes([]);
+      else if (path === '/UserItems/Resume') json = nodes([
+        { ...movies[2], UserData:{ PlaybackPositionTicks: 45_000_000_000 } },
+        { ...channel, UserData:{ PlaybackPositionTicks: 12_000_000 } },
+      ]);
+      else if (path === '/Items') {
+        if(url.searchParams.has('Ids')) detailIds.add(url.searchParams.get('Ids'));
+        if(aioSearchSpotlight && url.searchParams.get('SearchTerm')==='Delayed' && url.searchParams.get('IncludeItemTypes')==='TvChannel'){
+          await new Promise(resolve=>setTimeout(resolve,900));
+          return route.fulfill({json:nodes([{...channel,Name:'Delayed Fixture Channel'}]),headers:{'cache-control':'no-store'}});
+        }
+        const items = aioSearchSpotlight && url.searchParams.has('SearchTerm') ? movies.filter(movie=> (url.searchParams.get('IncludeItemTypes')||'').includes('Movie') && movie.Name.toLowerCase().includes(url.searchParams.get('SearchTerm').toLowerCase())) : aioVisualCorrections && url.searchParams.get('IncludeItemTypes')==='Playlist' ? [] : url.searchParams.has('Ids') ? [...movies,...(kaiAioCohesion?[importedEpisode,importedSeries]:[])].filter(movie => movie.Id === url.searchParams.get('Ids')) : movies;
+        // A distinct artwork tag keeps the PNG wash fixture independent of
+        // earlier cached SVG layout art.
+        json = nodes(washFixture ? items.map(movie => ({ ...movie, ImageTags:{Primary:'wash-poster'}, BackdropImageTags:['wash-backdrop'] })) : items);
+      }
+      else if (path === '/Search/Hints' && aioSearchSpotlight) json = { SearchHints: [] };
+      else if (kaiAioCohesion && path === '/Items/kai-next-304/PlaybackInfo') json={MediaSources:[]};
+      else if (kaiAioCohesion && path === '/Shows/kai-series-300/Seasons') json=nodes([{Id:'kai-season-303',Type:'Season',Name:'Season 3',IndexNumber:3,SeriesId:'kai-series-300'}]);
+      else if (kaiAioCohesion && path === '/Shows/kai-series-300/Episodes') json=nodes([importedEpisode]);
+      else if (kaiAioCohesion && path === '/Shows/NextUp') { nextUpModes.push(url.searchParams.get('EnableResumable'));json=nodes([importedEpisode]); }
+      else if (kaiAioCohesion && path === '/Items/kai-series-300') json=importedSeries;
+      else if (kaiAioCohesion && path === '/Items/kai-next-304') json=importedEpisode;
+      else if (['/Shows/NextUp', '/Shows/Upcoming', '/Genres'].includes(path) || path.endsWith('/Similar')) json = nodes([]);
+      else if (path === '/Sessions') json = [];
+      else if (path.startsWith('/DisplayPreferences/')) json = { CustomPrefs: washFixture ? {saved:'1',artBackground:'1',heroSeconds:'30'} : {} };
+      else if (path === '/Sessions/Capabilities/Full' || path === '/Sessions/Logout' || path === '/Users/Configuration') return route.fulfill({ status: 204 });
+      else {
+        unexpected.add(`${route.request().method()} ${path}`);
+        return route.fulfill({ status: 404, json: { error: 'Unimplemented original fixture route' } });
+      }
+      return route.fulfill({ json, headers: { 'cache-control': 'no-store' } });
+    });
+
+    await page.route('https://api.tenrai.org/v1/**',route=>route.fulfill({json:{data:[]},headers:{'access-control-allow-origin':'*'}}));
+    await page.goto(`${origin}/#/`);
+    await home().locator('[data-slide="0"][data-details] [data-ui="hero-title"]').filter({ hasText: movies[0].Name }).waitFor();
+    await home().locator('[data-row="view:original-movies"]').getByText(movies[2].Name, { exact: true }).waitFor();
+    assert.ok(requests.has('/Users/Me') && requests.has('/Items'), 'Home uses the real signed-in session and catalog query');
+    const nativeSetup=await page.evaluate(()=>window.__stremioFixture.calls.some(a=>a.kind==='profile-request'&&a.action.kind==='watch-setup-status'));
+    if(kaiAioCohesion)assert.equal(nativeSetup,false,'Kai must not reopen the legacy Watch setup gate on an existing AIO account');
+    else assert.ok(nativeSetup,'existing server startup still verifies mandatory native setup');
+    const sharedRail=sidebar().locator('[data-ui="tsugi-desktop-rail"][data-area="video"]');
+    await sharedRail.waitFor({state:'visible'});
+    assert.equal(await sharedRail.count(),1,'connected Movies uses the same desktop rail as other worlds');
+    if (aioSearchSpotlight) {
+      const railSearch = sharedRail.locator('[data-rail-primary="search"]');
+      const geometry = async field => field.evaluate(node=>{
+        const box=node.parentElement.getBoundingClientRect();
+        const dialog=node.closest('dialog'), frame=dialog.getBoundingClientRect(), close=dialog.querySelector('.tsugi-spotlight-close').getBoundingClientRect();
+        return { x:box.x,y:box.y,w:box.width,h:box.height,anchorX:frame.x,anchorY:frame.y,width:frame.width,
+          material:getComputedStyle(dialog).getPropertyValue('--spotlight-material').trim(),
+          closeWidth:close.width,closeHeight:close.height,closeGap:close.x-box.right,
+          scrollWidth:dialog.scrollWidth,clientWidth:dialog.clientWidth };
+      });
+      const evidence=[];
+      for (const [width,height] of [[2560,1440],kaiAioCohesion?[440,900]:[390,844]]) {
+        await page.setViewportSize({width,height});
+        const prefix=kaiAioCohesion?'kai-':'';
+        if(kaiAioCohesion){
+          await page.evaluate(()=>document.fonts.ready);
+          assert.equal(await page.locator('[data-page="direct-watch"]').count(),0,'Kai never mounts standalone Watch');
+          assert.equal(await sharedRail.locator('[data-name="streaming-hubs"]').count(),0,'no old standalone hub chooser');
+          await home().locator('[data-ui="hero-title"]:visible').first().waitFor();
+          await home().locator('[data-row="resume"] [data-ui="wide-card"]').filter({hasText:movies[2].Name}).waitFor();
+          const resume=home().locator('[data-row="resume"] [data-ui="wide-card"]').filter({hasText:movies[2].Name});
+          assert.equal(await resume.getAttribute('data-in-progress'),'true','imported Continue Watching progress stays visible');
+          const bar=await resume.locator('[data-ui="progress-bar-fill"]').evaluate(node=>node.getBoundingClientRect().width/node.parentElement.getBoundingClientRect().width);
+          assert.ok(Math.abs(bar-45/54)<.02,`imported resume ratio preserved: ${bar}`);
+          const nextCard=home().locator('[data-row="next-up"] [data-ui="wide-card"],[data-row="resume"] [data-ui="wide-card"]').filter({hasText:importedEpisode.SeriesName});
+          await nextCard.waitFor();
+          assert.match(await nextCard.innerText(),/S03 E04|S03E04|3.*4/);
+          assert.match(await nextCard.innerText(),/The exact imported episode/);
+          assert.ok(nextUpModes.includes('false'),'next-up fetch explicitly excludes resumable duplicate episodes');
+          console.log('Kai imported progress and next-up',JSON.stringify({width,ratio:bar,nextUpModes}));
+          await page.evaluate(()=>window.scrollTo(0,0));
+          await noHorizontalOverflow(`Kai Home ${width}`);
+          const homeGeometry=await home().evaluate(node=>{
+            const hero=node.querySelector('[data-ui="hero-content"]'),rows=node.querySelector('[data-ui="home-rows"]');
+            const art=node.querySelector('[data-slide="0"] [data-ui="backdrop-frame"]');
+            const rail=document.querySelector('.tsugi-video-shell [data-ui="sidebar"]');
+            const start=element=>element.getBoundingClientRect().left+parseFloat(getComputedStyle(element).paddingInlineStart||'0');
+            const railRight=rail?.getBoundingClientRect().right||0;
+            return {heroStart:start(hero),rowsStart:start(rows),artRight:art.getBoundingClientRect().right,railRight,width:innerWidth};
+          });
+          assert.ok(Math.abs(homeGeometry.artRight-width)<=1,'Kai Home artwork is flush with the right edge');
+          if(width>=1024)assert.ok(Math.abs(homeGeometry.heroStart-homeGeometry.rowsStart)<=1,'Kai AIO Home hero and shelves share leading alignment');
+          console.log('Kai Home geometry',JSON.stringify(homeGeometry));
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-home-${width}.png`),animations:'disabled'});
+          await resume.scrollIntoViewIfNeeded();
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-resume-${width}.png`),animations:'disabled'});
+          await nextCard.scrollIntoViewIfNeeded();
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-imported-${width}.png`),animations:'disabled'});
+          await page.evaluate(()=>window.scrollTo(0,0));
+          await page.waitForTimeout(300);
+          // The route must retain the exact upstream episode identity, not text search.
+          if(width>=600){
+            await nextCard.getByRole('button').first().click();
+            await page.waitForFunction(()=>location.hash.includes('/item/kai-series-300')&&location.hash.includes('episode=kai-next-304'));
+            console.log('Kai exact imported episode route',await page.evaluate(()=>location.hash));
+            const picker=page.locator('[data-ui="dialog"][data-name="versions"]:visible');
+            await picker.waitFor();
+            assert.match(await picker.innerText(),/S03E04.*The exact imported episode/,'picker identity is the exact imported episode');
+            await page.keyboard.press('Escape');
+            await picker.waitFor({state:'hidden'});
+            await page.goBack();
+            await home().waitFor();
+          }
+        }
+        const opener=width<600?page.getByRole('button',{name:'Search',exact:true}):railSearch;
+        await opener.click();
+        const dialog=page.locator('dialog[data-aio-search][open]');
+        const field=dialog.locator('[data-ui="search-input"]');
+        await field.waitFor();
+        await page.waitForTimeout(360);
+        assert.equal(await dialog.locator('[data-spotlight-shortcut]').count(),5);
+        assert.ok(await field.evaluate(node=>document.activeElement===node),'search opens focused');
+        assert.equal(await page.locator('[data-page="home"][inert]:visible').count(),1,'one actual previous page remains visible through backdrop; older retained entries stay hidden');
+        const idle=await geometry(field);
+        if(width>=600){
+          await dialog.getByRole('button',{name:'Movies',exact:true}).hover();
+          const prompt=dialog.locator('.tsugi-spotlight-placeholder').filter({hasText:'Movies'});
+          await prompt.waitFor();
+          assert.equal(await prompt.evaluate(node=>getComputedStyle(node).animationName),'tsugi-spotlight-prompt-in','actual shared hover prompt animation');
+          await page.mouse.move(10,10);
+        }
+        if(screenshotDir)await page.screenshot({path:join(screenshotDir,`${prefix}aio-search-idle-${width}.png`),animations:'disabled'});
+        await field.fill('The');
+        const first=dialog.locator('.aio-spotlight-result').filter({hasText:'The Quiet Coast'});
+        await first.waitFor();
+        const typed=await geometry(field);
+        assert.equal(typed.material,'#101114');
+        assert.ok(Math.abs(idle.x-typed.x)<=1&&Math.abs(idle.y-typed.y)<=1,`search field cannot jump: ${JSON.stringify({idle,typed})}`);
+        assert.equal(idle.anchorX,typed.anchorX);
+        assert.equal(idle.anchorY,typed.anchorY);
+        for(const state of [idle,typed])assert.ok(state.closeWidth>=44&&state.closeHeight>=44&&state.closeGap>=6&&state.scrollWidth<=state.clientWidth+1,JSON.stringify(state));
+        await field.press('ArrowDown');
+        assert.ok(await dialog.locator('[data-aio-result]').first().evaluate(node=>document.activeElement===node),'ArrowDown focuses first result');
+        await field.focus();
+        await dialog.getByRole('button',{name:'People',exact:true}).click();
+        await dialog.getByText('Nothing found for “The”.').waitFor();
+        await dialog.getByRole('button',{name:'Movies',exact:true}).click();
+        await first.waitFor();
+        if(screenshotDir) await page.screenshot({path:join(screenshotDir,`${prefix}aio-search-query-${width}.png`),animations:'disabled'});
+        await first.click({button:'right'});
+        await dialog.getByRole('menu').waitFor();
+        await page.keyboard.press('Escape');
+        await dialog.getByRole('menu').waitFor({state:'hidden'});
+        if(width>=600||kaiAioCohesion){
+          await field.focus();
+          await field.press('ArrowDown');
+          await page.keyboard.press('Enter');
+          await page.waitForURL(/#\/item\/original-movie-1$/);
+          await dialog.waitFor({state:'hidden'});
+          if(kaiAioCohesion){
+            const detail=page.locator('[data-page="item"]:not([inert]) [data-ui="item-page"]');
+            await detail.locator('[data-ui="item-title"]').filter({hasText:movies[0].Name}).waitFor();
+            assert.ok(detailIds.has(movies[0].Id),'title details fetched by exact server identity');
+            await noHorizontalOverflow(`Kai title detail ${width}`);
+            const title=await detail.locator('[data-ui="item-title"]').boundingBox();
+            assert.ok(title&&title.x>=0&&title.x+title.width<=width+1&&title.y>=36,'actual detail title clears viewport and titlebar');
+            console.log('Kai actual title heading',JSON.stringify({width,title,font:await detail.locator('[data-ui="item-title"]').evaluate(node=>getComputedStyle(node).fontFamily)}));
+            if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-detail-${width}.png`),animations:'disabled'});
+          }
+          await page.goBack();
+          await field.waitFor();
+          assert.equal(await field.inputValue(),'The','back restores the retained search and exact query');
+        }
+        await dialog.getByRole('button',{name:'Clear search',exact:true}).click();
+        await field.waitFor();
+        assert.equal(await field.inputValue(),'');
+        assert.ok(await field.evaluate(node=>document.activeElement===node),'clear restores focus');
+        if(width>=600||kaiAioCohesion) await dialog.getByRole('button',{name:'Clear all',exact:true}).click();
+        await dialog.getByRole('button',{name:'All',exact:true}).click();
+        if(width>=600){
+          const channelRequest=page.waitForRequest(request=>{const url=new URL(request.url());return url.searchParams.get('SearchTerm')==='Delayed'&&url.searchParams.get('IncludeItemTypes')==='TvChannel';});
+          await field.fill('Delayed');
+          await channelRequest;
+          await dialog.getByRole('status').filter({hasText:'Searching'}).waitFor();
+          assert.equal(await dialog.getByText('Nothing found for “Delayed”.').count(),0,'no early empty message while channel group is pending');
+          await dialog.locator('.aio-spotlight-result').filter({hasText:'Delayed Fixture Channel'}).waitFor();
+          await dialog.getByRole('button',{name:'Close search',exact:true}).click();
+        } else await page.keyboard.press('Escape');
+        await dialog.waitFor({state:'hidden'});
+        await home().waitFor();
+        const restored=await opener.evaluate(node=>({focused:document.activeElement===node,expected:node.getAttribute('data-name'),actual:document.activeElement?.getAttribute('data-name'),tag:document.activeElement?.tagName}));
+        assert.ok(restored.focused,`dismiss returns to the actual Search opener: ${JSON.stringify(restored)}`);
+        evidence.push({width,idle,typed});
+        if(kaiAioCohesion){
+          if(width>=600)await sidebar().locator('[data-name="settings"]').click();
+          else{
+            await page.locator('[data-ui="mobile-nav"] button[aria-label="Account"]').click();
+            await page.locator('[data-ui="account-menu"] [data-name="settings"]').click();
+          }
+          const settings=settingsPage();
+          await settings.locator(width>=1024?'[data-ui="settings-layout"]':'[data-ui="settings-tabs"]').waitFor();
+          const search=settings.getByRole('searchbox',{name:'Search settings'});
+          await search.waitFor();
+          const header=await settings.locator('[data-ui="page-title"]:visible').first().boundingBox();
+          const searchBox=await search.evaluate(node=>{const box=node.parentElement.getBoundingClientRect();return {x:box.x,y:box.y,width:box.width,height:box.height};});
+          assert.ok(header&&searchBox&&header.y>=36&&searchBox.x>=0&&searchBox.x+searchBox.width<=width+1,'settings heading and search clear the shell');
+          const spacing=width>=1024?{gap:searchBox.x-header.x-header.width,center:Math.abs(header.y+header.height/2-searchBox.y-searchBox.height/2)}:{gap:searchBox.y-header.y-header.height};
+          assert.ok(spacing.gap>=8,'settings title and search have deliberate separation');
+          if(width>=1024)assert.ok(spacing.center<=3,'settings heading and search centerlines aligned on wide screens');
+          await noHorizontalOverflow(`Kai settings ${width}`);
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-settings-${width}.png`),animations:'disabled'});
+          await search.fill('Quick filters');
+          await settings.locator('[data-ui="settings-results"]').getByText('Quick filters',{exact:true}).waitFor();
+          await search.clear();
+          const active=await search.evaluate(node=>document.activeElement===node);
+          assert.ok(active,'settings live search retains focus');
+          const settingsFont=await search.evaluate(node=>getComputedStyle(node).fontFamily);
+          // The Kai compatibility bridge is deliberately retained for these
+          // unrelated AIO capabilities, not for retired standalone Watch.
+          await settingsPage().locator('[data-ui="settings-tab"][data-name="playback"]:visible').click();
+          const playback=settingsPage().locator('[data-ui="settings-panel"][data-name="playback"]:visible');
+          const firstVersion=playback.getByRole('switch',{name:'Auto-play the first version',exact:true});
+          await firstVersion.waitFor();
+          assert.equal(await playback.locator('[data-name="autoplay-stream-filters"]').count(),0,'Kai must hide dead direct-Watch-only stream filters while retaining AIO autoplay');
+          assert.equal(await firstVersion.getAttribute('aria-checked'),'false');
+          await firstVersion.click();
+          assert.equal(await firstVersion.getAttribute('aria-checked'),'true');
+          assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tsugi-watch-first-version-mode'))),'on','shared AIO playback first-version preference remains functional');
+          await firstVersion.scrollIntoViewIfNeeded();
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-playback-on-${width}.png`),animations:'disabled'});
+          await firstVersion.click();
+          assert.equal(await firstVersion.getAttribute('aria-checked'),'false');
+          assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tsugi-watch-first-version-mode'))),'off');
+          await firstVersion.scrollIntoViewIfNeeded();
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-playback-settings-${width}.png`),animations:'disabled'});
+          if(width<600){
+            await playback.getByRole('button',{name:'Back',exact:true}).click();
+            await settingsPage().getByRole('searchbox',{name:'Search settings'}).waitFor();
+          }
+          await settingsPage().locator('[data-ui="settings-tab"][data-name="account"]:visible').click();
+          const account=settingsPage().locator('[data-ui="settings-panel"][data-name="account"]:visible');
+          const refract=account.locator('[data-name="refract-server"]');
+          await refract.getByRole('button',{name:'Connect Refract',exact:true}).waitFor();
+          await refract.getByRole('button',{name:'Connect Refract',exact:true}).click();
+          const keyField=refract.getByLabel('Refract API key',{exact:true});
+          await keyField.waitFor();
+          assert.equal(await keyField.inputValue(),'','Kai Refract connection is available; no key is supplied or transmitted');
+          await keyField.scrollIntoViewIfNeeded();
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-refract-setup-${width}.png`),animations:'disabled'});
+          await refract.getByRole('button',{name:'Hide connection setup',exact:true}).click();
+          await noHorizontalOverflow(`Kai Refract account ${width}`);
+          if(width>=600)await sidebar().locator('[data-name="home"]').click();
+          else await page.locator('[data-ui="mobile-nav"] button[data-name="home"]').click();
+          await home().waitFor();
+          const legacyCalls=await page.evaluate(()=>window.__stremioFixture.calls.filter(call=>['catalog','stream','watch-history','watch-setup-status'].includes(call.kind)||['catalog','stream','watch-history','watch-setup-status'].includes(call.action?.kind)));
+          assert.deepEqual(legacyCalls,[],'AIO primary flow cannot invoke retired standalone native Watch catalogue/history/playback/setup');
+          console.log('Kai AIO Home, imported rows, exact details, settings',JSON.stringify({width,title:header,search:searchBox,spacing,font:settingsFont}));
+        }
+      }
+      console.log('AIO Spotlight geometry and keyboard proof',JSON.stringify(evidence));
+      assert.deepEqual(failures,[]);
+      return;
+    }
+    if (performanceViewport) {
+      await collectAppPerformance({ page, ...performanceViewport, browserVersion: browser.version() });
+      return;
+    }
+    if(aioVisualCorrections){
+      const account=sharedRail.locator('button[data-name="account"]');
+      const avatar=account.locator('[data-rail-icon]');
+      const checkIcon=async()=>{
+        const geometry=await avatar.evaluate(node=>{
+          const rect=node.getBoundingClientRect(),button=node.closest('button').getBoundingClientRect();
+          return {width:rect.width,height:rect.height,clipped:getComputedStyle(node).clipPath,center:Math.abs(rect.top+rect.height/2-button.top-button.height/2)};
+        });
+        assert.ok(geometry.width>=20&&geometry.height>=20&&geometry.clipped==='none'&&geometry.center<=1,JSON.stringify(geometry));
+      };
+      await checkIcon();
+      await account.hover();
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,'aio-account-icon-hover.png'),animations:'disabled'});
+      await account.press('Enter');
+      const panel=settingsPage().locator('[data-ui="settings-panel"][data-name="account"]:visible');
+      const lastCard=panel.locator('[data-name="refract-server"]');
+      await lastCard.getByRole('button',{name:'Link this server account'}).waitFor();
+      await page.evaluate(()=>document.fonts.ready);
+      for(const size of [{width:2048,height:1124},{width:2560,height:1440}]){
+        await page.setViewportSize(size);
+        await page.waitForFunction(()=>{
+        const settings=document.querySelector('[data-page="settings"]:not([inert])'),groups=settings?.querySelectorAll('[data-ui="settings-tab-group"]');
+        const card=settings?.querySelector('[data-ui="settings-panel"][data-name="account"] [data-name="refract-server"]');
+        if(!groups?.length||!card)return false;
+        return Math.abs(groups[groups.length-1].getBoundingClientRect().bottom-card.getBoundingClientRect().bottom)<=1;
+      });
+        await capture('aio-account-aligned-'+size.width);
+      }
+      await page.setViewportSize({width:440,height:800});
+      await panel.waitFor();
+      await noHorizontalOverflow('compact Account');
+      await capture('aio-account-440');
+      await page.setViewportSize({width:2048,height:1124});
+      await page.locator('[data-ui="tsugi-desktop-rail"][data-area="video"]:visible').locator('button[data-name="home"]').click();
+      await home().waitFor();
+      const playlists=sharedRail.locator('button[data-name="playlists"]');
+      await playlists.click();
+      const drawer=page.locator('[data-ui="dialog"][data-name="playlists"]');
+      const header=drawer.locator('[data-ui="playlists-header"]');
+      await drawer.getByText('No playlists yet. Make one here, or add a title to one from its menu.').waitFor();
+      for(const size of [{width:2048,height:1124},{width:440,height:800}]){
+        await page.setViewportSize(size);
+        await header.waitFor();
+        const geometry=await header.evaluate(node=>{
+          const next=node.nextElementSibling,head=node.getBoundingClientRect(),row=next.getBoundingClientRect(),drawer=node.closest('[role="dialog"]').getBoundingClientRect();
+          return {border:getComputedStyle(next).borderTopWidth,headerBorder:getComputedStyle(node).borderBottomWidth,gap:row.top-head.bottom,within:row.right<=drawer.right+1&&row.left>=drawer.left-1};
+        });
+        assert.equal(geometry.border,'0px',JSON.stringify(geometry));
+        assert.equal(geometry.headerBorder,'0px',JSON.stringify(geometry));
+        assert.equal(await drawer.locator('[data-ui="playlists-list"]').evaluate(node=>getComputedStyle(node).borderTopWidth),'0px');
+        assert.ok(geometry.within&&geometry.gap>=-1,JSON.stringify(geometry));
+        await capture('aio-playlists-'+size.width);
+      }
+      await page.keyboard.press('Escape');
+      await drawer.waitFor({state:'hidden'});
+      console.log('PASS AIO account icon, account card/nav alignment, playlist header and compact fit.');
+      return;
+    }
+    if (settingsGallery) {
+      await sidebar().locator('[data-name="settings"]').click();
+      await captureConnectedSettings({page,screenshotDir,baseline});
+      return;
+    }
+    if (sidebarOnly) {
+      // A real signed-in AIO route: the rail must carry the other hubs'
+      // setting even when the previous per-World values conflict.
+      const railFor = area => page.locator(`[data-ui="tsugi-desktop-rail"][data-area="${area}"]:visible`).last();
+      const toggleFor = area => railFor(area).locator('[data-ui="tsugi-rail-toggle"]');
+      const switchTo = (from, to) => railFor(from).locator(`.tsugi-rail-media > button[data-name="${to}"]`).click();
+      const check = async (area, expanded) => {
+        const toggle = toggleFor(area);
+        await toggle.waitFor();
+        await toggle.scrollIntoViewIfNeeded();
+        assert.equal(await toggle.getAttribute('aria-expanded'), String(expanded), `${area} inherits the shared width`);
+        assert.equal(await toggle.getAttribute('aria-label'), expanded ? 'Collapse sidebar' : 'Expand sidebar');
+        const metrics = await toggle.evaluate(node => {
+          const rail = node.closest('[data-ui="tsugi-desktop-rail"]');
+          const parent = node.parentElement;
+          const railBox = rail.getBoundingClientRect();
+          const control = node.getBoundingClientRect();
+          const app = parent.querySelector('[data-settings-scope=app]').getBoundingClientRect();
+          return { width: rail.offsetWidth, reserved: rail.closest('[data-ui="sidebar"]')?.offsetWidth,
+            size: [node.offsetWidth,node.offsetHeight], last: parent.lastElementChild === node,
+            aligned: Math.abs(app.left+app.width/2-control.left-control.width/2)<=1,
+            visible: control.top >= railBox.top && control.bottom <= innerHeight,
+            hit: node.contains(document.elementFromPoint(control.left+control.width/2,control.top+control.height/2)) };
+        });
+        assert.ok(metrics.last && metrics.visible && metrics.hit, `${area}: bottom toggle is reachable: ${JSON.stringify(metrics)}`);
+        assert.deepEqual(metrics.size,[32,32]);
+        assert.equal(metrics.width, expanded ? ((await page.viewportSize()).width > 1300 ? 270 : 232) : 72);
+        if(area==='video') assert.equal(metrics.reserved,metrics.width,'AIO reserves no phantom gutter');
+        if(!expanded) assert.ok(metrics.aligned,`${area}: bottom toggle aligns with App settings`);
+        return toggle;
+      };
+      for (const [width,height] of [[2048,1124],[1100,620]]) {
+        await page.setViewportSize({width,height});
+        let toggle = await check('video',false);
+        if(screenshotDir) await capture(`aio-sidebar-collapsed-${width}`);
+        await toggle.hover();
+        // Connected AIO uses an AppLayout reservation and a full-bleed hero.
+        // Verify the live slide, including its workspace and art alignment.
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        const cdp=await page.context().newCDPSession(page);
+        await cdp.send('Animation.enable');
+        await cdp.send('Animation.setPlaybackRate',{playbackRate:0});
+        try {
+          await toggle.press('Enter');
+          const frames=await railFor('video').evaluate(rail=>{
+            const shell=rail.closest('.tsugi-video-shell');
+            const sidebar=rail.closest('[data-ui="sidebar"]');
+            const hero=shell.querySelector('[data-ui="hero-content"]');
+            const rows=shell.querySelector('[data-ui="home-rows"]');
+            rail.getBoundingClientRect();
+            const motion=rail.getAnimations().find(animation=>animation.transitionProperty==='width');
+            if(!motion)throw Error('No direct rail width transition');
+            const peers=shell.getAnimations({subtree:true}).filter(animation=>animation instanceof CSSTransition && Number(animation.effect.getTiming().duration)===300);
+            const all=[...new Set([motion,...peers])];
+            const edge=node=>node.getBoundingClientRect().left+parseFloat(getComputedStyle(node).paddingLeft);
+            return [0,.25,.5,.75,1].map(fraction=>{
+              for(const animation of all)animation.currentTime=Number(animation.effect.getComputedTiming().activeDuration)*fraction;
+              const box=rail.getBoundingClientRect();
+              return {rail:box.width,reservation:sidebar.getBoundingClientRect().width,hero:edge(hero)-box.right,rows:edge(rows)-box.right};
+            });
+          });
+          assert.ok(frames[2].rail>frames[0].rail+3&&frames[2].rail<frames[4].rail-3,'AIO has visible intermediate width');
+          assert.ok(frames.every(frame=>Math.abs(frame.rail-frame.reservation)<=1&&Math.abs(frame.hero-frame.rows)<=1&&Math.abs(frame.rows-frames[0].rows)<=1),'AIO rail and hero/shelf edges remain synchronized '+JSON.stringify(frames));
+          console.log('PASS: AIO direct slide geometry',width,JSON.stringify(frames));
+        } finally {
+          await cdp.send('Animation.setPlaybackRate',{playbackRate:1});
+          await cdp.detach();
+          await page.emulateMedia({reducedMotion:'reduce'});
+        }
+        await check('video',true);
+        if(screenshotDir) await capture(`aio-sidebar-expanded-${width}`);
+        await switchTo('video','music');
+        toggle=await check('music',true);
+        await toggle.press('Space');
+        await check('music',false);
+        await switchTo('music','video');
+        await check('video',false);
+        await switchTo('video','read');
+        toggle=await check('read',false);
+        await toggle.click();
+        await switchTo('read','video');
+        toggle=await check('video',true);
+        await toggle.click();
+        await switchTo('video','vault');
+        await check('vault',false);
+        await switchTo('vault','video');
+        await check('video',false);
+        await page.reload();
+        await home().locator('[data-slide="0"][data-details] [data-ui="hero-title"]').waitFor();
+        await check('video',false);
+        await noHorizontalOverflow('AIO shared sidebar');
+      }
+      console.log('PASS: signed-in AIO sidebar shares both states bidirectionally with Music, Reader and Vault, with a reachable bottom toggle at 2048px and 1100px.');
+      return;
+    }
+
+    // The following layout fixture measures the labelled desktop rail.
+    // The independent shared-sidebar case covers its collapsed default.
+    const expandRail=sharedRail.getByRole('button',{name:'Expand sidebar',exact:true});
+    if(await expandRail.count())await expandRail.click();
+    await assertPrimarySearchLine(sharedRail.locator('[data-rail-primary="search"]'), 'Connected Movies');
+    const menuNames = await sharedRail.locator('.tsugi-rail-local > button').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-name')));
+    assert.deepEqual(menuNames.slice(0, 2), ['search', 'home'], 'Search precedes the local movie destinations');
+    assert.ok(menuNames.includes('calendar') && menuNames.includes('streaming-hubs'));
+    assert.ok(!menuNames.some(name => ['discover','anime-hub','addon-library'].includes(name)), 'AIOStreams does not present standalone destinations as local navigation');
+    assert.ok(!menuNames.some(name => ['music', 'read', 'vault', 'all-media'].includes(name)), 'Other media use the shared media switch, not duplicate local routes');
+    for(const id of ['home','search','favourites','calendar','streaming-hubs','settings']) {
+      const glyph=sidebar().locator(`[data-name="${id}"] [data-rail-glyph]`);
+      assert.equal(await glyph.count(),1,`${id} has the reference outline vector glyph`);
+      assert.equal(await glyph.getAttribute('fill'),'none');assert.equal(await glyph.getAttribute('stroke'),'currentColor');
+    }
+    const geometry = await page.evaluate(() => {
+      const side = document.querySelector('.tsugi-video-shell [data-ui="sidebar"]');
+      const hero = document.querySelector('[data-ui="hero-content"]');
+      const rows = document.querySelector('[data-ui="home-rows"]');
+      const sideRect = side.getBoundingClientRect();
+      const heroRect = hero.getBoundingClientRect();
+      const rowRect = rows.getBoundingClientRect();
+      return {
+        sidebar: { x: sideRect.x, y: sideRect.y, width: sideRect.width, height: sideRect.height },
+        sidebarBackground: getComputedStyle(side).backgroundColor,
+        logoTop: side.querySelector('.tsugi-rail-brand').getBoundingClientRect().top,
+        sharedWidth:parseFloat(getComputedStyle(side).getPropertyValue('--tsugi-rail-width')),
+        heroStart: heroRect.x + parseFloat(getComputedStyle(hero).paddingLeft),
+        rowsStart: rowRect.x + parseFloat(getComputedStyle(rows).paddingLeft),
+      };
+    });
+    assert.equal(geometry.sidebar.y, 0, 'Movies sidebar backing reaches the top edge');
+    assert.equal(geometry.sidebar.height, 1000, 'Movies sidebar backing fills the viewport');
+    assert.equal(geometry.sidebar.width,geometry.sharedWidth,'Movies reserves the shared TSUGI rail width');
+    assert.ok(geometry.logoTop >= 40, 'Sidebar controls clear the native drag strip with the shared 4px clearance');
+    assert.ok(!['transparent', 'rgba(0, 0, 0, 0)'].includes(geometry.sidebarBackground), 'Sidebar remains legible over artwork');
+    assert.ok(geometry.heroStart >= geometry.sidebar.width+44, 'Wide Home hero content has at least 44px clearance from the shared sidebar');
+    assert.equal(geometry.heroStart, geometry.rowsStart, 'Hero and catalog content share an inset');
+    await page.mouse.move(1100, 15);
+    const icons = await sharedRail.locator('.tsugi-rail-local > button:not([data-rail-primary])').evaluateAll(nodes => nodes.map(node => {
+      const s = getComputedStyle(node);
+      return { background: s.backgroundColor, image: s.backgroundImage, shadow: s.boxShadow, current: node.getAttribute('aria-current') };
+    }));
+    assert.ok(icons.length > 0 && icons.some(item => item.current === 'page'), 'Movies sidebar has a selected navigation icon');
+    assert.ok(icons.every(item => ['transparent', 'rgba(0, 0, 0, 0)'].includes(item.background) === (item.current !== 'page') && item.image === 'none' && item.shadow === 'none'), 'Movies fills only the selected destination');
+    await sidebar().locator('[data-name="home"]').hover();
+    assert.ok(!['transparent', 'rgba(0, 0, 0, 0)'].includes(await sidebar().locator('[data-name="home"]').evaluate(el => getComputedStyle(el).backgroundColor)), 'Selected Movies tile remains visible on hover');
+    await noHorizontalOverflow('Connected Movies home');
+    assert.ok(await home().locator('[data-ui="home-rows"]').evaluate(node=>{
+      const gutter=parseFloat(getComputedStyle(node).paddingInlineEnd);
+      const bleeds=[...node.querySelectorAll('[data-ui="media-row"]:not([data-contained]) [class~="lg:-me-10"]')];
+      return bleeds.length>0&&bleeds.every(row=>Math.abs(parseFloat(getComputedStyle(row).marginInlineEnd)+gutter)<=1);
+    }),'non-contained desktop carousel bleed equals its page gutter');
+    assert.equal(await page.locator('[data-ui="tsugi-workspace-titlebar"]').isVisible(),false,'full-bleed Movies hero is exempt from workspace title strip');
+    await capture('40-movies-home-restored-sidebar');
+    await page.setViewportSize({ width: 2048, height: 1124 });
+    const checkWideHome = async (direction) => {
+      const measured = await page.evaluate(dir => {
+        document.documentElement.dir = dir;
+        const rail = document.querySelector('.tsugi-video-shell [data-ui="sidebar"]').getBoundingClientRect();
+        const hero = document.querySelector('[data-ui="hero-content"]');
+        const rows = document.querySelector('[data-ui="home-rows"]');
+        const leading = node => {
+          const box = node.getBoundingClientRect();
+          const padding = parseFloat(getComputedStyle(node).paddingInlineStart);
+          return dir === 'rtl' ? rail.left - box.right + padding : box.left - rail.right + padding;
+        };
+        const artwork = document.querySelector('[data-slide="0"] [data-ui="backdrop-frame"]');
+        const fade = getComputedStyle(artwork).maskImage;
+        const right = artwork.getBoundingClientRect().right;
+        return { hero: leading(hero), rows: leading(rows), width: innerWidth, fade, right };
+      }, direction);
+      assert.ok(measured.hero >= 68, `Connected wide Home ${direction}: ${JSON.stringify(measured)}`);
+      assert.ok(Math.abs(measured.hero - measured.rows) <= 1, 'Hero and shelves keep one leading edge in either direction');
+      assert.ok(measured.fade.includes('8%') && measured.fade.includes('22%'), 'artwork enters progressively, not at a dark vertical seam');
+      if (direction === 'ltr') assert.ok(measured.right >= measured.width - 1, 'artwork still fills the right edge');
+      await noHorizontalOverflow(`Connected wide Home ${direction}`);
+      console.log('Connected Home geometry', direction, measured);
+    };
+    await checkWideHome('ltr');
+    if (screenshotDir) await page.screenshot({ path: join(screenshotDir, 'connected-home-clearance-2048.png'), animations: 'disabled' });
+    await checkWideHome('rtl');
+    await page.evaluate(() => { document.documentElement.dir = 'ltr'; });
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    console.log('PASS: connected Movies home shares the desktop rail, retains original navigation order and aligns hero/catalog gutters.');
+    const catalogueShelf = home().locator('[data-row="view:original-movies"]');
+    await catalogueShelf.getByText(movies[2].Name, { exact:true }).waitFor();
+    assert.equal(await catalogueShelf.locator('[data-ui="unwatched-count"]').count(),0,'catalogue posters omit the numeric episode-count badge');
+    const liveShelf = home().locator('[data-row="live"]');
+    const liveCard = liveShelf.getByText(channelTitle,{exact:true});
+    await liveCard.click({button:'right'});
+    const menu = page.locator('[data-ui="item-menu"]:visible');
+    await assertContextMenuDesign(menu);
+    await page.keyboard.press('Escape');
+    await menu.waitFor({state:'hidden'});
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await liveCard.click({button:'right'});
+    await assertContextMenuDesign(menu,{motion:true});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const labelFit = await menu.evaluate(root=>{
+      const title=root.querySelector('.tsugi-card-menu-title-text');
+      const body=root.querySelector('[role=menuitem]');
+      return { titleHeight:title.getBoundingClientRect().height, height:parseFloat(getComputedStyle(title).lineHeight), clear:body.getBoundingClientRect().top-root.querySelector('.tsugi-card-menu-title').getBoundingClientRect().bottom };
+    });
+    assert.ok(labelFit.titleHeight>labelFit.height && labelFit.titleHeight<=labelFit.height*2+1 && labelFit.clear>=2, JSON.stringify(labelFit));
+    await menu.getByRole('menuitem',{name:'Remove favourite',exact:true}).waitFor();
+    if (screenshotDir) await page.screenshot({path:join(screenshotDir,'aio-home-live-card-menu.png'),animations:'disabled'});
+    await menu.getByRole('menuitem',{name:'Remove from Home',exact:true}).click();
+    await liveCard.waitFor({state:'hidden'});
+    await page.getByRole('button',{name:'Undo',exact:true}).click();
+    await liveCard.waitFor();
+    const resumeCard=home().locator('[data-row="resume"]').getByText(movies[2].Name,{exact:true});
+    await resumeCard.click({button:'right'});
+    await menu.getByRole('menuitem',{name:'Remove from Continue watching',exact:true}).click();
+    await resumeCard.waitFor({state:'hidden'});
+    await page.reload();
+    await catalogueShelf.getByText(movies[2].Name,{exact:true}).waitFor();
+    await resumeCard.waitFor({state:'hidden'});
+    const resumeChannel = home().locator('[data-row="resume"] [data-ui="wide-card-title"]').filter({hasText:channelTitle});
+    await resumeChannel.click({button:'right'});
+    await menu.getByRole('menuitem',{name:'Remove from Continue watching',exact:true}).click();
+    await resumeChannel.waitFor({state:'hidden'});
+    // A configured Live TV service may have no favourites or recents to show.
+    // Keep the response pending to inspect the first render, not just settled Home.
+    for (const [width, height] of [[2048, 1124], [720, 800]]) {
+      await page.setViewportSize({ width, height });
+      const { promise, resolve } = Promise.withResolvers();
+      holdHomeChannels = promise;
+      homeChannelsRequested = false;
+      emptyHomeChannels = true;
+      try {
+        await page.reload();
+        await catalogueShelf.getByText(movies[2].Name,{exact:true}).waitFor();
+        assert.equal(homeChannelsRequested,true,'the Home channel request is held open');
+        if (screenshotDir) await page.screenshot({
+          path:join(screenshotDir,`aio-home-channel-request-pending-${width}.png`),animations:'disabled',
+        });
+        assert.equal(await liveShelf.count(),0,'no empty Live TV shelf mounts while its first request is pending');
+        assert.equal(await resumeChannel.count(),0,'the dismissed Live TV resume entry stays hidden after reload');
+        const response = page.waitForResponse(result => new URL(result.url()).pathname === basePath + '/LiveTv/Channels');
+        resolve();
+        await (await response).finished();
+      } finally {
+        holdHomeChannels = undefined;
+        resolve();
+      }
+      assert.equal(await liveShelf.count(),0,'an empty channel response does not mount a shelf');
+    }
+    await page.setViewportSize({ width:1600,height:1000 });
+    emptyHomeChannels = false;
+    await page.reload();
+    await liveCard.waitFor();
+    assert.equal(await resumeChannel.count(),0,'resume dismissal does not suppress a real Live TV favourite');
+    assert.ok(![...requests].some(path=>path.includes('/UserData')||path.startsWith('/UserFavoriteItems/')),
+      'dismissing cards never clears server progress or favourites');
+    console.log('PASS: AIO Home never mounts an empty Live TV row on reload, and preserves real channels, favourites and progress.');
+
+
+    await home().locator('[data-slide="0"][data-details] [data-ui="hero-action"][data-name="info"]').click();
+    await page.locator('[data-ui="item-page"] [data-ui="item-title"]').filter({ hasText: movies[0].Name }).waitFor();
+    assert.ok(page.url().includes(movies[0].Id), 'Hero More info preserves actual title navigation');
+    await sidebar().locator('[data-name="home"]').click();
+    await home().locator('[data-slide="0"][data-details] [data-ui="hero-title"]').waitFor();
+    console.log('PASS: Movies hero opens the real title route and sidebar Home returns to the catalog.');
+
+    await sidebar().locator('[data-name="settings"]').click();
+    await settingsPage().locator('[data-ui="settings-layout"]').waitFor();
+    const workspaceStrip=page.locator('[data-ui="tsugi-workspace-titlebar"]');
+    await workspaceStrip.waitFor({state:'visible'});
+    await workspaceStrip.getByRole('button',{name:'Open workspace settings',exact:true}).click();
+    await settingsPage().locator('[data-ui="settings-tab"][data-name="playback"]').click();
+    const playback=settingsPage().locator('[data-ui="settings-panel"][data-name="playback"]');
+    const versionRows=playback.locator('[data-ui="settings-card"][data-name="versions"] [data-ui="settings-card-body"] > [data-ui="settings-card-item"]');
+    assert.equal(await versionRows.count(),4,'version settings use four peer rows, not a row containing three cramped controls');
+    const versionActions=await versionRows.evaluateAll(rows=>rows.map(row=>{
+      const action=row.querySelector('button,[role=switch]');
+      const rect=action?.getBoundingClientRect();
+      return {right:rect?.right,height:row.getBoundingClientRect().height};
+    }));
+    assert.ok(versionActions.every(row=>row.height>=40&&row.right!==undefined&&Math.abs(row.right-versionActions[0].right)<.5),'version settings retain equal action alignment and full row insets');
+    const firstVersion=playback.getByRole('switch',{name:'Auto-play the first version',exact:true});
+    await firstVersion.waitFor();
+    assert.equal(await firstVersion.getAttribute('aria-checked'),'false');
+    await firstVersion.click();
+    assert.equal(await firstVersion.getAttribute('aria-checked'),'true');
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tsugi-watch-first-version-mode'))),'on');
+    await firstVersion.click();
+    assert.equal(await firstVersion.getAttribute('aria-checked'),'false');
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tsugi-watch-first-version-mode'))),'off');
+    console.log('PASS: existing Movies Playback switch uses the same device preference as standalone Watch.');
+    await page.setViewportSize({ width: 2048, height: 1124 });
+    const searchField = settingsPage().getByRole('searchbox', { name: 'Search settings' });
+    await searchField.fill('Quick filters');
+    await settingsPage().locator('[data-ui="settings-results"]').getByText('Quick filters', { exact: true }).waitFor();
+    await searchField.clear();
+    await firstVersion.waitFor();
+    await searchField.blur();
+    await page.mouse.move(8, 8);
+    const playbackValues = await playback.locator('[data-name="next-episode"] .UI-Select__root').evaluateAll(nodes => nodes.map(select => {
+      const field = select.closest('.UI-BasicField__field');
+      const box = select.getBoundingClientRect(), container = field.getBoundingClientRect();
+      return { proportion: box.width / container.width, gap: container.right - box.right };
+    }));
+    assert.ok(playbackValues.length >= 3 && playbackValues.every(field=>field.proportion<.5&&Math.abs(field.gap)<=1),
+      'desktop Playback choices use compact, right-aligned controls: '+JSON.stringify(playbackValues));
+    if (screenshotDir) await page.screenshot({path:join(screenshotDir,'aio-settings-playback-2048.png'),animations:'disabled'});
+    await settingsPage().locator('[data-ui="settings-tab"][data-name="account"]').click();
+    const accountPanel = settingsPage().locator('[data-ui="settings-panel"][data-name="account"]:visible');
+    const changeServer = accountPanel.getByRole('button',{name:'Change server',exact:true});
+    await changeServer.waitFor();
+    await accountPanel.getByRole('button',{name:'Enter a code',exact:true}).waitFor();
+    const serverRow = changeServer.locator('xpath=../..');
+    assert.ok((await serverRow.innerText()).includes(new URL(base).host));
+    assert.ok(!(await accountPanel.innerText()).includes(secretCanary), 'the server capability is not rendered anywhere in Account');
+    const accountActions = await accountPanel.evaluate(panel => {
+      const row = [...panel.querySelectorAll('button')].find(button => button.textContent.trim() === 'Change server').parentElement.parentElement;
+      const text = row.firstElementChild.getBoundingClientRect(), action = row.lastElementChild.getBoundingClientRect();
+      return { clear: action.left - text.right, actions: [...panel.querySelectorAll('[data-ui="settings-card-item"] button')].map(button=>button.getBoundingClientRect().right) };
+    });
+    assert.ok(accountActions.clear >= 16, JSON.stringify(accountActions));
+    assert.ok(accountActions.actions.every(edge=>Math.abs(edge-accountActions.actions[0])<=1), 'Account row actions share the same right edge');
+    if (screenshotDir) await page.screenshot({path:join(screenshotDir,'aio-settings-account-2048.png'),animations:'disabled'});
+    await page.setViewportSize({ width: 1600, height: 1000 });
+
+    const checkAioSelects = async (id, minimum, width) => {
+      await settingsPage().locator('[data-ui="settings-tab"][data-name="'+id+'"]').click();
+      const panel = settingsPage().locator('[data-ui="settings-panel"][data-name="'+id+'"]:visible');
+      const fields = panel.locator('[data-ui="settings-card"] .UI-BasicField__field:has(.UI-BasicField__fieldLabel) > .UI-Input__inputContainer > .UI-Select__root');
+      await fields.first().waitFor();
+      const rows = await fields.evaluateAll(nodes => nodes.map(node => {
+        const rect = node.getBoundingClientRect();
+        const field = node.closest('.UI-BasicField__field');
+        const label = field.querySelector('.UI-BasicField__fieldLabel');
+        const indicator = node.querySelector('[data-ui-dropdown-indicator]');
+        return {
+          width: rect.width,
+          available: field.getBoundingClientRect().width,
+          trailingGap: field.getBoundingClientRect().right - rect.right,
+          labelStart: label.getBoundingClientRect().left,
+          valueStart: rect.left,
+          dots: (getComputedStyle(indicator).backgroundImage.match(/radial-gradient/g) ?? []).length,
+          chevron: getComputedStyle(indicator.querySelector('path')).display,
+        };
+      }));
+      assert.ok(rows.length >= minimum, JSON.stringify(rows));
+      assert.ok(rows.every(row => row.width < row.available/2 && Math.abs(row.trailingGap) <= 1 &&
+        row.valueStart > row.labelStart && row.dots === 3 && row.chevron === 'none'), id+' choices form a quiet trailing field column: '+JSON.stringify(rows));
+      if (screenshotDir) await page.screenshot({path:join(screenshotDir,'aio-settings-'+id+'-'+width+'.png'),animations:'disabled'});
+    };
+    await page.setViewportSize({ width: 2048, height: 1124 });
+    await checkAioSelects('interface',5,2048);
+    await checkAioSelects('browsing',3,2048);
+    await checkAioSelects('audio',2,2048);
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await settingsPage().locator('[data-ui="settings-tab"][data-name="interface"]').click();
+    await settingsPage().locator('[data-ui="settings-panel"][data-name="interface"]').getByText('Navigation', { exact: true }).waitFor();
+    const donateAligned = await settingsPage().evaluate(el => {
+      const firstCategory = el.querySelector('[data-ui="settings-tab-group"] [data-ui="settings-tab"]');
+      const donate = el.querySelector('[data-ui="settings-donate"]');
+      return !!firstCategory && !!donate &&
+        Math.abs(firstCategory.getBoundingClientRect().left - donate.getBoundingClientRect().left) < .5;
+    });
+    assert.ok(donateAligned, 'AIO Donate begins on the same line as the settings navigation actions');
+    const settings = await page.evaluate(() => {
+      const rect = selector => { const { x, y, width, right } = document.querySelector('[data-page="settings"]:not([inert]) ' + selector).getBoundingClientRect(); return { x, y, width, right }; };
+      return { layout: rect('[data-ui="settings-layout"]'), index: rect('[data-ui="settings-index"]'), content: rect('[data-ui="settings-content"]'), title: rect('[data-ui="page-title"]'), search: rect('.tsugi-aio-settings-header > [data-tsugi-search]') };
+    });
+    assert.ok(settings.title.x >= geometry.sidebar.width+24 && settings.title.y >= 60, 'Settings clears both shared sidebar and native titlebar');
+    assert.ok(settings.layout.width <= 1280, 'Settings maintains a readable content measure');
+    assert.equal(settings.index.width, 240, 'Settings retains its category index');
+    assert.ok(settings.content.x - settings.index.right >= 24, 'Settings columns have visible separation');
+    assert.ok(settings.content.width <= 880, 'Settings labels and controls share a readable, left-anchored measure');
+    assert.ok(Math.abs(settings.title.x-settings.index.x)<.5&&Math.abs(settings.search.x-settings.content.x)<.5,
+      'Settings title and search align to the navigation and content columns respectively');
+    const settingsSurfaces = await settingsPage().evaluate(root => {
+      const styles = selector => {
+        const element = root.querySelector(selector);
+        if (!element) return null;
+        const s = getComputedStyle(element);
+        return { image: s.backgroundImage, shadow: s.boxShadow, border: s.borderTopWidth, radius: s.borderTopLeftRadius };
+      };
+      return {groups: ['[data-ui="settings-tab-group"]','[data-ui="settings-card"]'].map(styles),
+        rows: ['[data-ui="settings-card-body"]','[data-ui="settings-card-item"]'].map(styles)};
+    });
+    assert.ok(settingsSurfaces.groups.every(item=>item&&item.image.includes('gradient')&&item.border==='1px'&&parseFloat(item.radius)>=12),'AIO settings categories and controls use one rimmed surface per group: '+JSON.stringify(settingsSurfaces));
+    assert.ok(settingsSurfaces.rows.every(item=>item&&item.image==='none'&&item.shadow==='none'&&item.border==='0px'),'individual rows remain flat inside the shared surface');
+    const selectedSettings = settingsPage().locator('[data-ui="settings-tab"][data-name="interface"]');
+    const settledSelectionColor = () => selectedSettings.evaluate(async el => {
+      void getComputedStyle(el).backgroundColor;
+      await Promise.allSettled(el.getAnimations().map(animation=>animation.finished));
+      return getComputedStyle(el).backgroundColor;
+    });
+    const selectionColor = await settledSelectionColor();
+    assert.ok(!['transparent', 'rgba(0, 0, 0, 0)'].includes(selectionColor), 'selected settings category has a subtle stable marker');
+    await selectedSettings.hover();
+    assert.equal(await settledSelectionColor(),selectionColor,'hover does not replace the selected category treatment');
+    await capture('41-movies-settings-bounded');
+    console.log('PASS: real Movies settings retain a240px index, bounded detail column and native titlebar clearance.');
+    const aboutTab = settingsPage().locator('[data-ui="settings-tab"][data-name="about"]');
+    await aboutTab.scrollIntoViewIfNeeded();
+    await aboutTab.click();
+    assert.equal(await settingsPage().locator('[data-ui="settings-tab"] > span').count(), 0, 'settings scroll does not leave a sliding rounded marker over other categories');
+    await settingsPage().locator('[data-ui="settings-tab"][data-name="about"][data-state="active"]').waitFor();
+    await settingsPage().locator('[data-ui="settings-panel"][data-name="about"]:visible').waitFor();
+    assert.equal(await aboutTab.getAttribute('data-state'), 'active', 'selected category stays attached to its own row');
+    await settingsPage().locator('[data-ui="settings-tab"][data-name="theme"]').click();
+    assert.equal(await settingsPage().locator('[data-ui="settings-tab"] > span').count(), 0, 'selection remains static after scrolling between categories');
+    console.log('PASS: Movies Settings category selection remains stable during sidebar scrolling.');
+
+    for (const [destination, surface] of [['music', '.tsugi-music-root'], ['read', '.tsugi-read-root'], ['vault', '.tsugi-vault-root']]) {
+      await sidebar().locator(`.tsugi-rail-media > button[data-name="${destination}"]`).click();
+      await page.locator(surface + ':visible').first().waitFor();
+      // Reload the saved Movies preference to exercise each destination from a
+      // genuine connected movie session, independently of other workspaces' UI.
+      await page.reload();
+      await settingsPage().locator('[data-ui="settings-layout"]').waitFor();
+    }
+    console.log('PASS: the shared Movies media switch reaches Music, Read and Vault through desktop routing.');
+
+    await page.setViewportSize({ width: 1100, height: 620 });
+    const switcher = sidebar().locator('.tsugi-rail-media > button[data-name="music"]');
+    await switcher.scrollIntoViewIfNeeded();
+    const bounds = await switcher.boundingBox();
+    await switcher.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.tsugi-music-root:visible').waitFor();
+    await page.reload();
+    await settingsPage().locator('[data-ui="settings-layout"]').waitFor();
+    assert.ok(bounds.y >= 36 && bounds.y + bounds.height <= 620, 'Short windows can scroll to the footer below the drag strip');
+    const accountControl = sidebar().locator('[data-name="account"]');
+    await accountControl.scrollIntoViewIfNeeded();
+    const accountBounds = await accountControl.boundingBox();
+    assert.ok(accountBounds.y >= 36 && accountBounds.y + accountBounds.height <= 620, 'Short windows can also reach the account control');
+    await noHorizontalOverflow('Short desktop settings');
+    await capture('42-movies-settings-short');
+    console.log('PASS: the shared sidebar preserves short-window account access and keyboard media switching.');
+
+    await page.setViewportSize({width:1600,height:1000});
+    washFixture = true;
+    const assertServerPreviewCleared = async (stops) => {
+      await page.waitForFunction(previousStops => {
+        const root = document.documentElement;
+        const background = document.querySelector('[data-ui="page-background"]');
+        const wash = background?.querySelector('[data-ui="art-wash"]');
+        const calls = window.__stremioFixture.mediaCalls;
+        return !document.querySelector('.tsugi-video-shell,[data-ui="item-trailer"],[data-ui="hero-trailer"]') &&
+          !root.hasAttribute('data-art-wash') && !root.hasAttribute('data-art-glass') && !root.hasAttribute('data-video-hole') &&
+          !!background && !background.style.getPropertyValue('mask-image') && !background.style.getPropertyValue('-webkit-mask-image') &&
+          (!wash || getComputedStyle(wash).display === 'none') &&
+          calls.filter(m => m.type === 'player-stop').length > previousStops &&
+          calls.filter(m => m.type === 'player-frame').at(-1)?.frame === null;
+      }, stops);
+    };
+    for(const [destination,pane,spot] of [['anime','anime','item'],['standalone','home','hero']]){
+      // Both settings layers deliberately allow the wash, so changing only the
+      // router path or loading the standalone preferences cannot pass the test.
+      await page.evaluate(({userId,spot})=>{
+        const put=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
+        put('aiostreams-web-prefs:'+userId,{artBackground:'1',heroSeconds:'30'});
+        put('tsugi-watch-display-prefs-v1',{artBackground:'1'});
+        put('aiostreams-web-theme-art-glass',true);
+        put('aiostreams-web-interface-trailers-hero',spot==='hero');
+        put('aiostreams-web-interface-trailers-item',spot==='item');
+        put('aiostreams-web-interface-trailers-cards',false);
+      },{userId,spot});
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.reload();
+      await sidebar().locator('[data-name="home"]').click();
+      await home().locator('[data-slide="0"][data-details] [data-ui="hero-title"]').waitFor();
+      if(spot==='item'){
+        await home().locator('[data-slide="0"][data-details] [data-ui="hero-action"][data-name="info"]').click();
+        await page.locator('[data-ui="item-page"] [data-ui="item-title"]').waitFor();
+        await page.mouse.move(1590,5);
+      }else{
+        await home().locator('[data-ui="hero-dot"]').first().click();
+      }
+      // Wait for the real painted wash and the native trailer's cutout, not
+      // simply for the idle timer or a placeholder trailer element.
+      await page.waitForFunction(spot=>{
+        const root=document.documentElement;
+        const wash=document.querySelector('[data-ui="page-background"] [data-ui="art-wash"]');
+        const background=document.querySelector('[data-ui="page-background"]');
+        return !!document.querySelector('[data-ui="'+spot+'-trailer"]') &&
+          root.hasAttribute('data-art-wash') && root.hasAttribute('data-art-glass') && root.hasAttribute('data-video-hole') &&
+          !!background?.style.getPropertyValue('mask-image') &&
+          !!wash && getComputedStyle(wash).display!=='none' && [...wash.querySelectorAll('canvas')].some(canvas=>getComputedStyle(canvas).visibility==='visible') &&
+          window.__stremioFixture.mediaCalls.some(m=>m.type==='player-load'&&m.url==='https://fixture.googlevideo.com/trailer.mp4');
+      },spot);
+      const stops=await page.evaluate(()=>window.__stremioFixture.mediaCalls.filter(m=>m.type==='player-stop').length);
+      await sidebar().locator('[data-name="streaming-hubs"]').click();
+      const watch=page.locator('[data-page="direct-watch"]');
+      await watch.waitFor();
+      // Only the first entry needs profile selection; the destination is
+      // chosen explicitly from the shared streaming hubs screen.
+      if(destination==='anime')await watch.locator('[data-ui="watch-profile-picker"]').getByRole('button',{name:'Default 0 addons',exact:true}).click();
+      const chooser=watch.locator('[data-ui="watch-hub-picker"]');
+      await chooser.waitFor();
+      await assertServerPreviewCleared(stops);
+      await chooser.locator(`[data-watch-destination="${destination}"]`).click();
+      await chooser.getByRole('button',{name:'Continue',exact:true}).click();
+      const assertWatchDestination=async()=>{
+        await watch.locator(`[data-watch-pane="${pane}"]`).waitFor();
+        await watch.locator('[data-ui="watch-profile-badge"]').waitFor();
+        assert.equal(await watch.locator('[data-ui="watch-profile-picker"]').count(),0,'confirmed Watch profile is not requested again');
+        assert.equal(await watch.locator('[data-ui="watch-profile-badge"] .tsugi-rail-profile-copy > strong').innerText(),'Default');
+        assert.equal(await watch.locator('.tsugi-watch-nav button[aria-pressed="true"]').count(),1);
+        await page.waitForFunction(expected=>localStorage.getItem('tsugi-streaming-destination-v1')===JSON.stringify(expected)&&localStorage.getItem('tsugi-remembered-watch-profile-v1')==='1',pane);
+      };
+      await assertWatchDestination();
+      await assertServerPreviewCleared(stops);
+      if(screenshotDir)await capture('movies-hub-switch-'+spot+'-clean');
+      await page.reload();
+      await assertWatchDestination();
+      assert.ok(await page.evaluate(()=>window.__stremioFixture.calls.some(a=>a.kind==='profile-request'&&a.action.kind==='watch-setup-status')),'restored Watch destination still verifies native setup');
+      // The selected Watch hub wins over a saved server on restart. Return
+      // through the genuine hub chooser rather than mutating fixture storage.
+      await watch.getByRole('button',{name:'Streaming hubs',exact:true}).click();
+      await watch.locator('[data-ui="watch-hub-picker"] [data-watch-destination="aio"]').click();
+      await watch.locator('[data-ui="watch-hub-picker"]').getByRole('button',{name:'Continue',exact:true}).click();
+      await visibleShell().waitFor();
+      await page.waitForFunction(()=>{
+        const wash=document.querySelector('[data-ui="page-background"] [data-ui="art-wash"]');
+        return document.documentElement.hasAttribute('data-art-wash') && !!wash &&
+          getComputedStyle(wash).display!=='none' && [...wash.querySelectorAll('canvas')].some(canvas=>getComputedStyle(canvas).visibility==='visible');
+      });
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await sidebar().locator('[data-name="settings"]').click();
+      await settingsPage().locator('[data-ui="settings-layout"]').waitFor();
+      await page.waitForFunction(()=>localStorage.getItem('tsugi-streaming-destination-v1')==='"server"');
+      await page.reload();
+      await settingsPage().locator('[data-ui="settings-layout"]').waitFor();
+      assert.equal(await watch.count(),0,'explicit server choice is also restored on restart');
+    }
+    console.log('PASS: Anime, standalone Watch and connected server choices survive restart; confirmed Watch profile is retained.');
+    for(const id of ['stremio-import','nuvio-import']) assert.equal(await sidebar().locator(`[data-name="${id}"]`).count(),0);
+    console.log('PASS: AIOStreams uses an explicit hub chooser; native hero/title previews and their artwork wash are cleared across hub switches, and the server wash returns only in its own workspace.');
+    await page.setViewportSize({ width: 700, height: 820 });
+    await page.locator('[data-ui="mobile-nav"]:visible').waitFor();
+    await noHorizontalOverflow('Narrow Movies settings');
+    const narrowHeader = await settingsPage().locator('[data-ui="page-body"] > :first-child').boundingBox();
+    assert.ok(narrowHeader.y >= 60, 'Narrow Movies settings clear the native drag strip');
+    await capture('43-movies-settings-narrow');
+    const compactTheme = settingsPage().locator('[data-ui="settings-tab"][data-name="theme"]');
+    const compactShortcuts = settingsPage().locator('[data-ui="settings-tab"][data-name="shortcuts"]');
+    await compactTheme.focus();
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => document.activeElement?.getAttribute('data-name') === 'shortcuts');
+    await page.waitForFunction(() => {
+      const row = document.activeElement;
+      if (row?.getAttribute('data-name') !== 'shortcuts') return false;
+      const rect = row.getBoundingClientRect();
+      const dock = row.closest('[data-ui="shell"]').querySelector('[data-ui="mobile-nav"] > :first-child').getBoundingClientRect();
+      return Math.min(dock.top, innerHeight) - rect.bottom >= 7 &&
+        row.contains(document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2));
+    }, undefined, { timeout: 1500, polling: 50 }).catch(async error => {
+      const details=await compactShortcuts.evaluate(row=>({top:row.getBoundingClientRect().top, scrollY:window.scrollY, focused:row===document.activeElement}));
+      throw new Error('Compact Settings focus is not clear of the dock: '+JSON.stringify(details),{cause:error});
+    });
+    assert.equal(await compactShortcuts.evaluate(row => row.matches(':focus-visible')), true,
+      'Tab keeps focus visible above the compact Settings dock');
+    for (const width of [700, 440]) {
+      await page.setViewportSize({ width, height: 820 });
+      await compactTheme.focus();
+      await page.keyboard.press('Tab');
+      const corners = await compactShortcuts.evaluate(row => {
+        const ring = getComputedStyle(row, '::after');
+        const group = row.closest('[data-ui="settings-tab-group"]');
+        const groupStyle = getComputedStyle(group);
+        const groupRadius = parseFloat(groupStyle.borderEndEndRadius);
+        const groupInset = parseFloat(groupStyle.paddingBlockEnd) + parseFloat(groupStyle.borderBlockEndWidth);
+        const rowBox = row.getBoundingClientRect();
+        const nav = row.closest('.tsugi-video-shell').querySelector('[data-ui="mobile-nav"] > .glass-surface');
+        const tab = nav.querySelector('[data-name="account"]');
+        const dock = nav.getBoundingClientRect();
+        const you = tab.getBoundingClientRect();
+        const dockInset = dock.right-you.right;
+        return {
+          ringGeometry:[ring.content,ring.borderBottomStyle,ring.borderBottomWidth,ring.top,ring.right,ring.bottom,ring.left,ring.borderEndEndRadius,groupRadius],
+          focused:document.activeElement===row && row.matches(':focus-visible'),
+          ringInside: ring.content !== 'none' && ring.borderBottomStyle === 'solid' &&
+            parseFloat(ring.borderBottomWidth) >= 2 &&
+            [ring.top,ring.right,ring.bottom,ring.left].every(edge => parseFloat(edge) >= 3) &&
+            Math.abs(parseFloat(ring.borderEndEndRadius)+parseFloat(ring.bottom)+groupInset-groupRadius) <= 1,
+          nextGroupGap:group.parentElement.nextElementSibling.getBoundingClientRect().top-rowBox.bottom,
+          dockCentered:Math.abs(dock.left-(innerWidth-dock.right)) <= 1 && dock.left >= 12,
+          safeBottom:innerHeight-dock.bottom,
+          tabConcentric:dockInset >= 6 &&
+            Math.abs(dockInset-(you.top-dock.top)) <= 1 &&
+            Math.abs(dockInset-(dock.bottom-you.bottom)) <= 1 &&
+            parseFloat(getComputedStyle(tab).borderEndEndRadius) >= you.height/2,
+        };
+      });
+      assert.ok(corners.focused && corners.ringInside && corners.nextGroupGap >= 16,
+        `AIO ${width}px: keyboard ring clears both corners and the next heading: ${JSON.stringify(corners)}`);
+      assert.ok(corners.dockCentered && corners.safeBottom >= 12 && corners.tabConcentric,
+        `AIO ${width}px: dock and active tab share a centered capsule with even insets: ${JSON.stringify(corners)}`);
+      if (screenshotDir) await page.screenshot({path:join(screenshotDir,`aio-settings-keyboard-clear-${width}.png`),animations:'disabled'});
+    }
+    await page.setViewportSize({ width: 700, height: 820 });
+    await settingsPage().locator('[data-ui="settings-tab"][data-name="interface"]').click();
+    const compactInterface = settingsPage().locator('[data-ui="settings-panel"][data-name="interface"]:visible');
+    const compactChoice = compactInterface.locator('.UI-Select__root').first();
+    await compactChoice.waitFor();
+    assert.ok(await compactChoice.evaluate(node => {
+      const field = node.closest('.UI-BasicField__field');
+      const label = field.querySelector('label');
+      const value = node.getBoundingClientRect();
+      return value.width >= field.getBoundingClientRect().width*.95 &&
+        value.top >= label.getBoundingClientRect().bottom &&
+        (getComputedStyle(node.querySelector('[data-ui-dropdown-indicator]')).backgroundImage.match(/radial-gradient/g) ?? []).length === 3;
+    }), 'compact AIO keeps full-width choices beneath their labels with the same indicator');
+    await noHorizontalOverflow('Compact Interface choices');
+    if (screenshotDir) await page.screenshot({path:join(screenshotDir,'aio-settings-interface-700.png'),animations:'disabled'});
+    await compactChoice.focus();
+
+    await page.keyboard.press('Space');
+    await page.getByRole('listbox').waitFor();
+    assert.ok(await page.getByRole('listbox').getByRole('option').count() > 1, 'select exposes real keyboard options');
+    await page.keyboard.press('Escape');
+    await page.getByRole('listbox').waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.activeElement?.matches('.UI-Select__root:focus-visible'));
+    const focusStyle=await compactChoice.evaluate(node=>{
+      const css=getComputedStyle(node);
+      return {style:css.outlineStyle,width:css.outlineWidth,offset:css.outlineOffset};
+    });
+    assert.deepEqual(focusStyle,{style:'solid',width:'2px',offset:'-2px'},
+      'keyboard focus uses one visible inset ring, not nested outlines');
+    if (screenshotDir) await page.screenshot({path:join(screenshotDir,'aio-settings-interface-focus-700.png'),animations:'disabled'});
+    const finalChoice = compactInterface.locator('.UI-Select__root').last();
+    await page.getByRole('listbox', {includeHidden:true}).waitFor({state:'detached'});
+    await page.mouse.move(60, 610);
+    await page.mouse.wheel(0, 1200);
+    const lastRow = await finalChoice.evaluate(async node => {
+      const deadline = performance.now() + 1000;
+      // The compact route can still be settling after the select restores
+      // focus. Measure the settled scroll and hit test, not the pre-paint frame.
+      for (;;) {
+        const choice = node.getBoundingClientRect();
+        const dock = document.querySelector('[data-ui="mobile-nav"]').getBoundingClientRect();
+        const clear = dock.top - choice.bottom;
+        const clickable = node.contains(document.elementFromPoint(choice.left + choice.width/2, choice.top + choice.height/2));
+        if ((clear >= 8 && clickable) || performance.now() >= deadline) return {clear,clickable};
+        await new Promise(resolve => requestAnimationFrame(resolve));
+      }
+    });
+    assert.ok(lastRow.clear >= 8 && lastRow.clickable, 'the final Interface choice scrolls clear of the mobile dock: '+JSON.stringify(lastRow));
+    if (screenshotDir) await page.screenshot({path:join(screenshotDir,'aio-settings-interface-scrolled-700.png'),animations:'disabled'});
+    await finalChoice.click();
+    await page.getByRole('listbox').waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('listbox').waitFor({state:'hidden'});
+    await compactInterface.getByRole('button',{name:'Back',exact:true}).click();
+    await settingsPage().getByRole('searchbox',{name:'Search settings'}).waitFor();
+    console.log('PASS: connected Settings choices align at desktop width and stay keyboard- and pointer-accessible above the mobile dock at 700px.');
+
+    await page.locator('[data-ui="mobile-nav"] button[aria-label="Account"]').click();
+    const account = page.locator('[data-ui="account-menu"]');
+    await account.waitFor();
+    for (const id of ['music', 'read', 'vault', 'all-media', 'streaming-hubs']) assert.equal(await account.locator(`[data-name="${id}"]`).count(), 1, `Narrow Movies menu keeps ${id} accessible`);
+    for(const id of ['discover','anime-hub','addon-library','stremio-import','nuvio-import']) assert.equal(await account.locator(`[data-name="${id}"]`).count(),0);
+    await account.locator('[data-name="music"]').click();
+    await page.locator('.tsugi-music-root:visible').waitFor();
+    console.log('PASS: narrow Movies navigation retains all media destinations and opens Music.');
+
+    await page.setViewportSize({width:2048,height:1124});
+    await page.goto(`${origin}/?signed-out-fixture=1#/`);
+    const entry = page.locator('[data-page="sign-in"][data-name="user-picker"]:visible');
+    await entry.getByRole('heading',{name:"Who's watching?",exact:true}).waitFor();
+    const panel = entry.locator('.tsugi-profile-desk-panel');
+    assert.ok(await panel.evaluate(node=>getComputedStyle(node).backdropFilter.includes('blur') &&
+      getComputedStyle(node.closest('[data-desk-wallpaper]'),'::before').backgroundImage.includes('home-ocean.jpg')));
+    const profile = entry.getByRole('button',{name:'Original movie viewer',exact:true});
+    const masthead = entry.locator('.tsugi-streaming-mast.tsugi-profile-mast');
+    const navLabels = ['Tsugi Home','Tsugi updates','App settings'];
+    const assertProfileWithoutTile = async () => {
+      const styles = await profile.evaluate(button => {
+        const surface = getComputedStyle(button);
+        const focusFrame = getComputedStyle(button.querySelector('[data-focus-frame]'));
+        const avatar = getComputedStyle(button.querySelector('[data-ui="avatar"]'));
+        return { background:surface.backgroundColor, border:surface.borderTopWidth, outline:surface.outlineStyle, radius:focusFrame.borderTopLeftRadius, avatarRadius:avatar.borderTopLeftRadius };
+      });
+      assert.equal(styles.background,'rgba(0, 0, 0, 0)','profile has no background tile');
+      assert.equal(styles.border,'0px','profile does not have a square frame');
+      assert.equal(styles.outline,'none','profile never draws an outer outline');
+      assert.equal(styles.radius,'30%','profile focus follows the rounded avatar');
+      assert.equal(styles.avatarRadius,'30%','avatar uses the Watch rail proportions, not a circle');
+    };
+    const assertMasthead = async (width, compact=false) => {
+      await masthead.waitFor();
+      const bounds=[];
+      for (const label of navLabels) {
+        const button=masthead.getByRole('button',{name:label,exact:true});
+        await button.waitFor();
+        bounds.push(await button.boundingBox());
+        assert.equal(await button.evaluate(node=>getComputedStyle(node).backgroundColor),'rgba(0, 0, 0, 0)','header controls do not paint a tile at rest');
+      }
+      assert.ok(bounds.every(({x,y,width:w,height:h})=>x>=0&&y>=36&&w>=44&&h>=44&&x+w<=width),'masthead targets fit below the window buttons');
+      assert.ok(bounds.slice(1).every((rect,i)=>rect.x>=bounds[i].x+bounds[i].width-0.5),'brand and utilities remain ordered without overlapping');
+      assert.ok(bounds.every(rect=>Math.abs(rect.y-bounds[0].y)<1),'header controls share the same baseline');
+      const crumbs=masthead.getByRole('navigation',{name:'Watch',exact:true});
+      assert.equal(await crumbs.getByText('Watch',{exact:true}).textContent(),'Watch');
+      assert.equal(await crumbs.locator('[aria-current="page"]').textContent(),'AIOStreams');
+      assert.equal(await masthead.locator('.tsugi-brand-wordmark:visible').count(),1,'reuse the Streaming hubs wordmark, not the square logo');
+      assert.equal(await page.locator('.tsugi-entry-media-nav:visible').count(),0,'do not render the old boxy navigation above the approved header');
+      if (!compact) {
+        assert.ok(await masthead.evaluate(node=>getComputedStyle(node).backdropFilter.includes('blur')),'header uses the Streaming hubs glass treatment');
+        assert.equal(await masthead.getByRole('button',{name:'App settings',exact:true}).getByText('App settings',{exact:true}).isVisible(),true,'desktop keeps utility labels');
+      }
+    };
+    await profile.waitFor();
+    await entry.getByRole('button',{name:'Change server',exact:true}).waitFor();
+    await assertProfileWithoutTile();
+    await assertMasthead(2048);
+    const settingsUtility=masthead.getByRole('button',{name:'App settings',exact:true});
+    await settingsUtility.hover();
+    assert.notEqual(await settingsUtility.evaluate(node=>getComputedStyle(node).backgroundColor),'rgba(0, 0, 0, 0)','hover provides feedback without a persistent tile');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await profile.hover();
+    await assertProfileWithoutTile();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-ui="user-picker-user"] [data-focus-frame]')).translate==='0px -2px');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await profile.locator('[data-focus-frame]').evaluate(node=>getComputedStyle(node).translate),'none','reduced motion disables the hovered avatar lift');
+    await page.mouse.move(8,160);
+    await page.keyboard.press('Tab');
+    await profile.focus();
+    assert.ok(await profile.locator('[data-focus-frame]').evaluate(node=>getComputedStyle(node).outlineStyle==='solid' &&
+      getComputedStyle(node).outlineWidth==='2px'),'keyboard focus follows the avatar rather than the old tile');
+    await profile.evaluate(node=>node.blur());
+    if(screenshotDir) await page.screenshot({path:join(screenshotDir,'aio-profile-desk-2048.png'),animations:'disabled'});
+    await page.setViewportSize({width:480,height:800});
+    await noHorizontalOverflow('Compact AIO profile desk');
+    await assertMasthead(480,true);
+    await assertProfileWithoutTile();
+    const compactButtons = await entry.locator('[data-ui="sign-in-links"] button').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+    assert.ok(compactButtons.every(rect=>rect.width>=44&&rect.height>=44&&rect.right<=480),'compact sign-in buttons stay readable and reachable');
+    if(screenshotDir) await page.screenshot({path:join(screenshotDir,'aio-profile-desk-480.png'),animations:'disabled'});
+    await page.setViewportSize({width:360,height:720});
+    await noHorizontalOverflow('Narrow AIO profile desk');
+    await assertMasthead(360,true);
+    await page.setViewportSize({width:480,height:800});
+    await masthead.getByRole('button',{name:'App settings',exact:true}).click();
+    await page.locator('.tsugi-app-settings-dialog:visible').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.tsugi-app-settings-dialog:visible').waitFor({state:'hidden'});
+    await masthead.getByRole('button',{name:'Tsugi updates',exact:true}).click();
+    await page.getByRole('region',{name:'Tsugi updates',exact:true}).waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.tsugi-app-settings-dialog:visible').waitFor({state:'hidden'});
+    await page.mouse.move(8,160);
+    await profile.press('Enter');
+    const selectedProfileForm=page.locator('[data-page="sign-in"][data-name="sign-in"]:visible');
+    await selectedProfileForm.getByRole('heading',{name:'Original movie viewer',exact:true}).waitFor();
+    await selectedProfileForm.locator('input[type="password"]').waitFor();
+    await selectedProfileForm.getByRole('button',{name:'Back',exact:true}).click();
+    await profile.waitFor();
+    await entry.getByRole('button',{name:'Other profile',exact:true}).click();
+    await page.locator('[data-page="sign-in"][data-name="sign-in"] input').first().waitFor();
+    await page.getByRole('button',{name:'Back',exact:true}).click();
+    await entry.getByRole('button',{name:'Quick Connect',exact:true}).click();
+    await page.locator('[data-ui="quick-connect-code"]').getByText('654321',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Back',exact:true}).click();
+    await entry.getByRole('heading',{name:"Who's watching?",exact:true}).waitFor();
+    console.log('PASS: AIO sign-in reuses the Home wallpaper and the Streaming hubs masthead, profile avatars have no surrounding tile, and desktop/compact navigation, focus, manual sign-in and Quick Connect work.');
+    assert.deepEqual([...unexpected], [], 'All fixture server requests are deliberate');
+    assert.deepEqual(failures, [], 'Connected Movie routes and media switches raise no browser errors');
+  } catch (error) {
+    await capture('movies-layout-failure').catch(captureError=>console.warn('Could not capture Movies layout failure:',captureError.message));
+    throw error;
+  } finally {
+    await page.close();
+  }
+}

@@ -8,8 +8,9 @@ import {
 } from '@tanstack/react-router';
 import { cn } from '@aiostreams/ui/core/styling';
 import { currentWash } from '@/lib/artwork/background';
+import { currentHost } from '@/lib/hosts';
 import { pageOpening } from '@/lib/page-open';
-import { PageSearch, PageShown } from '@/lib/page-shown';
+import { PageSearch, PageShown, usePageShown } from '@/lib/page-shown';
 import { PageScroll } from './page-scroll';
 
 export type PageView = (match: {
@@ -96,12 +97,16 @@ const StackPage = React.memo(function StackPage({
   open,
   shown,
   backTo,
+  underSearch,
+  isSearchOverlay,
   className,
 }: {
   entry: Entry;
   open: boolean;
   shown: boolean;
   backTo: boolean;
+  underSearch: boolean;
+  isSearchOverlay: boolean;
   className: string;
 }) {
   return (
@@ -115,8 +120,9 @@ const StackPage = React.memo(function StackPage({
       inert={!open}
       className={cn(
         className,
-        !open &&
-          'absolute inset-x-0 top-0 [content-visibility:hidden] supports-[not_(content-visibility:hidden)]:invisible'
+        !open && !underSearch &&
+          'invisible absolute inset-x-0 top-0 [content-visibility:hidden]',
+        isSearchOverlay && 'absolute inset-x-0 top-0'
       )}
     >
       <PageShown.Provider value={open && shown}>
@@ -124,7 +130,7 @@ const StackPage = React.memo(function StackPage({
           {entry.view}
         </PageSearch.Provider>
       </PageShown.Provider>
-      {open && shown && <PageScroll />}
+      {open && shown && !isSearchOverlay && <PageScroll />}
     </motion.div>
   );
 });
@@ -140,6 +146,7 @@ export function PageStack({
   className: string;
   covered: boolean;
 }) {
+  const workspaceShown = usePageShown();
   const router = useRouter();
   const location = useRouterState({ select: (s) => s.location });
   const [state, setState] = React.useState<{
@@ -164,13 +171,16 @@ export function PageStack({
   );
   const open = stack.at(-1);
   const back = stack.find((e) => e.index === (open?.index ?? 0) - 1);
+  const searchOverlay = currentHost().name === 'desktop' && open?.pathname === '/search' && back?.pathname !== '/search';
   return stack.map((entry) => (
     <StackPage
       key={entry.id}
       entry={entry}
       open={entry === open}
-      shown={!covered}
+      shown={workspaceShown && !covered}
       backTo={entry === back}
+      underSearch={searchOverlay && entry === back}
+      isSearchOverlay={searchOverlay && entry === open && !!back}
       className={className}
     />
   ));

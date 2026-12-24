@@ -3,10 +3,18 @@
 mod links;
 mod logging;
 mod media;
+#[cfg(windows)]
+mod music_launch;
+#[cfg(windows)]
+mod music_drag;
 mod placement;
 mod platform;
 mod shell;
 mod updates;
+#[cfg(windows)]
+mod reading;
+#[cfg(windows)]
+mod tsugi_update;
 
 use std::cell::RefCell;
 use std::path::{Component, Path, PathBuf};
@@ -15,8 +23,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use aiostreams_desktop_core::bridge::{Inbound, Outbound, PROTOCOL_VERSION, VideoFrame, origin};
+#[cfg(windows)]
+use aiostreams_desktop_core::bridge::RestorePreviewInvalidation;
 use aiostreams_desktop_core::downloads::{self, Downloads};
-use aiostreams_desktop_core::engine;
 use aiostreams_desktop_core::external::{self, External};
 use aiostreams_desktop_core::playback::{self, PlayerState};
 use aiostreams_desktop_core::player::Player;
@@ -25,26 +34,70 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use updates::{Command, Updater};
 
+#[cfg(windows)]
+fn reader_webview_supported() -> bool { aiostreams_desktop_core::read_runtime::source_webview_available() }
+#[cfg(not(windows))]
+fn reader_webview_supported() -> bool { false }
+
 #[derive(Debug)]
 pub enum UserEvent {
     Emit(String),
     Fullscreen(Option<bool>),
     Pip(Option<bool>),
+    MusicFloating(bool),
+    MusicFloatingState(aiostreams_desktop_core::bridge::MusicFloatingSnapshot),
+    #[cfg(windows)]
+    MusicTaskbarState(Option<aiostreams_desktop_core::bridge::MusicTaskbarState>),
+    #[cfg(windows)]
+    MusicDesktopPreferences(Option<aiostreams_desktop_core::bridge::MusicDesktopPreferences>),
+    #[cfg(windows)]
+    ShowTrayMenu,
+    #[cfg(windows)]
+    RestoreFromTray,
+    #[cfg(windows)]
+    MusicBrowserMeter(String),
+    #[cfg(windows)]
+    MusicFloatingInput(u64, aiostreams_desktop_core::bridge::MusicFloatingRequest),
+    #[cfg(windows)]
+    OpenCommunity { request: String, key: String, html: String },
+    #[cfg(windows)]
+    ReadSourceWebview { request: String, viewer: aiostreams_desktop_core::read_runtime::SourceWebview },
+    #[cfg(windows)]
+    TsugiInstallRequested(String),
+    #[cfg(windows)]
+    TsugiInstallPrepared(String, Result<(tsugi_update::Handoff, Option<reading::ReaderUpdateGuard>), &'static str>),
     VideoFrame(Option<VideoFrame>),
     Minimize,
     Close,
+    /// Explicit notification-area Exit never follows the window-close preference.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    ForceClose,
+    #[cfg(windows)]
+    RestoreIfTrayUnavailable,
     /// The player closed after the window did.
     Closed,
     Sync,
     Drag,
     Resize(Edge),
     ToggleMaximize,
+    #[cfg(windows)]
+    WatchHomeWindowFrames { active: bool, overlap_replacement: bool },
+    #[cfg(windows)]
+    PrepareWindowRestore {
+        opportunistic: bool,
+        invalidate: bool,
+        reason: Option<RestorePreviewInvalidation>,
+    },
     WindowState,
     WindowButtons(bool),
     #[cfg(target_os = "macos")]
     FullscreenLeft,
     Link(String),
     LinksReady,
+    #[cfg(windows)]
+    WindowsLaunch(platform::Launch),
+    #[cfg(windows)]
+    MusicOriginal(String, aiostreams_desktop_core::bridge::MusicOriginalAction),
     ChoosePlayer(external::Kind),
     ChooseDownloadFolder,
 }
@@ -63,6 +116,9 @@ pub struct Args {
     devtools: bool,
     debug_port: Option<u16>,
     link: Option<String>,
+    #[cfg(windows)]
+    music_file: Option<PathBuf>,
+    check_reading_setup: bool,
 }
 
 fn args() -> Args {
@@ -72,18 +128,31 @@ fn args() -> Args {
         devtools: cfg!(debug_assertions),
         debug_port: None,
         link: None,
+        #[cfg(windows)]
+        music_file: None,
+        check_reading_setup: false,
     };
-    let mut it = std::env::args().skip(1);
+    let mut it = std::env::args_os().skip(1);
     while let Some(arg) = it.next() {
-        match arg.as_str() {
-            "--web" => args.web = it.next(),
+        match arg.to_str().unwrap_or("") {
+            "--web" => args.web = it.next().and_then(|value| value.into_string().ok()),
             "--web-dir" => args.web_dir = it.next().map(PathBuf::from),
             "--devtools" => args.devtools = true,
-            "--remote-debugging-port" => args.debug_port = it.next().and_then(|p| p.parse().ok()),
-            _ => match links::accept(&arg) {
-                Some(link) => args.link = Some(link),
-                None => log::warn!("unknown argument {arg}"),
-            },
+            "--check-reading-setup" => args.check_reading_setup = true,
+            "--prepare-reading" => {},
+            "--remote-debugging-port" => args.debug_port = it.next().and_then(|p| p.to_str()?.parse().ok()),
+            _ => {
+                if let Some(link) = arg.to_str().and_then(links::accept) {
+                    args.link = Some(link);
+                    continue;
+                }
+                #[cfg(windows)]
+                if args.music_file.is_none() && music_launch::is_audio_argument(Path::new(&arg)) {
+                    args.music_file = Some(arg.into());
+                    continue;
+                }
+                log::warn!("ignored an unsupported launch argument");
+            }
         }
     }
     args
@@ -91,15 +160,40 @@ fn args() -> Args {
 
 fn app_dir(base: Option<PathBuf>) -> PathBuf {
     base.unwrap_or_else(std::env::temp_dir)
-        .join("AIOStreams Desktop")
+        .join("TSUGI Kai")
 }
 
 /// A portable copy's own folder. Velopack runs the app from `<root>/current`,
 /// which each update replaces, and marks a portable root with `.portable`.
 fn portable_root() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    let root = exe.parent()?.parent()?;
-    root.join(".portable").is_file().then(|| root.to_path_buf())
+    let payload = exe.parent()?;
+    if cfg!(windows) && !payload.file_name().is_some_and(|name| name == "current") { return None; }
+    let root = payload.parent()?;
+    (root.join(".portable").is_file() && aiostreams_desktop_core::release_check::local_identity(root).1.is_some()).then(|| root.to_path_buf())
+}
+
+/// A conventional installer retains the current/ payload but never marks
+/// the installed application portable. Personal data lives outside it.
+fn installed_root() -> Option<PathBuf> {
+    if !cfg!(windows) { return None; }
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    if dir.file_name()?.to_str()? != "current" { return None; }
+    let root = dir.parent()?;
+    if root.join(".portable").exists() || aiostreams_desktop_core::release_check::local_identity(root).1.is_none() { return None; }
+    let marker = std::fs::read(root.join(".tsugi-kai-installed")).ok()?;
+    (marker.as_slice() == b"TSUGI-KAI-INSTALLATION-1\n").then(|| root.to_path_buf())
+}
+
+fn tsugi_package_root() -> Option<PathBuf> {
+    portable_root().or_else(installed_root)
+}
+
+fn installed_data_dir() -> PathBuf {
+    dirs::data_local_dir()
+        .unwrap_or_else(|| platform::fatal("The Windows user data directory is unavailable."))
+        .join("TSUGI Kai")
 }
 
 /// Beside the app or libmpv, or in a macOS bundle's Resources beside either.
@@ -154,6 +248,7 @@ fn content_type(path: &Path) -> &'static str {
         "html" => "text/html; charset=utf-8",
         "js" | "mjs" => "text/javascript; charset=utf-8",
         "css" => "text/css; charset=utf-8",
+        "wasm" => "application/wasm",
         "json" | "map" => "application/json",
         "svg" => "image/svg+xml",
         "png" => "image/png",
@@ -228,8 +323,6 @@ pub struct Paths {
     download_folder: PathBuf,
     /// The upscaling shader, which mpv only reads from a file.
     upscaling_hook: PathBuf,
-    /// The torrent engine's state and disk cache.
-    torrents: PathBuf,
 }
 
 pub struct App {
@@ -251,43 +344,14 @@ fn about() -> String {
     )
 }
 
-fn player_declaration() -> serde_json::Value {
-    let mut features = vec![
-        "audio",
-        "chapters",
-        "stats",
-        "headers",
-        "upscaling",
-        "anyFormat",
-        "miniPlayer",
-        "launch",
-    ];
-    if platform::PIP {
-        features.extend(["pictureInPicture", "pipControls"]);
-    }
-    let mut options = vec![
-        "mpv-folder",
-        "cache-size",
-        "hardware-decoding",
-        "dolby-vision",
-        "audio-device",
-        "audio-channels",
-        "passthrough",
-        "dialogue-boost",
-        "night-mode",
-        "audio-delay",
-    ];
-    if cfg!(target_os = "macos") {
-        options.push("video-output");
-    }
-    serde_json::json!({ "features": features, "options": options })
+fn media_planner_preview() -> bool {
+    cfg!(windows) && option_env!("TSUGI_MEDIA_PLANNER_PREVIEW") == Some("1")
 }
 
-fn bridge_script(web: &Path) -> String {
-    let shared = std::fs::read_to_string(web.join("bridge.js")).unwrap_or_else(|e| {
-        platform::fatal(&format!("The web app's bridge.js could not be read: {e}"))
-    });
-    let own = include_str!("bridge.js")
+fn bridge_script(reading: bool, reading_setup: bool, backup_store: bool, tsugi_release_check: bool, tsugi_release_install: bool) -> String {
+    let identity = tsugi_release_check.then(tsugi_package_root).flatten()
+        .map(|root| aiostreams_desktop_core::release_check::local_identity(&root)).unwrap_or_default();
+    include_str!("bridge.js")
         .replace("__PROTOCOL__", &PROTOCOL_VERSION.to_string())
         .replace(
             "__VERSION__",
@@ -297,7 +361,33 @@ fn bridge_script(web: &Path) -> String {
             "__PLATFORM__",
             &serde_json::to_string(platform::PLATFORM).unwrap(),
         )
-        .replace("__PLAYER__", &player_declaration().to_string())
+        .replace("__PIP__", &platform::PIP.to_string())
+        .replace("__READING__", &reading.to_string())
+        .replace("__READING_WEBVIEW__", if cfg!(windows) && reader_webview_supported() { "true" } else { "false" })
+        .replace("__READING_SETUP__", &reading_setup.to_string())
+        .replace("__BACKUP_STORE__", &backup_store.to_string())
+        .replace("__MEDIA_PLANNER_PREVIEW__", &media_planner_preview().to_string())
+        .replace("__TRAKT_TRACKING__", {
+            #[cfg(windows)]
+            { if backup_store && aiostreams_desktop_core::trakt::Client::configured().is_some() { "true" } else { "false" } }
+            #[cfg(not(windows))]
+            { "false" }
+        })
+        .replace("__TRAKT_HYPE__", {
+            #[cfg(windows)]
+            { if backup_store && aiostreams_desktop_core::trakt_hype::client_id().is_some() { "true" } else { "false" } }
+            #[cfg(not(windows))]
+            { "false" }
+        })
+        .replace("__COMMUNITY_MEDIA_THREADS__", if cfg!(windows) && backup_store &&
+            aiostreams_desktop_core::community::Community::configured().is_some_and(|config| config.media_threads()) { "true" } else { "false" })
+        .replace("__COMMUNITY_THREADS__", &serde_json::to_string(&if cfg!(windows) && backup_store {
+            aiostreams_desktop_core::community::Community::configured().map(|config| config.thread_keys().map(str::to_owned).collect::<Vec<_>>()).unwrap_or_default()
+        } else { Vec::new() }).unwrap())
+        .replace("__TSUGI_RELEASE_CHECK__", &tsugi_release_check.to_string())
+        .replace("__TSUGI_RELEASE_INSTALL__", &tsugi_release_install.to_string())
+        .replace("__TSUGI_INSTALLED_VERSION__", &serde_json::to_string(&identity.0).unwrap())
+        .replace("__TSUGI_INSTALLED_COMMIT__", &serde_json::to_string(&identity.1).unwrap())
         .replace(
             "__DEVICE__",
             &serde_json::to_string(&platform::device_name()).unwrap(),
@@ -305,38 +395,133 @@ fn bridge_script(web: &Path) -> String {
         .replace(
             "__HOURS24__",
             &platform::hours24().map_or("undefined".into(), |on| on.to_string()),
-        );
-    format!("(() => {{\n{shared}\n{own}\n}})();")
+        )
 }
 
 fn main() {
-    // Runs Velopack's install and update hooks, which exit when they are the reason for this launch.
-    let mut velopack = velopack::VelopackApp::build();
-    // Only an installed copy claims the scheme, so a portable one never takes it over.
+    // Check the actual process AppUserModelID without opening a window,
+    // changing user data, acquiring a lock or starting an updater.
     #[cfg(windows)]
     {
-        velopack = velopack
-            .on_after_install_fast_callback(|_| platform::register_links())
-            .on_after_update_fast_callback(|_| platform::register_links())
-            .on_before_uninstall_fast_callback(|_| platform::unregister_links());
+        let mut probe_args = std::env::args_os().skip(1);
+        if probe_args.by_ref().any(|arg| arg == "--check-windows-app-id") {
+            let matches = probe_args.next().is_some_and(|expected| {
+                expected.to_str().is_some_and(|id| platform::claim_app_id() && platform::current_app_id_matches(id))
+            });
+            std::process::exit(if matches { 0 } else { 2 });
+        }
     }
-    velopack.run();
     #[cfg(windows)]
-    platform::claim_app_id();
+    if std::env::args_os().any(|arg| arg == "--check-tsugi-installation") {
+        std::process::exit(if installed_root().is_some() && dirs::data_local_dir().is_some() { 0 } else { 2 });
+    }
+    #[cfg(windows)]
+    if std::env::args_os().any(|arg| arg == "--check-media-tools") {
+        std::process::exit(if aiostreams_desktop_core::media_tools::installed_ready() { 0 } else { 2 });
+    }
+    #[cfg(windows)]
+    if std::env::args_os().any(|arg| arg == "--check-vault-engine") {
+        std::process::exit(if aiostreams_desktop_core::vault_engine::installed_binary().is_some() { 0 } else { 2 });
+    }
+    // Diagnostic used by the portable launcher and CI. It uses the same
+    // eligibility and path checks as the real shell, without starting a JVM
+    // or acquiring a data-directory lock.
+    #[cfg(windows)]
+    if std::env::args_os().any(|arg| arg == "--check-reading-setup") {
+        let args = args();
+        let web = args.web.is_none().then(|| web_dir(&args));
+        let code = if reading::bundled_runtime(&args, web.as_deref()).is_some() {
+            0
+        } else if reading::bundled_read_section(&args, web.as_deref()) {
+            2
+        } else {
+            3
+        };
+        std::process::exit(code);
+    }
+    // Assert the same capability the desktop bridge advertises, before
+    // opening any window or reading a profile.
+    #[cfg(windows)]
+    if std::env::args_os().any(|arg| arg == "--check-reader-webview") {
+        std::process::exit(if reader_webview_supported() { 0 } else { 2 });
+    }
+    // Validate the embedded Kotatsu registry using the actual executable's
+    // adjacent JARs and the same pinned Java setup as the Reader. Do not
+    // start a source session, read any profile, or accept a data path.
+    #[cfg(windows)]
+    if std::env::args_os().any(|arg| arg == "--check-kotatsu-read-setup") {
+        let args = args();
+        let web = args.web.is_none().then(|| web_dir(&args));
+        let code = if let Some(runtime) = reading::bundled_runtime(&args, web.as_deref()) {
+            let time = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+            let temporary = std::env::temp_dir()
+                .join(format!("tsugi-kotatsu-package-check-{}-{time}", std::process::id()));
+            if std::fs::create_dir(&temporary).is_err() {
+                3
+            } else {
+                let stopped = std::sync::atomic::AtomicBool::new(false);
+                let result = aiostreams_desktop_core::read_redo::packaged_registry(
+                    &runtime, &temporary.join("reader-redo"), &stopped,
+                ).and_then(|registry| registry.project());
+                let verified = result.is_ok_and(|value| {
+                    let total = value.get("totalCount").and_then(serde_json::Value::as_u64);
+                    let count = value.get("nodes").and_then(serde_json::Value::as_array)
+                        .map(|nodes| nodes.len() as u64);
+                    total.is_some_and(|total| total > 1000 && count == Some(total))
+                });
+                let cleaned = std::fs::remove_dir_all(&temporary).is_ok();
+                if verified && cleaned { 0 } else { 3 }
+            }
+        } else {
+            2
+        };
+        std::process::exit(code);
+    }
+    // CI exercises the same hidden native preparation operation used by the
+    // Read setup button. This never runs arbitrary arguments as commands.
+    #[cfg(windows)]
+    if std::env::args_os().any(|arg| arg == "--prepare-reading") {
+        let args = args();
+        let web = args.web.is_none().then(|| web_dir(&args));
+        let result = reading::bundled_runtime_path(&args, web.as_deref())
+            .ok_or("Reading is unavailable in this package.")
+            .and_then(|runtime| reading::prepare_runtime(&runtime, &std::sync::atomic::AtomicBool::new(false)));
+        std::process::exit(if result.is_ok() { 0 } else { 1 });
+    }
+    // Runs Velopack's install and update hooks, which exit when they are the reason for this launch.
+    // Kai is an Inno package. Never take the shared AIOStreams URL handler
+    // away from an existing regular TSUGI or AIOStreams installation.
+    velopack::VelopackApp::build().run();
+    #[cfg(windows)]
+    let app_id_claimed = platform::claim_app_id();
     let portable = portable_root();
-    let (config_dir, data_dir) = match &portable {
-        Some(root) => (root.join("data"), root.join("data")),
-        None => (app_dir(dirs::config_dir()), app_dir(dirs::data_local_dir())),
+    let installed = installed_root();
+    let (config_dir, data_dir) = match (&portable, &installed) {
+        (Some(root), _) => (root.join("data"), root.join("data")),
+        (None, Some(_)) => {
+            let data = installed_data_dir();
+            (data.clone(), data)
+        }
+        (None, None) => (app_dir(dirs::config_dir()), app_dir(dirs::data_local_dir())),
     };
-    let download_folder = match (&portable, dirs::video_dir()) {
-        (None, Some(videos)) => videos.join("AIOStreams"),
+    let download_folder = match (&portable, &installed, dirs::video_dir()) {
+        (None, None, Some(videos)) => videos.join("TSUGI Kai"),
         _ => data_dir.join("downloads"),
     };
     let logs = data_dir.join("logs");
     let log_file = logging::init(&logs);
+    #[cfg(windows)]
+    if !app_id_claimed {
+        log::warn!("Could not set the Windows application identity");
+    }
     log::info!("starting {}", about());
     let args = args();
-    let Some(_instance) = platform::claim_instance(&data_dir, args.link.as_deref()) else {
+    #[cfg(windows)]
+    let instance = platform::claim_instance(&data_dir, args.link.as_deref(), args.music_file.as_deref());
+    #[cfg(not(windows))]
+    let instance = platform::claim_instance(&data_dir, args.link.as_deref());
+    let Some(_instance) = instance else {
         log::info!("already running; brought its window forward");
         return;
     };
@@ -349,9 +534,7 @@ fn main() {
         unsafe { std::env::set_var("WEBKIT_INSPECTOR_HTTP_SERVER", format!("127.0.0.1:{port}")) };
     }
 
-    let bundled = web_dir(&args);
-    let bridge = bridge_script(&bundled);
-    let web = args.web.is_none().then_some(bundled);
+    let web = args.web.is_none().then(|| web_dir(&args));
     let start_url = args.web.clone().unwrap_or_else(|| platform::APP_URL.into());
     log::info!(
         "paths web={} data={}",
@@ -373,8 +556,19 @@ fn main() {
         downloads: data_dir.join("downloads.json"),
         download_folder,
         upscaling_hook: data_dir.join("upscaling.glsl"),
-        torrents: data_dir.join("torrents"),
     });
+    // Reading is available only to the exact bundled page, not a remote
+    // --web page, a replacement web directory, or a debug session.
+    #[cfg(windows)]
+    let reading = reading::bundled_runtime(&args, web.as_deref()).is_some();
+    #[cfg(windows)]
+    let reading_setup = reading::bundled_read_section(&args, web.as_deref());
+    #[cfg(windows)]
+    let backup_store = reading::bundled_directory(&args, web.as_deref()).is_some();
+    #[cfg(not(windows))]
+    let (reading, reading_setup, backup_store) = (false, false, false);
+    let tsugi_release_check = backup_store && (portable.is_some() || installed.is_some()) && cfg!(target_arch = "x86_64");
+    log::info!("reading section={reading_setup} runtime_ready={reading}");
     shell::run(App {
         args,
         web,
@@ -382,7 +576,7 @@ fn main() {
         app_origin,
         data_dir,
         paths,
-        bridge,
+        bridge: bridge_script(reading, reading_setup, backup_store, tsugi_release_check, tsugi_release_check && installed.is_some()),
     });
 }
 
@@ -417,7 +611,7 @@ pub fn start_player(
     let mut defaults: Vec<(&str, String)> = vec![
         ("config-dir", mpv_dir.to_string_lossy().into_owned()),
         ("config", "yes".into()),
-        ("audio-client-name", "AIOStreams".into()),
+        ("audio-client-name", "TSUGI Kai".into()),
         // `%23%` quotes the next 23 characters, whose commas would split the option.
         (
             "stream-lavf-o",
@@ -511,11 +705,6 @@ pub fn start_downloads(paths: &Paths, emit: impl Fn(Outbound) + Send + 'static) 
     Downloads::start(paths.downloads.clone(), paths.download_folder.clone(), emit)
 }
 
-/// `emit` is called on the torrent worker's thread.
-pub fn start_torrents(paths: &Paths, emit: impl Fn(Outbound) + Send + 'static) {
-    engine::start(paths.torrents.clone(), emit)
-}
-
 const SUBTITLE_TYPES: &[&str] = &["srt", "vtt", "ass", "ssa", "sub", "sup"];
 const MAX_SUBTITLE_BYTES: usize = 10 << 20;
 const MAX_PAGE_TEXT: usize = 4000;
@@ -540,26 +729,6 @@ fn save_subtitle(dir: &Path, name: &str, data: &str) -> Result<PathBuf, String> 
     ));
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
     Ok(path)
-}
-
-const MAX_FONT_BYTES: usize = 20 << 20;
-
-/// In mpv's fonts folder, where libass looks for fonts.
-fn keep_font(mpv: &Path, data: Option<&str>) -> Result<(), String> {
-    let dir = mpv.join("fonts");
-    let path = dir.join("subtitle-font");
-    let Some(data) = data else {
-        return match std::fs::remove_file(&path) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
-            _ => Ok(()),
-        };
-    };
-    let bytes = BASE64.decode(data).map_err(|e| e.to_string())?;
-    if bytes.len() > MAX_FONT_BYTES {
-        return Err("too big".into());
-    }
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    std::fs::write(&path, bytes).map_err(|e| e.to_string())
 }
 
 /// Keeps the display on while a file plays.
@@ -594,6 +763,73 @@ impl Awake {
     }
 }
 
+/// Replacing Watch playback is a consequence of an accepted load, not of its request.
+fn vault_video_open_reply(
+    request: String,
+    attempt: impl FnOnce() -> bool,
+    on_accepted: impl FnOnce(),
+) -> Option<Outbound> {
+    if request.is_empty() || request.len() > 128 ||
+        !request.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-') {
+        return None;
+    }
+    let accepted = attempt();
+    if accepted { on_accepted(); }
+    Some(Outbound::VaultVideoOpened { request, accepted })
+}
+
+#[cfg(windows)]
+fn try_open_vault_video(player: Option<&Player>, downloads: &Downloads, id: &str, start_ms: u32) -> bool {
+    if start_ms > 604_800_000 { return false; }
+    (|| {
+        let p = player?;
+        let path = downloads.vault_video_path(id)?;
+        let url = path.to_str()?.to_owned();
+        let load = playback::Load { url: url.clone(), headers: Default::default(), start_ms: f64::from(start_ms),
+            append: false, live: false, audio_languages: Vec::new(), subtitle_languages: Vec::new(),
+            subtitle_mode: playback::SubtitleMode::Default };
+        p.load(&load, &|candidate| candidate == url.as_str()).ok()?;
+        p.stop_music_audio();
+        Some(())
+    })().is_some()
+}
+
+#[cfg(test)]
+mod vault_video_handoff_tests {
+    use super::{Outbound, vault_video_open_reply};
+    use std::cell::{Cell, RefCell};
+
+    #[test]
+    fn refused_vault_open_keeps_watch_identity_and_pending_subtitle_grant() {
+        let active_watch = Cell::new(Some((3, "series", "episode")));
+        let pending_grant = Cell::new(true);
+        let response = vault_video_open_reply("vault-request".into(), || false, || {
+            active_watch.set(None);
+            pending_grant.set(false);
+        });
+        assert!(matches!(response, Some(Outbound::VaultVideoOpened { accepted: false, .. })));
+        assert_eq!(active_watch.get(), Some((3, "series", "episode")));
+        assert!(pending_grant.get());
+    }
+
+    #[test]
+    fn successful_load_hands_off_before_acknowledgement() {
+        let order = RefCell::new(Vec::new());
+        let reply = vault_video_open_reply("vault-request".into(), || {
+            order.borrow_mut().push("load");
+            true
+        }, || order.borrow_mut().push("clear-watch"));
+        assert!(matches!(reply, Some(Outbound::VaultVideoOpened { request, accepted: true }) if request == "vault-request"));
+        assert_eq!(*order.borrow(), ["load", "clear-watch"]);
+    }
+
+    #[test]
+    fn malformed_request_never_loads_or_changes_watch() {
+        let reply = vault_video_open_reply("not a request token".into(), || panic!("attempted load"), || panic!("cleared Watch"));
+        assert!(reply.is_none());
+    }
+}
+
 pub fn handle(
     message: Inbound,
     player: &RefCell<Option<Player>>,
@@ -610,10 +846,16 @@ pub fn handle(
     };
     let player = player.borrow();
     match message {
+        #[cfg(windows)]
+        Inbound::GithubProgressExport { request, .. } => emit(Outbound::GithubProgressExportResult { request, file: None, error: Some("unavailable") }),
+        Inbound::OpenCommunity { request, .. } => emit(Outbound::OpenCommunityResult { request, opened: false }),
         Inbound::PlayerLoad {
             load,
             external: to_external,
         } => {
+            if let Some(p) = player.as_ref() {
+                p.stop_music_audio();
+            }
             let local = |path: &str| downloads.is_local(path);
             let done = if to_external {
                 Some(external.load(&load, &local))
@@ -622,7 +864,6 @@ pub fn handle(
             };
             if let Some(Err(e)) = done {
                 fail(format!("player-load: {e}"));
-                emit(playback::ended("error", Some(e), None, to_external));
             }
         }
         Inbound::PlayerStop { external: true } => external.stop(),
@@ -678,6 +919,14 @@ pub fn handle(
                 fail(format!("player-subtitle-add: {e}"));
             }
         }
+        #[cfg(windows)]
+        Inbound::SubtitleFontRequest { request, .. } => emit(Outbound::SubtitleFontResult {
+            request, data: None, error: Some("font-unavailable".into()),
+        }),
+        #[cfg(windows)]
+        Inbound::ReaderPocketRequest { request, .. } => emit(Outbound::ReaderPocketResult {
+            request, data: None, error: Some("unsupported".into()),
+        }),
         Inbound::PlayerStyle(mut style) => {
             style.fit = platform::fit_video(style.fit);
             if let Some(Err(e)) = player.as_ref().map(|p| p.style(&style)) {
@@ -737,6 +986,107 @@ pub fn handle(
                 p.resolve_youtube(request, id);
             }
         }
+        Inbound::YoutubeMusicRequest {
+            request,
+            operation,
+            value,
+        } => {
+            if let Some(p) = player.as_ref() {
+                p.youtube_music_request(request, operation, value);
+            } else {
+                emit(Outbound::YoutubeMusicResult {
+                    request,
+                    data: None,
+                    error: Some("Desktop music engine is unavailable.".into()),
+                });
+            }
+        }
+        Inbound::MusicBrainzAlbumLookup { request, .. } => emit(Outbound::MusicBrainzAlbumResult {
+            request, data: None, error: Some("unavailable".into()),
+        }),
+        Inbound::MusicBrainzCatalogueLookup { request, .. } => emit(Outbound::MusicBrainzCatalogueResult {
+            request, data: None, error: Some("unavailable".into()),
+        }),
+        Inbound::MusicBrainzCancel { .. } => {},
+        Inbound::MediaPlannerRequest { request, .. } => emit(Outbound::MediaPlannerResult {
+            request, data: None, error: Some("unavailable".into()),
+        }),
+        Inbound::DeezerMetadataLookup { request, lookup } => {
+            if let Some(p) = player.as_ref() {
+                p.deezer_metadata_lookup(request, lookup);
+            } else {
+                emit(Outbound::DeezerMetadataResult { request, data: None, error: Some("Desktop music engine is unavailable.".into()) });
+            }
+        }
+        Inbound::SoundcloudSearch { request, query } => {
+            if let Some(p) = player.as_ref() { p.search_soundcloud(request, query); }
+            else { emit(Outbound::SoundcloudSearchResult { request, tracks: vec![], complete: true,
+                error: Some("Desktop music engine is unavailable.".into()) }); }
+        }
+        Inbound::SoundcloudCancel { request } => {
+            if let Some(p) = player.as_ref() { p.cancel_soundcloud_search(request); }
+        }
+        Inbound::TorboxRequest { request, .. } => emit(Outbound::TorboxResult { request, data: None, error: Some("unsupported".into()) }),
+        Inbound::StremioRequest { request, .. } | Inbound::StremioConsumeGrant { request, .. } => emit(Outbound::StremioResult { request, data: None, error: Some("unsupported".into()) }),
+        Inbound::TsugiUpdateDownload { request } | Inbound::TsugiUpdateInstall { request } => emit(Outbound::TsugiUpdateResult { request, data: None, error: Some("update-setup-unavailable".into()) }),
+        Inbound::TsugiReleaseCheck { request } => emit(Outbound::TsugiReleaseResult { request, data: None, error: Some("Tsugi release discovery is unavailable in this session.".into()) }),
+        Inbound::BackupRequest { request, .. } => emit(Outbound::BackupResult { request, data: None, error: Some("Managed backups are unavailable in this desktop session.".into()) }),
+        Inbound::ReadRequest { request, .. } => {
+            emit(Outbound::ReadResult {
+                request,
+                data: None,
+                error: Some("Reading is unavailable in this desktop session.".into()),
+            });
+        }
+        Inbound::MusicDlna { request, .. } => emit(Outbound::MusicDlnaResult {
+            request, data: None, error: Some("unavailable".into()),
+        }),
+        Inbound::MusicNetwork { request, .. } => emit(Outbound::MusicNetworkResult {
+            request, data: None, error: Some("Network music is unavailable in this session.".into()),
+        }),
+        Inbound::MusicBrowserMeter { .. } => {}, // The bundled Windows WebView shell handles this narrow query.
+        Inbound::MusicAudioLoad {
+            request,
+            url,
+            volume,
+            replay_gain,
+            output,
+            fade_from,
+            fade_epoch,
+        } => {
+            if let Some(p) = player.as_ref() {
+                p.load_music_audio(request, url, volume, replay_gain, output, fade_from, fade_epoch);
+            } else {
+                emit(Outbound::MusicAudioState {
+                    request,
+                    status: "error".into(),
+                    position: 0.0,
+                    duration: 0.0,
+                    error: Some("Native music engine is unavailable.".into()),
+                });
+            }
+        }
+        Inbound::MusicAudioOutputs { request } => {
+            if let Some(p) = player.as_ref() {
+                p.music_audio_outputs(request);
+            } else {
+                emit(Outbound::MusicAudioOutputs { request, devices: vec![], error: Some("Native music engine is unavailable.".into()) });
+            }
+        }
+        Inbound::MusicAudioPrefetch { request, url, crossfade_seconds, fade_epoch, gapless_epoch } => {
+            if let Some(p) = player.as_ref() {
+                p.prefetch_music_audio(request, url, crossfade_seconds, fade_epoch, gapless_epoch);
+            }
+        }
+        Inbound::MusicAudioControl {
+            request,
+            action,
+            value,
+        } => {
+            if let Some(p) = player.as_ref() {
+                p.control_music_audio(request, action, value);
+            }
+        }
         Inbound::AudioDevices => {
             if let Some(p) = player.as_ref() {
                 p.audio_devices();
@@ -758,10 +1108,6 @@ pub fn handle(
                 Err(e) => fail(format!("subtitle file {title}: {e}")),
             }
         }
-        Inbound::SubtitleFont { data } => match keep_font(&paths.mpv, data.as_deref()) {
-            Ok(()) => emit(Outbound::SubtitleFont),
-            Err(e) => fail(format!("subtitle font: {e}")),
-        },
         Inbound::ExternalPlayers => emit(external.players()),
         Inbound::ExternalChoose { player } => match external::Kind::parse(&player) {
             Some(kind) => send(UserEvent::ChoosePlayer(kind)),
@@ -774,6 +1120,21 @@ pub fn handle(
         Inbound::ExternalClose => external.close(),
         Inbound::Fullscreen { value } => send(UserEvent::Fullscreen(value)),
         Inbound::Pip { value } => send(UserEvent::Pip(value)),
+        Inbound::MusicFloating { value } => send(UserEvent::MusicFloating(value)),
+        Inbound::MusicFloatingState { snapshot } => {
+            if snapshot.valid() { send(UserEvent::MusicFloatingState(snapshot)); }
+        }
+        Inbound::MusicTaskbarState { state } => {
+            #[cfg(windows)]
+            if state.as_ref().is_none_or(|value|value.valid()) { send(UserEvent::MusicTaskbarState(state)); }
+            #[cfg(not(windows))]
+            let _=state;
+        }
+        #[cfg(windows)]
+        Inbound::GetMusicDesktopPreferences {} => send(UserEvent::MusicDesktopPreferences(None)),
+        #[cfg(windows)]
+        Inbound::SetMusicDesktopPreferences { preferences } =>
+            send(UserEvent::MusicDesktopPreferences(Some(preferences))),
         Inbound::PlayerFrame { frame } => {
             if let Some(p) = player.as_ref() {
                 let shown = frame.is_none_or(|frame| frame.subtitles);
@@ -792,6 +1153,18 @@ pub fn handle(
             _ => log::warn!("window-resize: unknown edge {edge}"),
         },
         Inbound::WindowMaximize => send(UserEvent::ToggleMaximize),
+        Inbound::WatchHomeWindowFrames { active, overlap_replacement } => {
+            #[cfg(windows)]
+            send(UserEvent::WatchHomeWindowFrames { active, overlap_replacement });
+            #[cfg(not(windows))]
+            let _ = (active, overlap_replacement);
+        }
+        Inbound::PrepareWindowRestore { opportunistic, invalidate, reason } => {
+            #[cfg(windows)]
+            send(UserEvent::PrepareWindowRestore { opportunistic, invalidate, reason });
+            #[cfg(not(windows))]
+            let _ = (opportunistic, invalidate, reason);
+        }
         Inbound::WindowState => send(UserEvent::WindowState),
         Inbound::WindowButtons { visible } => send(UserEvent::WindowButtons(visible)),
         Inbound::Close => send(UserEvent::Close),
@@ -802,7 +1175,6 @@ pub fn handle(
                 platform: platform::PLATFORM,
                 mpv,
                 ffmpeg,
-                engine: engine::VERSION,
                 ac3_encoder: player.as_ref().is_some_and(Player::ac3_encoder),
                 super_resolution: platform::super_resolution(),
             });
@@ -828,7 +1200,7 @@ pub fn handle(
         Inbound::Diagnostics { web, server } => {
             let (mpv, ffmpeg) = player.as_ref().map(Player::versions).unwrap_or_default();
             let text = format!(
-                "AIOStreams Desktop {}\nweb=\"{}\" server=\"{}\"\nmpv=\"{}\" ffmpeg={}\nlog={}\n\n{}",
+                "TSUGI Kai {}\nweb=\"{}\" server=\"{}\"\nmpv=\"{}\" ffmpeg={}\nlog={}\n\n{}",
                 about(),
                 web.unwrap_or_default(),
                 server.unwrap_or_default(),
@@ -857,7 +1229,17 @@ pub fn handle(
         Inbound::Presence { presence } => now_playing::browsing(presence),
         Inbound::NowPlaying { item } => now_playing::set_item(item),
         Inbound::DiscordCheck => discord::check(),
+        Inbound::DiscordAccount { .. } => emit(Outbound::DiscordAccount { state: "unavailable", account: None, error: None }),
+        Inbound::DiscordConfigure { config } => discord::configure(config),
         Inbound::LinksReady => send(UserEvent::LinksReady),
+        Inbound::MusicOriginal { token, action } => {
+            #[cfg(windows)]
+            if token.len() == 32 && token.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                send(UserEvent::MusicOriginal(token, action));
+            }
+            #[cfg(not(windows))]
+            let _ = (token, action);
+        }
         Inbound::DownloadAdd { jobs } => downloads.send(downloads::Command::Add(jobs)),
         Inbound::DownloadControl { id, action } => match action.as_str() {
             "pause" => downloads.send(downloads::Command::Pause(id)),
@@ -865,6 +1247,18 @@ pub fn handle(
             "retry" => downloads.send(downloads::Command::Retry(id)),
             _ => log::warn!("download-control: unknown action {action}"),
         },
+        Inbound::VaultRetry { request, id, review } => {
+            downloads.send(downloads::Command::VaultRetry { request, id, review })
+        }
+        Inbound::VaultPrioritize { request, id } => {
+            downloads.send(downloads::Command::VaultPrioritize { request, id })
+        }
+        Inbound::VaultVideoOpen { request, .. } => {
+            // Unsupported shells acknowledge the request without changing the player.
+            if let Some(reply) = vault_video_open_reply(request, || false, || {}) {
+                emit(reply);
+            }
+        }
         Inbound::DownloadRemove { id, files } => {
             downloads.send(downloads::Command::Remove { id, files })
         }
@@ -880,7 +1274,7 @@ pub fn handle(
         Inbound::DownloadConfig { concurrent } => {
             downloads.send(downloads::Command::SetConcurrent(concurrent))
         }
-        Inbound::Stream(request) => engine::send(request),
+        Inbound::VaultRate { mib } => downloads.send(downloads::Command::SetVaultRate(mib)),
         Inbound::WebError { message } => log::error!(target: "web", "{}", page_text(&message)),
         Inbound::Log { level, message } => {
             log::log!(target: "web", log::Level::from(level), "{}", page_text(&message))

@@ -52,16 +52,6 @@ export const to = {
     `/play/${itemId}?source=${sourceId}${startMs ? `&start=${Math.round(startMs)}` : ''}${playlist ? `&playlist=${playlist}` : ''}`,
   trailer: (itemId: string, index = 0) =>
     `/play/trailer/${itemId}${index ? `?trailer=${index}` : ''}`,
-  /** A pasted address, magnet or info hash, played outside any title. */
-  link: (
-    text: string,
-    {
-      name,
-      startMs,
-      request,
-    }: { name?: string; startMs?: number; request?: string } = {}
-  ) =>
-    `/play/link?url=${encodeURIComponent(text)}${name ? `&name=${encodeURIComponent(name)}` : ''}${startMs ? `&start=${Math.round(startMs)}` : ''}${request ? `&request=${encodeURIComponent(request)}` : ''}`,
 };
 
 /** An episode has no page of its own; it opens its show at its season. */
@@ -120,14 +110,11 @@ export function setNavigator(fn: Push, fresh: Restart): void {
   restart = fresh;
 }
 
-/** Whether `path` names the page shown, whatever its query. */
-export const isShown = (path: string) =>
-  path.split('?')[0] === location.hash.slice(1).split('?')[0];
-
 export function navigate(path: string, opts: NavigateOptions = {}) {
+  const pathname = path.split('?')[0];
   const opensTitle =
-    path.startsWith(to.item('')) &&
-    !isShown(path) &&
+    pathname.startsWith(to.item('')) &&
+    pathname !== location.hash.slice(1).split('?')[0] &&
     !opts.replace &&
     !opts.keepScroll;
   if (opensTitle || opts.over)

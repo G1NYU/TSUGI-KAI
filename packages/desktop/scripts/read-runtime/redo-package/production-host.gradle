@@ -1,0 +1,32 @@
+// Compile only the reviewed, TSUGI-owned host library into the pinned JVM
+// main artifact. The upstream checkout and its test source set stay separate.
+gradle.beforeProject { project ->
+    if (project.path == ':' && project.name == 'kotatsu-parsers') {
+        project.pluginManager.withPlugin('org.jetbrains.kotlin.jvm') {
+            def sources = project.providers.gradleProperty('tsugiRedoHostSources')
+            def names = ['DesktopLoaderContext.kt', 'RedoSourceSession.kt', 'RedoSessionProtocol.kt', 'RedoSessionMain.kt', 'MangaDexTransport.kt', 'RedoPublicTransport.kt']
+            def staged = project.layout.buildDirectory.dir('tsugi-redo-production-host/kotlin')
+            def stage = project.tasks.register('tsugiRedoProductionHostSources', Sync) {
+                from(sources.map { project.file(it) }) {
+                    include(names)
+                }
+                into(staged)
+                includeEmptyDirs = false
+                doFirst {
+                    names.each { name ->
+                        if (!new File(project.file(sources.get()), name).isFile()) {
+                            throw new GradleException('Missing production Redo host source: ' + name)
+                        }
+                    }
+                }
+            }
+            project.extensions.getByName('kotlin').sourceSets.getByName('main').kotlin.srcDir(staged)
+            // KSP reads the main source set before compileKotlin.
+            project.tasks.configureEach { task ->
+                if (task.name == 'compileKotlin' || task.name == 'kspKotlin') {
+                    task.dependsOn(stage)
+                }
+            }
+        }
+    }
+}

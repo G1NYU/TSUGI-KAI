@@ -29,7 +29,7 @@ import {
   type PartyState,
 } from '@/lib/party/party';
 import { UserAvatar } from '@/components/user-avatar';
-import { QrCode } from '@/components/qr-code';
+import { QrCode } from './qr-code';
 import { closePartySheet, usePartySheetOpen } from './sheet-state';
 import { GUTTER, Section } from './common';
 import { Chat } from './chat';
@@ -217,12 +217,7 @@ function Invite({ state }: { state: PartyState }) {
         </p>
         {showQr && (
           <div className="mx-auto mt-4 w-44 overflow-hidden rounded-lg">
-            <QrCode
-              data-ui="party-qr"
-              text={link}
-              label={t`QR code of the invite`}
-              className="h-auto w-full"
-            />
+            <QrCode text={link} className="h-auto w-full" />
           </div>
         )}
       </div>

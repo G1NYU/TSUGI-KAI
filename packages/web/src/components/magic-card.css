@@ -1,0 +1,22 @@
+.tsugi-magic-card-light {display:none}
+
+/* Two cursor-centered gradients, like Magic UI's face and border layers.
+ * An inset ring preserves the approved borders, artwork and click geometry. */
+@media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .tsugi-magic-card-light {
+    --magic-card-radius:clamp(128px,17vw,224px);
+    display:block;position:absolute;inset:0;z-index:var(--magic-card-layer,1);
+    border-radius:inherit;pointer-events:none;opacity:0;transition:opacity 155ms ease-out;
+    background:radial-gradient(var(--magic-card-radius) circle at var(--magic-card-at,50% 50%),
+      #fff1e729,transparent 100%);
+  }
+  .tsugi-magic-card-light::after {
+    content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+    background:radial-gradient(var(--magic-card-radius) circle at var(--magic-card-at,50% 50%),
+      #fff1e7 0%,color-mix(in srgb,var(--tsugi-accent) 72%,transparent) 46%,transparent 100%);
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+  }
+  [data-magic-hover='tracking']:hover:not(:active,:focus-visible,:has(:focus-visible)) > .tsugi-magic-card-light {opacity:1}
+  :is([data-magic-hover='paused'],:focus-visible,:has(:focus-visible)) > .tsugi-magic-card-light {transition:none}
+}

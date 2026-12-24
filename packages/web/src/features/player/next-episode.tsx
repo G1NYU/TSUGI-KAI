@@ -3,15 +3,10 @@ import { Trans } from '@lingui/react/macro';
 import React from 'react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
-import { tvLayout } from '@/lib/device';
-import { useSession } from '@/lib/jellyfin/session';
+import { useOptionalSession, useSession } from '@/lib/jellyfin/session';
+import { currentHost } from '@/lib/hosts';
 import { usePlaybackInfoOptions } from '@/lib/jellyfin/playback-info';
-import {
-  useFollowing,
-  usePlaylistName,
-  useUpNext,
-  type UpNext,
-} from '@/lib/playlists';
+import { usePlaylistName, useUpNext, type UpNext } from '@/lib/playlists';
 import type { PartyNeighbours } from '@/lib/party/follow';
 import { landscapeUrl } from '@/lib/artwork/urls';
 import {
@@ -28,14 +23,11 @@ import {
 } from '@/lib/playback/session';
 import { playableSources } from '@/lib/playback/sources';
 import { playerUrl, requiredHeaders } from '@/lib/playback/stream';
-import { openFromEngine, streamsFromEngine } from '@/lib/playback/start';
-import type { EngineStream } from '@/lib/streams';
 import { useFindDownloaded } from '@/lib/downloads';
 import {
   focusOn,
   inputCount,
   keyboardFocus,
-  moveTo,
   noteInput,
   useAction,
 } from '@/lib/input';
@@ -77,7 +69,7 @@ const OPEN_LEAD_MS = 30_000;
 export const endsEpisode = (durationMs: number, endMs: number) =>
   endMs >= durationMs * 0.9 && durationMs - endMs <= CREDITS_TAIL_MS;
 
-function promptAt(
+export function promptAt(
   durationMs: number,
   outro: MediaSegmentDto | undefined,
   prompt: NextPrompt,
@@ -134,7 +126,7 @@ export function countPlayedOn(): void {
 }
 
 /** Whether playing on now would make `limit` titles in a row with nobody there. */
-function asksFirst(limit: number): boolean {
+export function asksFirst(limit: number): boolean {
   return limit > 0 && unattendedTitles() + 1 >= limit;
 }
 
@@ -165,7 +157,6 @@ export function useUpNextPrompt({
   onBack,
   group,
   playlist,
-  finish,
 }: {
   item: BaseItemDto;
   source: SourceInfo;
@@ -180,8 +171,6 @@ export function useUpNextPrompt({
   };
   /** The playlist it was started from. */
   playlist?: string;
-  /** Has the stop report this title played through. */
-  finish: () => void;
 }) {
   const { client } = useSession();
   const queryClient = useQueryClient();
@@ -231,68 +220,44 @@ export function useUpNextPrompt({
   const wanted = React.useRef<string | null>(null);
   /** `previous`, `next`, or the id of a title picked from a list. */
   const [loading, setLoading] = React.useState<string | null>(null);
-  const past = useLatest(pastPrompt);
-  const following = useLatest(useFollowing());
   const playOne = React.useCallback(
     async (key: string, target: BaseItemDto | null, playlist?: string) => {
       if (!target || leaving.current) return false;
-      // Moving on past the prompt counts as watched, wherever the server's threshold is.
-      const finishing = key === 'next' && past.current;
       if (group) {
-        if (finishing) finish();
         if (key === 'next' || key === 'previous') group.step(key);
         else group.play(target, playlist);
         return true;
       }
       if (wanted.current === key) return true;
       wanted.current = key;
-      const leave = () => {
-        leaving.current = true;
-        if (finishing) finish();
-      };
-      const go = (title: BaseItemDto, sourceId: string) =>
+      const go = (sourceId: string) =>
         moveOn({
-          itemId: title.Id!,
+          itemId: target.Id!,
           sourceId,
-          startMs: resumeMs(title),
+          startMs: resumeMs(target),
           playlist,
         });
+      // A downloaded title plays its own file, as Play does.
+      const local = downloaded(target);
+      if (local) {
+        leaving.current = true;
+        go(local.source!.Id!);
+        return true;
+      }
       setLoading(key);
+      const code = episodeCode(target.ParentIndexNumber, target.IndexNumber);
+      const name = code || target.Name || '';
+      toast.loading(t`Finding versions of ${name}…`, {
+        id: NOTICE,
+      });
       try {
-        let title = target;
-        let after: BaseItemDto[] | undefined;
-        for (;;) {
-          // A downloaded title plays its own file, as Play does.
-          const local = downloaded(title);
-          if (local) {
-            leave();
-            go(title, local.source!.Id!);
-            return true;
-          }
-          const code = episodeCode(title.ParentIndexNumber, title.IndexNumber);
-          const name = code || title.Name || '';
-          toast.loading(t`Finding versions of ${name}…`, { id: NOTICE });
-          const info = await queryClient.fetchQuery(infoOptions(title.Id!));
-          if (wanted.current !== key) return true;
-          const versions = playableSources(info);
-          if (!versions.length && key === 'next' && playlist) {
-            if (!after) {
-              const rest = await following.current(item, playlist);
-              if (wanted.current !== key) return true;
-              after = rest.slice(rest.findIndex((e) => e.Id === title.Id) + 1);
-            }
-            const passed = after.shift();
-            if (passed) {
-              title = passed;
-              continue;
-            }
-          }
-          leave();
-          const version = carryOn(versions, source, fallbackFirst);
-          if (version) go(title, version.Id!);
-          else listVersionsFromPlayer(versionsPath(title, playlist));
-          return true;
-        }
+        const info = await queryClient.fetchQuery(infoOptions(target.Id!));
+        if (wanted.current !== key) return true;
+        leaving.current = true;
+        const version = carryOn(playableSources(info), source, fallbackFirst);
+        if (version) go(version.Id!);
+        else listVersionsFromPlayer(versionsPath(target, playlist));
+        return true;
       } catch {
         if (wanted.current !== key) return true;
         toast.error(
@@ -309,18 +274,7 @@ export function useUpNextPrompt({
         }
       }
     },
-    [
-      queryClient,
-      infoOptions,
-      item,
-      source,
-      fallbackFirst,
-      group,
-      downloaded,
-      past,
-      following,
-      finish,
-    ]
+    [queryClient, infoOptions, source, fallbackFirst, group, downloaded]
   );
   React.useEffect(() => dismissNotice, []);
   const playNext = React.useCallback(
@@ -379,20 +333,16 @@ export function useUpNextPrompt({
   React.useEffect(() => {
     if (!openDue || !next || downloaded(next)) return;
     let current = true;
-    // A torrent opened ahead starts warm, its details and first bytes in.
-    let opened: EngineStream | null = null;
     queryClient
       .fetchQuery(infoOptions(next.Id!))
       .then((info) => {
         const target = carryOn(playableSources(info), source, fallbackFirst);
-        if (!current || !target) return;
-        void queryClient.prefetchQuery(infoOptions(next.Id!, target.Id!));
-        opened = openFromEngine(client, next.Id!, target);
+        if (current && target)
+          void queryClient.prefetchQuery(infoOptions(next.Id!, target.Id!));
       })
       .catch(() => {});
     return () => {
       current = false;
-      opened?.close();
     };
   }, [
     openDue,
@@ -428,8 +378,7 @@ export function useUpNextPrompt({
       .fetchQuery(infoOptions(next.Id!, undefined, { full: true }))
       .then(async (info) => {
         const target = carryOn(playableSources(info), source, fallbackFirst);
-        // The player can't read a torrent's address; it plays on through a start.
-        if (!current || !target || streamsFromEngine(target)) return;
+        if (!current || !target) return;
         const url = await playerUrl(client, next.Id!, target);
         if (!current || !url) return;
         queueNext.current?.({
@@ -482,7 +431,7 @@ export function useUpNextPrompt({
   const card = React.useRef<HTMLDivElement>(null);
   // A remote is on it as it comes up, rather than a press away.
   React.useEffect(() => {
-    if (!shown || !tvLayout() || keyboardFocus()) return;
+    if (!shown || !currentHost().tv || keyboardFocus()) return;
     const play = card.current?.querySelector<HTMLElement>('[data-name=play]');
     if (play) focusOn(play);
   }, [shown]);
@@ -505,29 +454,6 @@ export function useUpNextPrompt({
     },
     shown
   );
-  // The controls fill the screen, so no move would cross between them and the card.
-  useAction(
-    'nav.up',
-    () => {
-      const play = card.current?.querySelector<HTMLElement>('[data-name=play]');
-      if (!play || !keyboardFocus()?.matches('[data-ui=seek-bar]'))
-        return false;
-      moveTo(play, 'up');
-    },
-    shown
-  );
-  useAction(
-    'nav.down',
-    () => {
-      const bar = document.querySelector<HTMLElement>(
-        '[data-ui=player-controls][data-visible] [data-ui=seek-bar]'
-      );
-      const el = keyboardFocus();
-      if (!bar || !el || !card.current?.contains(el)) return false;
-      moveTo(bar, 'down');
-    },
-    shown
-  );
 
   const image = next ? landscapeUrl(client, next, { maxWidth: 320 }) : null;
   const heading = !listed
@@ -545,68 +471,7 @@ export function useUpNextPrompt({
         onBack={onBack}
       />
     ) : shown && next ? (
-      <div
-        ref={card}
-        data-ui="next-episode-card"
-        data-playlist={listed ? '' : undefined}
-        className="fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] end-4 z-20 transition-[bottom] peer-data-[visible]:bottom-24 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-white/10 bg-gray-950 shadow-2xl duration-300 animate-in fade-in-0 slide-in-from-right-4 rtl:slide-in-from-left-4"
-      >
-        {image && (
-          <CachedImage
-            data-ui="next-episode-image"
-            src={image}
-            alt=""
-            className="aspect-video w-full object-cover [@media(max-height:640px)]:hidden"
-          />
-        )}
-        <div className="space-y-3 p-4">
-          <div>
-            <p className="truncate text-xs font-semibold uppercase tracking-wider text-[--muted]">
-              {heading}
-            </p>
-            {listed ? (
-              <>
-                <p className="line-clamp-2 font-semibold">{itemTitle(next)}</p>
-                {next.Type === 'Episode' && (
-                  <p className="line-clamp-1 text-sm text-gray-300">
-                    {itemSubtitle(next)}
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="line-clamp-2 font-semibold">{itemSubtitle(next)}</p>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <PlayerAction
-              primary
-              data-ui="next-episode-action"
-              data-name="play"
-              className="flex-1"
-              onClick={() => void playNext()}
-            >
-              {counting && leftMs > 0 ? t`Play in ${seconds}s` : t`Play now`}
-            </PlayerAction>
-            <PlayerAction
-              data-ui="next-episode-action"
-              data-name="hide"
-              onClick={() => setDismissed(true)}
-            >
-              <Trans>Hide</Trans>
-            </PlayerAction>
-          </div>
-        </div>
-        {autoplay && (
-          <div data-ui="next-episode-countdown" className="h-1 bg-white/10">
-            <div
-              className="h-full bg-white transition-[width] duration-200 ease-linear"
-              style={{
-                width: `${Math.max(0, Math.min(100, (leftMs / (countdown * 1000)) * 100))}%`,
-              }}
-            />
-          </div>
-        )}
-      </div>
+      <NextEpisodeCard card={card} next={next} listed={listed} image={image} heading={heading} counting={counting} leftMs={leftMs} seconds={seconds} countdown={countdown} autoplay={autoplay} onPlay={()=>void playNext()} onHide={()=>setDismissed(true)}/>
     ) : null;
 
   return {
@@ -628,7 +493,7 @@ export function useUpNextPrompt({
   };
 }
 
-function StillWatching({
+export function StillWatching({
   next,
   title: upNext,
   loading,
@@ -641,8 +506,8 @@ function StillWatching({
   onContinue: () => void;
   onBack: () => void;
 }) {
-  const { client } = useSession();
-  const image = landscapeUrl(client, next, { maxWidth: 480 });
+  const client=useOptionalSession()?.client;
+  const image = client?landscapeUrl(client, next, { maxWidth: 480 }):null;
   useAction('back', onBack);
   return (
     <div
@@ -687,5 +552,73 @@ function StillWatching({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Same next-episode presentation for server and native addon playback. */
+export function NextEpisodeCard({card,next,listed,image,heading,counting,leftMs,seconds,countdown,autoplay,onPlay,onHide}:{card?:React.Ref<HTMLDivElement>;next:BaseItemDto;listed:boolean;image:string|null;heading:string;counting:boolean;leftMs:number;seconds:number;countdown:number;autoplay:boolean;onPlay:()=>void;onHide:()=>void}){
+  return (
+      <div
+        ref={card}
+        data-ui="next-episode-card"
+        data-playlist={listed ? '' : undefined}
+        className="fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] end-4 z-20 transition-[bottom] peer-data-[visible]:bottom-24 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-white/10 bg-gray-950 shadow-2xl duration-300 animate-in fade-in-0 slide-in-from-right-4 rtl:slide-in-from-left-4"
+      >
+        {image && (
+          <CachedImage
+            data-ui="next-episode-image"
+            src={image}
+            alt=""
+            className="aspect-video w-full object-cover [@media(max-height:640px)]:hidden"
+          />
+        )}
+        <div className="space-y-3 p-4">
+          <div>
+            <p className="truncate text-xs font-semibold uppercase tracking-wider text-[--muted]">
+              {heading}
+            </p>
+            {listed ? (
+              <>
+                <p className="line-clamp-2 font-semibold">{itemTitle(next)}</p>
+                {next.Type === 'Episode' && (
+                  <p className="line-clamp-1 text-sm text-gray-300">
+                    {itemSubtitle(next)}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="line-clamp-2 font-semibold">{itemSubtitle(next)}</p>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <PlayerAction
+              primary
+              data-ui="next-episode-action"
+              data-name="play"
+              className="flex-1"
+              onClick={onPlay}
+            >
+              {counting && leftMs > 0 ? t`Play in ${seconds}s` : t`Play now`}
+            </PlayerAction>
+            <PlayerAction
+              data-ui="next-episode-action"
+              data-name="hide"
+              onClick={onHide}
+            >
+              <Trans>Hide</Trans>
+            </PlayerAction>
+          </div>
+        </div>
+        {autoplay && (
+          <div data-ui="next-episode-countdown" className="h-1 bg-white/10">
+            <div
+              className="h-full bg-white transition-[width] duration-200 ease-linear"
+              style={{
+                width: `${Math.max(0, Math.min(100, (leftMs / (countdown * 1000)) * 100))}%`,
+              }}
+            />
+          </div>
+        )}
+      </div>
   );
 }

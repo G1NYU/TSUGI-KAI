@@ -1,0 +1,42 @@
+/* SynthKit: SlideSwitch. Import after synthkit.css. */
+/* ---------- Slide: a square cap in a short coloured channel ---------- */
+.sk-slide .sk-body{cursor:pointer;touch-action:none;display:block}
+.sk-slide[data-cap=signal]{--_kc1:var(--sk-active)}
+.sk-chan{--_c:calc(var(--_U) * .34);position:absolute;left:calc(var(--_U) * .12);right:calc(var(--_U) * .12);bottom:calc(var(--_U) * .23);height:var(--_c);border-radius:max(2px,calc(var(--_r) * .3));
+  background:linear-gradient(90deg,color-mix(in oklab,var(--_kch,var(--_kc1)),#000 72%),color-mix(in oklab,var(--_kch,var(--_kc1)),#000 48%) 50%,color-mix(in oklab,var(--_kch,var(--_kc1)),#000 72%));
+  box-shadow:inset calc(var(--_sx) * 2px) calc(var(--_sy) * 2px) 4px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.5),calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .6 * 100%),transparent)}
+/* stoppers: a step at each end of the slot that stops the cap's stem short of the ends */
+.sk-chan::before,.sk-chan::after{content:"";position:absolute;top:0;bottom:0;width:calc(var(--_c) * .2);
+  background:linear-gradient(calc(var(--sk-sun) + 180deg),color-mix(in oklab,var(--sk-core),#000 22%),color-mix(in oklab,var(--sk-core),#000 8%));
+  box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 1px rgba(0,0,0,.35)}
+.sk-chan::before{left:0;border-radius:inherit;border-top-right-radius:0;border-bottom-right-radius:0;box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 1px rgba(0,0,0,.35),inset -1px 0 0 rgba(0,0,0,.35)}
+.sk-chan::after{right:0;border-radius:inherit;border-top-left-radius:0;border-bottom-left-radius:0;box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 1px rgba(0,0,0,.35),inset 1px 0 0 rgba(0,0,0,.35)}
+/* the cap stands up off the stem and is wider than its travel: at each end it overhangs the slot's edge onto the panel */
+.sk-slcap{--_e:calc(var(--_c) * .14);--_cw:calc(var(--_c) * .9);z-index:1;position:absolute;top:calc(var(--_c) * .05);bottom:calc(var(--_c) * .05);left:calc(var(--_e) * -1 + (100% + var(--_e) * 2 - var(--_cw)) * var(--_f,0));width:var(--_cw);border-radius:max(2px,calc(var(--_r) * .4));
+  background:linear-gradient(var(--sk-sun),color-mix(in oklab,var(--_kc1),#000 10%),var(--_kc1) 50%,color-mix(in oklab,var(--_kc1),#fff 14%));
+  /* seen from in front of the panel: off-centre, the cap shows its side wall toward the middle */
+  --_d:calc((var(--_f,0) - .5) * 2);
+  box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) .5px rgba(255,255,255,.35),
+    calc(var(--_d) * var(--_c) * -.16) 0 0 color-mix(in oklab,var(--_kc1),#000 22%),
+    calc(var(--_sx) * 1.5px) calc(var(--_sy) * 2px) 0 color-mix(in oklab,var(--_kc1),#000 40%),calc(var(--_sx) * 3px) calc(var(--_sy) * 5px) 6px rgba(0,0,0,.45)}
+/* the names print on a Dial's top-label line, .07U down. The print is one label tall and each name stands on its foot,
+   so three names at 9px share the baseline of a 10px label. */
+.sk-slide-print{position:absolute;left:calc(var(--_U) * .12);right:calc(var(--_U) * .12);top:calc(var(--_U) * .07);height:var(--_fs-lab);--_c:calc(var(--_U) * .34)}
+.sk-slide-print .sk-lab{position:absolute;bottom:0;translate:-50% 0;white-space:nowrap;opacity:.85;transition:opacity .08s}
+.sk-slide-print .sk-lab[data-on]{opacity:1}
+/* three positions in one cell: the names use more of the cell's width, set tight at 9px (the one print under the 10px
+   floor; a SlideSwitch never spans more than one cell). At compact, keep three names to three letters (Lo, Mid, Hi). */
+.sk-slide-print:has(.sk-lab:nth-child(3)){left:calc(var(--_U) * .06);right:calc(var(--_U) * .06)}
+.sk-slide-print:has(.sk-lab:nth-child(3)) .sk-lab{letter-spacing:0;font-size:max(9px,calc(var(--_U) * var(--sk-text-shortcut)))}
+/* end legends sit flush with the ends of the channel, as printed legends do */
+.sk-slide-print .sk-lab:first-child:not(:only-child){left:0 !important;translate:0 0}
+.sk-slide-print .sk-lab:last-child:not(:only-child){left:auto !important;right:0;translate:0 0}
+.sk-slide-print>.sk-lab:only-child{left:50%;opacity:.9}
+/* names under the channel: the mirror of names over it. They sit on a Dial's bottom-label line (.07U up), and the
+   channel's foot sits .57U below the body's top, as its head sits .57U above the bottom when the names are over it, so
+   the gap between channel and names is the same either way up. */
+.sk-slide[data-label-at=bottom] .sk-slide-print{top:auto;bottom:calc(var(--_U) * .07)}
+.sk-slide[data-label-at=bottom] .sk-chan{bottom:calc(100% - var(--_U) * .57)}
+.sk-slide .sk-body:focus-visible{outline:none}
+.sk-slide .sk-well{--_fr:1.5px}
+.sk-slide[data-active] .sk-well::after{display:none}

@@ -37,8 +37,11 @@ interface SessionValue {
 
 const SessionContext = React.createContext<SessionValue | null>(null);
 
+/** A shared desktop surface may run without a server connection. */
+export const useOptionalSession = () => React.useContext(SessionContext);
+
 export function useSession(): SessionValue {
-  const value = React.useContext(SessionContext);
+  const value = useOptionalSession();
   if (!value) throw new Error('useSession must be used within a session');
   return value;
 }
@@ -334,11 +337,12 @@ export function useSessionPhase(base: string, askAll?: () => void) {
                 },
               ],
               choose: async (_id, pin) => {
-                adopt(
-                  anonymous,
-                  await configSessionToken<AuthenticationResult>({
-                    pin: pin ?? '',
-                  })
+                const signedIn = await configSessionToken<AuthenticationResult>(
+                  { pin: pin ?? '' }
+                );
+                await enter(
+                  anonymous.withToken(signedIn.AccessToken!),
+                  signedIn
                 );
               },
             });
@@ -358,7 +362,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
     return () => {
       cancelled = true;
     };
-  }, [base, adopt, enter, pick, askWho, attempt]);
+  }, [base, enter, pick, askWho, attempt]);
 
   const signIn = React.useCallback(
     async (username: string, password: string) => {

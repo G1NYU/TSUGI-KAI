@@ -1,5 +1,4 @@
-import {
-  rateLimit,
+﻿import rateLimit, {
   MemoryStore,
   ipKeyGenerator,
   type Options,
@@ -252,9 +251,19 @@ const staticRateLimiter = lazyLimiter(
   'static'
 );
 
+const communityApiRateLimiter = lazyLimiter(
+  () => appConfig.rateLimits.communityApi,
+  'community-api'
+);
+
 const syncApiRateLimiter = lazyLimiter(
   () => appConfig.rateLimits.syncApi,
   'sync-api'
+);
+
+const mediaInfoApiRateLimiter = lazyLimiter(
+  () => appConfig.rateLimits.mediaInfoApi,
+  'media-info-api'
 );
 
 const jellyfinLoginRateLimiter = lazyLimiter(
@@ -279,7 +288,9 @@ export {
   userApiRateLimiter,
   userCreateRateLimiter,
   linkedAccountsRateLimiter,
+  communityApiRateLimiter,
   syncApiRateLimiter,
+  mediaInfoApiRateLimiter,
   streamApiRateLimiter,
   formatApiRateLimiter,
   catalogApiRateLimiter,

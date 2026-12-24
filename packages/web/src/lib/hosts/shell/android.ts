@@ -1,23 +1,20 @@
 import { t } from '@lingui/core/macro';
+import { toast } from 'sonner';
 import type { Host } from '..';
 import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
-import { appHost, appNowPlaying } from './app-host';
 import { backGesture, backPressed } from './back-slide';
-import { appBridge, appRenderer, ask } from './bridge';
-import { shellCrashReports } from './reports';
+import { appBridge, ask } from './bridge';
 import { shellDownloads } from './downloads';
-import { leaveOnSecondBack } from './leave';
-import { shellStreams } from './streams';
-import { appEngine, keepSubtitleFont, setEngine } from './player';
-import { shellUpdates } from './updates';
+import { appEngine, setEngine, shellFeatures } from './player';
 import { resolveYouTube } from './youtube';
 
 let fullscreen = false;
+let leaveAsked = 0;
+const LEAVE_MS = 2000;
 
 const androidDownloads = {
   ...shellDownloads,
   folder: { choose: () => appBridge()?.send({ type: 'download-folder' }) },
-  wifiOnly: true,
 };
 
 /**
@@ -115,43 +112,16 @@ const watchNext: NonNullable<Host['watchNext']> = (items) =>
 export const saveMpvConfig = (text: string) =>
   mpvConfig({ type: 'mpv-config-save', text });
 
-export const androidHost = appHost({
+export const androidHost: Host = {
   name: 'android-app',
-  get app() {
-    const bridge = appBridge();
-    const tv = !!bridge?.tv;
-    return {
-      id: tv ? 'android-tv' : 'android',
-      get label() {
-        return t`Android app`;
-      },
-      // eslint-disable-next-line lingui/no-unlocalized-strings -- how the server lists sign-ins
-      clientName: tv ? 'AIOStreams Android TV' : 'AIOStreams Android',
-      version: bridge?.version,
-      release: 'android',
-      system: 'android',
-    };
-  },
   resolveYouTube,
-  get streams() {
-    const bridge = appBridge();
-    return bridge?.torrents || bridge?.usenet ? shellStreams : undefined;
-  },
   get tv() {
     return appBridge()?.tv === true;
   },
   device: () => ({ id: appBridge()?.deviceId, name: appBridge()?.device }),
   player: appEngine,
-  updates: shellUpdates(true),
-  crashReports: shellCrashReports,
-  nowPlaying: appNowPlaying,
-  returnLinks: true,
-  // Our renderer opens its keyboard only on OK, and lays the page out above it.
-  get focusOpensKeyboard() {
-    return !appRenderer().active;
-  },
-  get keyboardPans() {
-    return !appRenderer().active;
+  get playerFeatures() {
+    return shellFeatures();
   },
   // A TV has little storage and is always online.
   get downloads() {
@@ -173,7 +143,18 @@ export const androidHost = appHost({
     active: () => fullscreen,
     set: (on) => appBridge()?.send({ type: 'fullscreen', value: on }),
   },
-  back: leaveOnSecondBack,
+  // Back ends at Home, as in other Android apps, rather than walking the history before it; a second press leaves.
+  back: () => {
+    if ((location.hash.slice(1).split('?')[0] || '/') !== '/') return false;
+    if (Date.now() - leaveAsked < LEAVE_MS) {
+      leaveAsked = 0;
+      appBridge()?.send({ type: 'exit' });
+    } else {
+      leaveAsked = Date.now();
+      toast(t`Press Back again to leave`, { duration: LEAVE_MS });
+    }
+    return true;
+  },
   exit: () => appBridge()?.send({ type: 'exit' }),
   levels: {
     read: () => ask({ type: 'levels' }, 'levels'),
@@ -186,5 +167,4 @@ export const androidHost = appHost({
         value: null,
       }),
   },
-  subtitleFont: keepSubtitleFont,
-});
+};

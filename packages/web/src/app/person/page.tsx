@@ -137,13 +137,7 @@ function Filmography({ personId }: { personId: string }) {
         <LuffyError title={t`Could not load their work`} />
       ) : (
         <>
-          <div data-nav-start>
-            <MixedGrid
-              items={items}
-              client={client}
-              loading={pages.isLoading}
-            />
-          </div>
+          <MixedGrid items={items} client={client} loading={pages.isLoading} />
           {!pages.isLoading && !items.length && (
             <p className="text-[--muted]">
               <Trans>Nothing found.</Trans>

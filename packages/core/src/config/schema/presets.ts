@@ -228,13 +228,6 @@ export const presetsSchema = {
       },
     },
   }),
-  ilCorsaroViola: basicPreset({
-    label: 'IlCorsaroViola',
-    default: ['https://icv.stremio-italia.eu'],
-    envBase: 'IL_CORSARO_VIOLA_URL',
-    timeoutEnv: 'DEFAULT_IL_CORSARO_VIOLA_TIMEOUT',
-    userAgentEnv: 'DEFAULT_IL_CORSARO_VIOLA_USER_AGENT',
-  }),
   torrentio: basicPreset({
     label: 'Torrentio',
     default: ['https://torrentio.strem.fun'],
@@ -351,13 +344,6 @@ export const presetsSchema = {
     envBase: 'STREMTHRU_TORZ_URL',
     timeoutEnv: 'DEFAULT_STREMTHRU_TORZ_TIMEOUT',
     userAgentEnv: 'DEFAULT_STREMTHRU_TORZ_USER_AGENT',
-  }),
-  cauldron: basicPreset({
-    label: 'Cauldron',
-    default: ['https://cauldron.forthewizards.uk'],
-    envBase: 'CAULDRON_URL',
-    timeoutEnv: 'DEFAULT_CAULDRON_TIMEOUT',
-    userAgentEnv: 'DEFAULT_CAULDRON_USER_AGENT',
   }),
   streamfusion: basicPreset({
     label: 'StreamFusion',

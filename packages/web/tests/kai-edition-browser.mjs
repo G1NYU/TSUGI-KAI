@@ -1,0 +1,325 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { installStremioFixture } from './stremio-addons-browser.mjs';
+import { chooseAnimeSection } from './anime-navigation-browser.mjs';
+
+export async function verifyKaiEdition({browser,origin,installDesktopFixture,screenshotDir}) {
+  const artwork=await readFile(new URL('../public/design/anime/art-train.webp',import.meta.url));
+  for (const width of [2560,1440,440]) {
+    const page=await browser.newPage({viewport:{width,height:width===2560?1440:900},locale:'en-GB',reducedMotion:'reduce'});
+    try {
+      await page.addInitScript({content:'('+installDesktopFixture.toString()+')();('+installStremioFixture.toString()+')(false);('+function(){
+        const base=location.origin+'/fixture-api';
+        localStorage.setItem('tsugi-onboarding-complete-v1','true');
+        localStorage.setItem('tsugi-startup-area-v1','"auto"');
+        localStorage.setItem('tsugi-streaming-destination-v1','"home"');
+        localStorage.setItem('tsugi-sidebar-v1','expanded');
+        localStorage.setItem('aiostreams-web-servers',JSON.stringify([{base,name:'Fixture AIO',logo:null,lastUsed:Date.now()}]));
+        localStorage.setItem('aiostreams-web-server',JSON.stringify(base));
+        localStorage.setItem('jellyfin_credentials',JSON.stringify({Servers:[{Id:'fixture',ManualAddress:base,AccessToken:'fixture-token',UserId:'fixture-user',DateLastAccessed:Date.now(),LastConnectionMode:2}]}));
+        localStorage.setItem('aiostreams-web-picked-user:'+base,JSON.stringify('fixture-user'));
+        const host=window.aiostreamsApp,send=host.send.bind(host),f=window.__stremioFixture;
+        f.profiles[0].watchSetup={tmdbConnected:false,accountProvider:null};
+        host.send=message=>{
+          const scoped=message.action,action=scoped?.action;
+          if(message.type!=='stremio-request'||action?.kind!=='tmdb-asian-drama') return send(message);
+          const {originCountry,page}=action,profileId=scoped.profileId;
+          f.calls.push(scoped);
+          if(!f.profiles[0].watchSetup.tmdbConnected)return queueMicrotask(()=>f.emitPlayer({type:'stremio-result',request:message.request,data:null,error:'tmdb-auth'}));
+          const item={id:'tmdb:tv:1234',mediaType:'series',originCountry,name:'Drama '+originCountry,originalLanguage:'ko',genreIds:[18],description:'Synthetic drama metadata witness',poster:'https://image.tmdb.org/t/p/w500/kai-proof.webp',background:'https://image.tmdb.org/t/p/w1280/kai-proof.webp',releaseInfo:'2026-03-15'};
+          queueMicrotask(()=>f.emitPlayer({type:'stremio-result',request:message.request,data:{profileId,originCountry,page,items:[item],nextPage:null},error:null}));
+        };
+      }.toString()+')();'});
+      await page.route('**/*',route=>{
+        const url=new URL(route.request().url()),path=url.pathname;
+        const json=(data)=>route.fulfill({json:data,headers:{'access-control-allow-origin':'*'}});
+        if(url.origin===origin&&!path.startsWith('/fixture-api'))return route.continue();
+        if(path.includes('/fixture-api')){
+          if(path.endsWith('/Users/Me'))return json({Id:'fixture-user',Name:'Fixture',Policy:{IsAdministrator:true},Configuration:{}});
+          if(path.endsWith('/System/Info/Public'))return json({Id:'fixture',ServerName:'Fixture AIO',aiostreams:{features:{}}});
+          if(path.endsWith('/UserItems/Resume'))return json({Items:[{Id:'episode-anime-4',Type:'Episode',Name:'Exact anime chapter',SeriesName:'Kai AIO anime resume',SeriesId:'series-anime-1',SeasonId:'season-anime-1',ParentIndexNumber:1,IndexNumber:4,ProviderIds:{MyAnimeList:'1234'},RunTimeTicks:1200000000,UserData:{PlaybackPositionTicks:420000000}}],TotalRecordCount:1});
+
+          if(path.includes('/Views'))return json({Items:[],TotalRecordCount:0});
+          if(path.endsWith('/Items')&&url.searchParams.get('Filters')==='IsPlayed')return json({Items:[{Id:'movie-taste-proof',Name:'Kai watched fixture',Type:'Movie',Genres:['Drama'],UserData:{Played:true,LastPlayedDate:'2026-12-24T11:00:00Z'},RunTimeTicks:1200000000}],TotalRecordCount:1});
+          if(path.includes('/Items'))return json({Items:[],TotalRecordCount:0});
+          return json({});
+        }
+        if(url.hostname==='api.tenrai.org')return json({data:[{mal_id:1234,title:'Kai anime fixture',type:'TV',rating:'PG-13 - Teens 13 or older',year:2026,score:8.7,airing:true,genres:[{name:'Action'}],images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/7/1234.jpg'}}}],pagination:{has_next_page:false}});
+        if(url.hostname==='api.tvmaze.com') {
+          const show={id:1234,name:'Kai series fixture',type:'Scripted',status:'Running',rating:{average:8.2},genres:['Drama'],externals:{imdb:'tt91234'},image:{medium:'https://static.tvmaze.com/uploads/images/medium_portrait/1/90021.jpg'},premiered:'2026-01-31'};
+          return json(path==='/shows'?[show]:[{show,_embedded:{show}}]);
+        }
+        if(['image.fixture.test','cdn.myanimelist.net','image.tmdb.org','static.tvmaze.com'].includes(url.hostname))return route.fulfill({contentType:'image/webp',body:artwork,headers:{'access-control-allow-origin':'*'}});
+        return route.abort();
+      });
+      page.on('pageerror',error=>console.log('PAGE ERROR',error.message));
+      await page.goto(origin);
+      const rail=page.locator(width>=1024?'[data-ui="tsugi-desktop-rail"]:visible':'[data-ui="mobile-nav"]:visible').first();
+      await rail.waitFor({timeout:20000});
+      console.log('Rail',width,await rail.innerText(),await page.evaluate(()=>location.hash));
+      assert.equal(await page.locator('[data-page="direct-watch"]').count(),0);
+      assert.equal(await rail.locator('[data-name="streaming-hubs"]').count(),0);
+      for(const [id,pane,content] of [['anime','anime','Kai anime fixture'],['discover','discover','Kai series fixture'],['asian-drama','drama','Drama KR']]){
+        let item=rail.locator('[data-name="'+id+'"]');
+        if(width<1024 && id!=='discover'){await rail.getByRole('button',{name:'Account'}).click();item=page.locator('[data-ui="account-menu"] [data-name="'+id+'"]');}
+        if(width<1024 && id==='discover')item=rail.getByRole('button',{name:'Discover'});
+        console.log('Opening',width,id,await item.count());
+        await item.click({timeout:10000});
+        const active=page.locator('[data-kai-pane="'+pane+'"]:visible');
+        await active.waitFor();
+        if(pane==='drama'){
+          await active.getByLabel('TMDB v3 API key').waitFor();
+          await active.getByLabel('TMDB v3 API key').fill('00000000000000000000000000000000');
+          await active.getByRole('button',{name:'Validate and save key'}).click();
+          await page.waitForFunction(()=>window.__stremioFixture.profiles[0].watchSetup.tmdbConnected);
+        }
+        await active.getByText(content,{exact:true}).first().waitFor({timeout:25000});
+        if(width>=1024)assert.equal(await item.getAttribute('aria-current'),'page');
+        assert.equal(await page.locator('[data-page="direct-watch"]').count(),0);
+        const box=await active.boundingBox();
+        assert.ok(box.width<=width,'page must fit viewport');
+        const hero=active.locator({anime:'.tsugi-anime-hero',discover:'.tsugi-discover-hero',drama:'.tsugi-drama-premiere'}[pane]);
+        const art=await hero.boundingBox();
+        const railEdge=width>=1024?await rail.evaluate(el=>el.getBoundingClientRect().right):0;
+        assert.ok(Math.abs(art.x-railEdge)<=2,`hero leading edge ${art.x} must align rail ${railEdge}`);
+        assert.ok(Math.abs(art.x+art.width-width)<=2,`hero right edge ${art.x+art.width} must align viewport ${width}`);
+        assert.ok(Math.abs(art.y)<=2,`hero top ${art.y} must align workspace`);
+        const navOrCopy=active.locator({anime:'.tsugi-anime-nav',discover:'.tsugi-discover-intro',drama:'.tsugi-drama-jump'}[pane]).first();
+        assert.ok((await navOrCopy.boundingBox()).y>=36,"hero controls must clear title strip");
+        if(pane==='drama'&&width<1024){
+          const navBox=await navOrCopy.boundingBox();
+          const toolsBox=await active.locator('.kai-drama-tools').boundingBox();
+          assert.ok(navBox.width>=width-34,'compact drama jump nav must occupy its row');
+          assert.ok(toolsBox.y>=navBox.y+navBox.height-1,'compact metadata tools must not overlap jump nav');
+        }
+        console.log('Hero edges',width,pane,JSON.stringify({art,railEdge}));
+        const metrics=await active.evaluate(node=>({scroll:node.scrollWidth,client:node.clientWidth,left:node.getBoundingClientRect().left,right:node.getBoundingClientRect().right}));
+        assert.ok(metrics.right<=width+1,'editorial right gutter must not overflow');
+        console.log('Geometry',width,pane,JSON.stringify(metrics));
+        await active.evaluate(async node=>{const imgs=[...node.querySelectorAll('img')].filter(el=>el.getBoundingClientRect().top<innerHeight);await Promise.race([Promise.all(imgs.map(el=>el.decode().catch(()=>{}))),new Promise(resolve=>setTimeout(resolve,1500))]);});
+        if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-'+pane+'-'+width+'.png'),animations:'disabled'});
+        console.log('PASS',width,pane,'visible',box);
+        if(pane==='anime'){
+          const resumed=active.locator('[data-ui="kai-anime-resume"]').getByRole('button',{name:/Kai AIO anime resume/});
+          await resumed.waitFor();
+          await resumed.click();
+          await page.waitForURL(/#\/item\/series-anime-1\?season=season-anime-1&episode=episode-anime-4&pick=episode-anime-4/);
+          await page.goBack();await active.waitFor();
+          await active.getByRole('button',{name:'AIO favourites',exact:true}).click();
+          await page.waitForURL(/#\/favourites/);
+          await page.goBack();await active.waitFor();
+          await chooseAnimeSection(active.locator('.tsugi-anime-nav'),'Seasonal');
+          await active.getByText('Season lineup',{exact:true}).waitFor();
+          await chooseAnimeSection(active.locator('.tsugi-anime-nav'),'Schedule');
+          await active.getByRole('heading',{name:'Airing schedule',exact:true}).waitFor();
+          await active.getByRole('combobox',{name:'Broadcast day',exact:true}).waitFor();
+          await active.getByRole('button',{name:'Overview',exact:true}).click();
+          await active.locator('.tsugi-anime-hero').waitFor();
+          if(width<1024&&await rail.getAttribute('data-away')){
+            // The dock intentionally hides on scroll; its keyboard-focus
+            // contract also reveals it without changing route or state.
+            await rail.getByRole('button',{name:'Discover'}).focus();
+            await rail.locator('xpath=self::*[not(@data-away)]').waitFor();
+          }
+        }
+      }
+      const drama=page.locator('[data-kai-pane="drama"]:visible');
+      assert.equal(await drama.getByRole('button',{name:'My drama list'}).count(),0);
+      await drama.getByRole('button',{name:'View episodes'}).first().click();
+      await page.waitForURL(/#\/search\?q=Drama/);
+      const calls=await page.evaluate(()=>window.__stremioFixture.calls);
+      assert.ok(!calls.some(c=>['stream','catalog','watch-history'].includes(c.action?.kind)));
+      console.log('PASS',width,'AIO search handoff; old Watch shell, catalogue/history/playback not mounted');
+      await page.keyboard.press('Escape');
+      await page.locator('dialog[data-aio-search]').waitFor({state:'hidden'});
+      if(width>=1024)await rail.locator('[data-name=taste]').click();
+      else {await rail.getByRole('button',{name:'Account'}).click();await page.locator('[data-ui="account-menu"] [data-name=taste]').click();}
+      const taste=page.locator('[data-kai-pane=taste]:visible');
+      await taste.getByText('Kai watched fixture',{exact:true}).first().waitFor({timeout:20000});
+      assert.equal(await taste.locator('[data-ui="taste-crt-monitor"]').count(),1);
+      assert.ok(!await page.evaluate(()=>window.__stremioFixture.calls.some(c=>['watch-history','meta','mal-anime-list'].includes(c.action?.kind))));
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-taste-'+width+'.png'),animations:'disabled'});
+      console.log('PASS',width,'AIO Taste history without native Watch history calls');
+    } catch (error) { console.log('Snapshot at failure',width,await page.evaluate(()=>({hash:location.hash,title:document.title,body:document.body.innerText.slice(0,2000),shell:document.querySelector('[data-ui=\x22shell\x22]')?.getAttribute('data-navigation')}))); if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-failure-'+width+'.png')}); throw error; } finally {await page.close();}
+  }
+}
+
+/** Existing AIO/Jellyfin UI receiving already-imported server state. No account or real addon. */
+export async function verifyKaiImportedWatchRows({browser,origin,installDesktopFixture,screenshotDir}) {
+  const page=await browser.newPage({viewport:{width:1440,height:900},locale:'en-GB',reducedMotion:'reduce'});
+  const art=await readFile(new URL('../public/design/anime/art-train.webp',import.meta.url));
+  const resumed={Id:'movie-resume-100',Type:'Movie',Name:'Imported resume fixture',ProductionYear:2026,RunTimeTicks:1200000000,UserData:{PlaybackPositionTicks:420000000,Played:false,LastPlayedDate:'2026-12-24T11:00:00Z'}};
+  const next={Id:'episode-next-304',Type:'Episode',Name:'The exact next fixture',SeriesName:'Imported series fixture',SeriesId:'series-300',SeasonId:'season-303',ParentIndexNumber:3,IndexNumber:4,RunTimeTicks:1440000000,UserData:{PlaybackPositionTicks:0,Played:false}};
+  const requested=[];
+  try {
+    await page.addInitScript({content:'('+installDesktopFixture.toString()+')();('+installStremioFixture.toString()+')(false);('+function(){
+      const base=location.origin+'/fixture-api';
+      localStorage.setItem('tsugi-onboarding-complete-v1','true');
+      localStorage.setItem('tsugi-startup-area-v1','"auto"');
+      localStorage.setItem('tsugi-streaming-destination-v1','"home"');
+      localStorage.setItem('aiostreams-web-servers',JSON.stringify([{base,name:'Fixture AIO',logo:null,lastUsed:Date.now()}]));
+      localStorage.setItem('aiostreams-web-server',JSON.stringify(base));
+      localStorage.setItem('jellyfin_credentials',JSON.stringify({Servers:[{Id:'fixture',ManualAddress:base,AccessToken:'fixture-token',UserId:'fixture-user',DateLastAccessed:Date.now(),LastConnectionMode:2}]}));
+      localStorage.setItem('aiostreams-web-picked-user:'+base,JSON.stringify('fixture-user'));
+    }.toString()+')();'});
+    await page.route('**/*',route=>{
+      const url=new URL(route.request().url()),path=url.pathname;
+      const json=(data)=>route.fulfill({json:data,headers:{'access-control-allow-origin':'*'}});
+      if(url.origin===origin&&!path.startsWith('/fixture-api'))return route.continue();
+      if(path.includes('/fixture-api')){
+        requested.push({path,search:url.search});
+        if(path.endsWith('/Users/Me'))return json({Id:'fixture-user',Name:'Fixture',Policy:{IsAdministrator:true},Configuration:{}});
+        if(path.endsWith('/System/Info/Public'))return json({Id:'fixture',ServerName:'Fixture AIO',aiostreams:{features:{}}});
+        if(path.endsWith('/UserItems/Resume'))return json({Items:[resumed],TotalRecordCount:1});
+        if(path.endsWith('/Shows/NextUp'))return json({Items:[next],TotalRecordCount:1});
+        if(path.includes('/Images/'))return route.fulfill({contentType:'image/webp',body:art});
+        if(path.endsWith('/Items/movie-resume-100'))return json(resumed);
+        if(path.endsWith('/Items/episode-next-304'))return json(next);
+        if(path.endsWith('/Items/series-300'))return json({Id:'series-300',Type:'Series',Name:'Imported series fixture'});
+        if(path.includes('/Views')||path.includes('/Items'))return json({Items:[],TotalRecordCount:0});
+        return json({});
+      }
+      return route.abort();
+    });
+    await page.goto(origin);
+    const resume=page.locator('[data-row="resume"] [data-ui="wide-card"]').filter({hasText:'Imported resume fixture'});
+    const nextCard=page.locator('[data-row="next-up"] [data-ui="wide-card"],[data-row="resume"] [data-ui="wide-card"]').filter({hasText:'Imported series fixture'});
+    await resume.waitFor({timeout:20000});
+    await nextCard.waitFor({timeout:10000});
+    assert.equal(await resume.getAttribute('data-in-progress'),'true');
+    assert.match(await nextCard.innerText(),/S03 E04|S03E04|3.*4/);
+    assert.match(await nextCard.innerText(),/The exact next fixture/);
+    const calls=requested.filter(x=>x.path.endsWith('/UserItems/Resume')||x.path.endsWith('/Shows/NextUp'));
+    assert.ok(calls.some(x=>x.path.endsWith('/UserItems/Resume')));
+    assert.ok(calls.some(x=>x.path.endsWith('/Shows/NextUp')&&new URLSearchParams(x.search).get('EnableResumable')==='false'));
+    if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-imported-watch-rows-1440.png'),animations:'disabled'});
+    await nextCard.getByRole('button').first().click();
+    // Handoff must target the exact server episode identity, not text search.
+    await page.waitForFunction(()=>location.hash.includes('/item/series-300')&&location.hash.includes('episode=episode-next-304'),{},{timeout:10000});
+    console.log('PASS watch-state fixture: stored resume visible as in-progress; next episode retained S03E04 identity via',await page.evaluate(()=>location.hash));
+  } finally {await page.close();}
+}
+
+/** Actual Kai server identity, favourite action and retained release calendar. */
+export async function verifyKaiEditorialCalendar({browser,origin,installDesktopFixture,screenshotDir}) {
+  const art=await readFile(new URL('../public/design/anime/art-train.webp',import.meta.url));
+  for(const width of [2560,440]){
+    const page=await browser.newPage({viewport:{width,height:width===2560?1440:900},locale:'en-GB',reducedMotion:'reduce'});
+    const writes=[];
+    const saved=new Set();
+    const personal={SeriesPrimaryImageTag:'kai-calendar-fixture',Id:'episode-calendar-1',Type:'Episode',Name:'Saved episode release',SeriesName:'My saved series',SeriesId:'series-calendar',SeasonId:'season-calendar',ParentIndexNumber:2,IndexNumber:4,PremiereDate:new Date().toISOString(),UserData:{Played:false}};
+    const futureDate=new Date();futureDate.setDate(futureDate.getDate()+20);
+    const laterDate=new Date();laterDate.setDate(laterDate.getDate()+31);
+    const future={...personal,Id:'episode-calendar-2',IndexNumber:5,Name:'Upcoming beyond this month',PremiereDate:futureDate.toISOString()};
+    const later={...personal,Id:'episode-calendar-3',IndexNumber:6,Name:'Outside 30 days',PremiereDate:laterDate.toISOString()};
+    const exact={Id:'exact-series',Type:'Series',Name:'Public exact fixture',ProviderIds:{Imdb:'tt991234'},UserData:{IsFavorite:false}};
+    const wrong={...exact,Id:'wrong-series',ProviderIds:{Imdb:'tt991999'}};
+    const ambiguous={Id:'ambiguity-a',Type:'Series',Name:'Public ambiguous fixture',ProviderIds:{Imdb:'tt992345'}};
+    try {
+      await page.addInitScript({content:'('+installDesktopFixture.toString()+')();('+installStremioFixture.toString()+')(false);('+function(){
+        const base=location.origin+'/fixture-api';
+        localStorage.setItem('tsugi-onboarding-complete-v1','true');
+        localStorage.setItem('tsugi-startup-area-v1','"auto"');
+        localStorage.setItem('tsugi-sidebar-v1','expanded');
+        localStorage.setItem('aiostreams-web-servers',JSON.stringify([{base,name:'Fixture AIO',logo:null,lastUsed:Date.now()}]));
+        localStorage.setItem('aiostreams-web-server',JSON.stringify(base));
+        localStorage.setItem('jellyfin_credentials',JSON.stringify({Servers:[{Id:'fixture',ManualAddress:base,AccessToken:'fixture-token',UserId:'fixture-user',DateLastAccessed:Date.now(),LastConnectionMode:2}]}));
+        localStorage.setItem('aiostreams-web-picked-user:'+base,JSON.stringify('fixture-user'));
+      }.toString()+')();'});
+      await page.route('**/*',route=>{
+        const url=new URL(route.request().url()),path=url.pathname,params=url.searchParams;
+        const json=data=>route.fulfill({json:data,headers:{'access-control-allow-origin':'*'}});
+        if(url.origin===origin&&!path.startsWith('/fixture-api'))return route.continue();
+        if(path.includes('/fixture-api')){
+          if(path.endsWith('/Users/Me'))return json({Id:'fixture-user',Name:'Fixture',Policy:{IsAdministrator:true},Configuration:{}});
+          if(path.endsWith('/System/Info/Public'))return json({Id:'fixture',ServerName:'Fixture AIO',aiostreams:{features:{}}});
+          if(path.includes('/UserFavoriteItems/')){
+            const id=path.split('/').at(-1),method=route.request().method();
+            writes.push({id,method});
+            if(method==='POST')saved.add(id);if(method==='DELETE')saved.delete(id);
+            return json({});
+          }
+          if(path.includes('/Images/'))return route.fulfill({contentType:'image/webp',body:art,headers:{'access-control-allow-origin':'*'}});
+          if(path.endsWith('/Items')&&params.has('MinPremiereDate')){
+            const items=[personal,future,later].filter(item=>item.PremiereDate>=params.get('MinPremiereDate')&&item.PremiereDate<=params.get('MaxPremiereDate'));return json({Items:items,TotalRecordCount:items.length});
+          }
+          if(path.endsWith('/Items')&&params.get('Filters')==='IsFavorite')return json({Items:saved.has(exact.Id)?[{...exact,UserData:{IsFavorite:true}}]:[],TotalRecordCount:saved.size});
+          if(path.endsWith('/Items')&&params.get('SearchTerm')?.includes('Public exact'))return json({Items:[wrong,{...exact,UserData:{IsFavorite:saved.has(exact.Id)}}],TotalRecordCount:2});
+          if(path.endsWith('/Items')&&params.get('SearchTerm')?.includes('Public ambiguous'))return json({Items:[ambiguous,{...ambiguous,Id:'ambiguity-b'}],TotalRecordCount:2});
+          if(path.endsWith('/Items')&&params.get('Ids')===exact.Id)return json({Items:[exact],TotalRecordCount:1});
+          if(path.endsWith('/Items/'+exact.Id))return json(exact);
+          if(path.includes('/Views')||path.includes('/Items')||path.includes('/Shows'))return json({Items:[],TotalRecordCount:0});
+          return json({});
+        }
+        if(url.hostname==='api.tvmaze.com'){
+          const row=(id,name,imdb)=>({id,season:2,number:4,name:'Public airing episode',airtime:'20:00',runtime:42,show:{id,name,type:'Scripted',genres:['Drama'],externals:{imdb},network:{name:'Fixture channel',country:{code:'US',timezone:'America/New_York'}},image:{medium:'https://static.tvmaze.com/uploads/images/medium_portrait/1/90021.jpg'}}});
+          return json([row(1234,'Public exact fixture','tt991234'),row(2345,'Public ambiguous fixture','tt992345')]);
+        }
+        if(url.hostname==='static.tvmaze.com')return route.fulfill({contentType:'image/webp',body:art,headers:{'access-control-allow-origin':'*'}});
+        return route.abort();
+      });
+      await page.goto(origin);
+      const rail=page.locator(width>=1024?'[data-ui="tsugi-desktop-rail"]:visible':'[data-ui="mobile-nav"]:visible').first();
+      await rail.waitFor({timeout:20000});
+      if(width>=1024)await rail.locator('[data-name="calendar"]').click();
+      else{
+        const calendarButton=rail.locator('[data-name="calendar"]');
+        if(await calendarButton.isVisible())await calendarButton.click();
+        else{await rail.getByRole('button',{name:'Account'}).click();await page.locator('[data-ui="account-menu"] [data-name="calendar"]').click();}
+      }
+      const heading=page.locator('[data-ui="kai-personal-calendar-title"]');
+      const publicReleases=page.locator('[data-ui="kai-public-releases"]');
+      await heading.waitFor();await publicReleases.waitFor();
+      const entry=page.locator('[data-ui="kai-personal-releases"] a[data-ui="release-calendar-card"]:visible').filter({hasText:'My saved series'}).first();
+      await entry.waitFor();
+      assert.equal(await entry.getAttribute('href'),'#/item/series-calendar?season=season-calendar&episode=episode-calendar-1');
+      assert.equal(await page.locator('[data-ui="calendar-grid"]:visible, [data-ui="calendar-agenda"]:visible').count(),0,'no month grid in default release view');
+      const personalShelf=page.locator('[data-ui="kai-personal-releases"]');
+      await personalShelf.getByText('S02E05 · Upcoming beyond this month',{exact:true}).waitFor();
+      assert.equal(await personalShelf.getByText('S02E06 · Outside 30 days',{exact:true}).count(),0);
+
+      const geometry=await personalShelf.evaluate(el=>{
+        const rect=el.getBoundingClientRect(),card=el.querySelector('[data-ui="calendar-entry"]').getBoundingClientRect(),pub=document.querySelector('[data-ui="kai-public-releases"]').getBoundingClientRect();
+        return {height:rect.height,cardHeight:card.height,publicGap:Math.round(pub.top-rect.bottom),overflow:document.documentElement.scrollWidth>innerWidth};
+      });
+      assert.ok(geometry.height<260 && geometry.cardHeight<=155 && geometry.publicGap<80,JSON.stringify(geometry));
+      assert.equal(geometry.overflow,false);
+      await page.getByRole('group',{name:'Calendar',exact:true}).getByRole('button',{name:'Calendar',exact:true}).click();
+      await page.locator(width>=768?'[data-ui="calendar-grid"]:visible':'[data-ui="calendar-agenda"]:visible').waitFor();
+      const originalMonth=await page.locator('[data-ui="calendar-month"]').innerText();
+      await page.getByRole('button',{name:'Next month'}).click();
+      await page.waitForFunction(original=>!document.querySelector('[data-ui="calendar-month"]')?.textContent?.includes(original),originalMonth);
+      await page.locator('[data-ui="calendar-today"]').click();
+      await page.waitForFunction(original=>document.querySelector('[data-ui="calendar-month"]')?.textContent?.includes(original),originalMonth);
+      await page.getByRole('group',{name:'Calendar',exact:true}).getByRole('button',{name:'Upcoming',exact:true}).click();
+      await entry.waitFor();
+      console.log('PASS',width,'compact personal release geometry; optional month/agenda and next/Today navigation:',geometry);
+
+      assert.ok(await heading.evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('[data-ui="kai-public-releases"]'))&Node.DOCUMENT_POSITION_FOLLOWING)),'server-owned personal calendar precedes public rows');
+      assert.deepEqual(await publicReleases.locator('[data-ui="series-discovery-feed"]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-feed'))),['broadcast-us','broadcast-kr','broadcast-jp','broadcast-gb','streaming-today','streaming-tomorrow']);
+      assert.equal(await publicReleases.locator('[data-ui="personal-airing-calendar"]').count(),0,'no native Watch calendar or permanent loading placeholder');
+      const publicCard=publicReleases.locator('[data-ui="release-calendar-card"]').filter({hasText:'Public exact fixture'}).first();
+      await publicCard.waitFor({timeout:25000});
+      await publicCard.scrollIntoViewIfNeeded();
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-release-calendar-public-'+width+'.png'),animations:'disabled'});
+      await heading.scrollIntoViewIfNeeded();
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-release-calendar-personal-'+width+'.png'),animations:'disabled'});
+      await publicCard.getByRole('button',{name:'Save to AIO favourites',exact:true}).click();
+      await publicCard.getByRole('button',{name:'Remove from AIO favourites',exact:true}).waitFor();
+      assert.deepEqual(writes,[{id:exact.Id,method:'POST'}]);
+      await publicCard.getByRole('button',{name:'Remove from AIO favourites',exact:true}).click();
+      await publicCard.getByRole('button',{name:'Save to AIO favourites',exact:true}).waitFor();
+      assert.deepEqual(writes,[{id:exact.Id,method:'POST'},{id:exact.Id,method:'DELETE'}]);
+      await publicCard.getByRole('button',{name:'View series: Public exact fixture',exact:true}).click();
+      await page.waitForURL(/#\/item\/exact-series/);
+      await page.goBack();await publicReleases.waitFor();
+      const ambiguousCard=publicReleases.locator('[data-ui="release-calendar-card"]').filter({hasText:'Public ambiguous fixture'}).first();
+      await ambiguousCard.getByRole('button',{name:'View series: Public ambiguous fixture',exact:true}).click();
+      await page.waitForURL(/#\/search\?q=Public%20ambiguous%20fixture/);
+      assert.ok(!await page.evaluate(()=>window.__stremioFixture.calls.some(c=>['stream','catalog','watch-history','meta','mal-anime-list'].includes(c.action?.kind))));
+      console.log('PASS',width,'Kai personal calendar exact episode ID precedes US/KR/JP/GB/public schedules; exact-only AIO save/remove; ambiguous title opens search; no native Watch writes.');
+    }catch(error){if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-calendar-failure-'+width+'.png')});throw error;}
+    finally{await page.close();}
+  }
+}

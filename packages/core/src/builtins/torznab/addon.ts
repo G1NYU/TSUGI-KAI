@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ParsedId } from '../../utils/id-parser.js';
 import { createLogger } from '../../utils/index.js';
-import { Torrent, NZB } from '../../debrid/index.js';
+import { Torrent, NZB, UnprocessedTorrent } from '../../debrid/index.js';
 import { extractTrackersFromMagnet } from '../utils/debrid.js';
 import {
   BaseNabApi,
@@ -42,12 +42,14 @@ export class TorznabAddon extends BaseNabAddon<NabAddonConfig, TorznabApi> {
     );
   }
 
-  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
+  protected async _searchTorrents(
+    parsedId: ParsedId
+  ): Promise<UnprocessedTorrent[]> {
     const metadata = await this.getSearchMetadata();
     const { results, meta } = await this.performSearch(parsedId, metadata);
     const seenTorrents = new Set<string>();
 
-    const torrents: Torrent[] = [];
+    const torrents: UnprocessedTorrent[] = [];
 
     for (const result of results) {
       const infoHash = extractTorznabInfoHash(result);

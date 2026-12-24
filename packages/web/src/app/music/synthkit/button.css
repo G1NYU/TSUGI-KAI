@@ -1,0 +1,19 @@
+/* SynthKit: Button. Import after synthkit.css. */
+/* Button: its own look (a rounded label with an optional status light), the same behaviour as a Key:
+   the same well, the same 4.5% press travel, the same spring and sound.
+   The body sits inside its well with an even rim of the dark lining all round (--_rim), and the corners are
+   concentric: the body's radius is the well's less the rim. The well clips the body, so a press that travels past
+   the rim tucks the body's bottom edge under it.
+   flush: no rim. The body fills its well, 1px over its edge as every part's body is, so at rest no lining shows;
+   pressed, it opens a dark slit along its top edge, as a flush key does. Focus rings the well from outside. */
+.sk-button{--_H:max(36px,calc(var(--_U) * .6));--_t:var(--sk-travel);--_rb:calc(var(--_r) * .85);--_rim:max(2px,calc(var(--_U) * .035))}
+.sk-button .sk-well{width:auto;height:var(--_H);border-radius:var(--_rb)}
+.sk-button .sk-body{position:relative;inset:auto;display:inline-flex;gap:calc(var(--_U) * .1);align-items:center;justify-content:center;
+  margin:var(--_rim);height:calc(100% - var(--_rim) * 2);padding:0 calc(var(--_U) * .3 - var(--_rim));border-radius:max(2px,calc(var(--_rb) - var(--_rim)));
+  font:500 var(--_fs-ctl)/1 var(--sk-font);color:var(--sk-ink);letter-spacing:-.01em}
+.sk-button .sk-body>*{position:relative}
+.sk-button .sk-pip{width:max(5px,calc(var(--_U) * .065))}
+.sk-button[data-flush]{--_rim:-1px}
+.sk-button[data-flush] .sk-well{overflow:hidden}
+.sk-button[data-flush] .sk-body{border-radius:calc(var(--_rb) + 1px)}
+.sk-button[data-flush] .sk-well:has(.sk-body:focus-visible){outline:2px solid var(--sk-active);outline-offset:2px}

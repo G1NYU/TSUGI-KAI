@@ -5,25 +5,23 @@
  * sourced from an endpoint that already exists; no new server APIs added.
  */
 import React from 'react';
+import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { BiHistory, BiTerminal } from 'react-icons/bi';
-import { DashboardPage } from '@/app/dashboard/dashboard-page';
+import { PageWrapper } from '@/components/shared/page-wrapper';
 import { Card } from '@aiostreams/ui/card';
 import { cn } from '@aiostreams/ui/core/styling';
 import { api } from '@/lib/api';
 import { useStatus } from '@/context/status';
 import { useSystemStream } from '@/app/dashboard/system/use-system';
 import { formatDuration } from '@aiostreams/ui/core/format';
-import { useUsenetGlance } from '@/app/dashboard/engine/usenet/queries';
-import {
-  useEngineStatus,
-  useTorrentOverview,
-} from '@/app/dashboard/engine/queries';
+import { useUsenetGlance } from '@/app/dashboard/usenet/queries';
+import { useCommunityItems } from '@/app/dashboard/community/queries';
 import { ActiveStreamsCard } from './_components/active-streams-card';
 import { BandwidthCard } from './_components/bandwidth-card';
 import { SectionLinks } from './_components/section-links';
 import { SystemCard } from './_components/system-card';
-import { EngineCard } from './_components/engine-card';
+import { UsenetCard } from './_components/usenet-card';
 import { VersionCard } from './_components/version-card';
 import { CardNote, OverviewCard } from './_components/overview-card';
 
@@ -55,14 +53,16 @@ function Stat({
   value,
   hint,
   intent,
+  className,
 }: {
   label: string;
   value: string | number;
   hint?: string;
   intent?: 'ok' | 'warn' | 'err';
+  className?: string;
 }) {
   return (
-    <Card className="p-4">
+    <Card className={cn('p-4', className)}>
       <div className="text-xs uppercase tracking-wide text-[--muted]">
         {label}
       </div>
@@ -132,13 +132,14 @@ export function DashboardHome() {
   const { metrics } = useSystemStream();
   const { status } = useStatus();
 
-  const engine = useEngineStatus().data;
-  const usenet = useUsenetGlance().data;
-  const torrents = useTorrentOverview().data;
-  const showEngine =
-    !!engine &&
-    (engine.engines.usenet.state !== 'off' ||
-      engine.engines.torrent.state !== 'off');
+  // Only the count is wanted, so ask for the smallest page the API will serve.
+  const pending = useCommunityItems({ pending: true, limit: 1 });
+  const pendingCount = pending.data?.total ?? 0;
+
+  // An empty provider list means usenet isn't set up on this instance.
+  const usenet = useUsenetGlance();
+  const usenetData = usenet.data;
+  const showUsenet = (usenetData?.pool.providers.length ?? 0) > 0;
 
   const errRate24 = React.useMemo(() => {
     // Approximation: % of recent task runs in error state (we don't store
@@ -156,9 +157,21 @@ export function DashboardHome() {
   }, [tasks.data]);
 
   return (
-    <DashboardPage>
+    <PageWrapper className="space-y-6 p-4 sm:p-8">
+      <div>
+        <h2>Dashboard</h2>
+        <p className="text-[--muted]">
+          Live overview of this AIOStreams instance.
+        </p>
+      </div>
+
       {/* Top stats */}
-      <div className="grid grid-cols-2 gap-3 page-lg:grid-cols-4">
+      <div
+        className={cn(
+          'grid grid-cols-2 gap-3',
+          pendingCount > 0 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
+        )}
+      >
         <Stat
           label="Configurations"
           value={overview.data?.totalUsers ?? '—'}
@@ -186,6 +199,20 @@ export function DashboardHome() {
             tasks.data ? `${tasks.data.tasks.length} tasks tracked` : undefined
           }
         />
+        {pendingCount > 0 && (
+          <Link
+            to="/dashboard/community/pending"
+            className="group col-span-2 block rounded-xl lg:col-span-1"
+          >
+            <Stat
+              label="Review queue"
+              value={pendingCount}
+              intent="warn"
+              hint="Community submissions waiting"
+              className="h-full transition-colors group-hover:border-white/[0.16] group-hover:bg-white/[0.03]"
+            />
+          </Link>
+        )}
       </div>
 
       <div className="space-y-3">
@@ -196,19 +223,17 @@ export function DashboardHome() {
       {/* What the instance is doing right now */}
       <div
         className={cn(
-          'grid grid-cols-1 gap-3 page-sm:grid-cols-2',
-          showEngine && 'page-xl:grid-cols-3'
+          'grid grid-cols-1 gap-3 sm:grid-cols-2',
+          showUsenet && 'xl:grid-cols-3'
         )}
       >
         <ActiveStreamsCard />
         <BandwidthCard />
-        {showEngine && (
-          <EngineCard status={engine} usenet={usenet} torrents={torrents} />
-        )}
+        {showUsenet && usenetData && <UsenetCard data={usenetData} />}
       </div>
 
       {/* Activity / logs */}
-      <div className="grid grid-cols-1 page-lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <OverviewCard
           to="/dashboard/tasks"
           icon={BiHistory}
@@ -285,6 +310,6 @@ export function DashboardHome() {
       </div>
 
       <SectionLinks />
-    </DashboardPage>
+    </PageWrapper>
   );
 }

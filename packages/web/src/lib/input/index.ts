@@ -29,8 +29,6 @@ export {
 } from './dispatch';
 export {
   activate,
-  backOut,
-  firstIn,
   focusOn,
   isTextField,
   keyboardFocus,
@@ -40,16 +38,13 @@ export {
   navWait,
   navigationBack,
   openMenu,
-  pageTop,
   scrollStep,
   type Direction,
 } from './focus';
 export { startGamepads } from './gamepad';
-export { isHurried, QUICK_MS } from './pace';
-export { markOrigins } from './origin';
-export { regainFocus } from './regain';
 export { returnFocus } from './return';
-export { focusDialog, useStart } from './start';
+export { useRestoreFocus } from './restore-focus';
+export { focusDialog, useDialogStart } from './dialog-start';
 export { startSubmitButtons } from './submit-buttons';
 export { pickOnFocus, tab, tabList } from './tabs';
 export { inputLabels } from './keys';

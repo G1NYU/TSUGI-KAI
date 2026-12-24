@@ -1,12 +1,12 @@
-import { HEADER_PRESETS } from '@aiostreams/core/src/utils/http/header-presets';
-import { touchScreen, tvLayout } from '@/lib/device';
 import { storage } from '@/lib/storage';
 import { CACHE_CATEGORIES } from '@/lib/cache/store';
-import { currentHost } from '@/lib/hosts';
+import { appBridge } from '@/lib/hosts/shell/bridge';
 import {
-  readQuickFilterSettings,
-  type QuickFilterSettings,
-} from '@/lib/versions';
+  WATCH_AUTOPLAY_MAX_QUALITIES,
+  WATCH_AUTOPLAY_MAX_SIZES_GB,
+  type WatchAutoplayFilters,
+} from '@/lib/hosts/shell/watch-autoplay';
+import { readQuickFilters, type QuickFilter } from '@/lib/versions';
 import { readBadgeSettings, type BadgeSettings } from '@/lib/badges';
 import {
   type Setting,
@@ -22,6 +22,7 @@ import {
   syncedList,
   syncedNumber,
   syncedText,
+  withDeviceFlagOverride,
 } from './store';
 
 export {
@@ -54,6 +55,7 @@ export type EpisodeLayout = (typeof EPISODE_LAYOUTS)[number];
 export const HERO_MODES = ['rotate', 'follow', 'corner'] as const;
 export type HeroMode = (typeof HERO_MODES)[number];
 export const HERO_SECONDS = [5, 7, 9, 12, 15, 20, 30] as const;
+export const WATCH_TRAILER_SECONDS = [3, 5, 7, 10, 15, 20, 30] as const;
 
 /** What a touch, or a mouse's hold, on the video does. */
 export const GESTURES = [
@@ -92,9 +94,6 @@ export const START_PAGES = [
   'downloads',
 ] as const;
 export type StartPage = (typeof START_PAGES)[number];
-
-export const TV_LAYOUTS = ['auto', 'on', 'off'] as const;
-export type TvLayout = (typeof TV_LAYOUTS)[number];
 
 export const TV_NAVIGATIONS = ['rail', 'top'] as const;
 export type TvNavigation = (typeof TV_NAVIGATIONS)[number];
@@ -136,36 +135,6 @@ export function settingsSnapshot(): Record<string, unknown> {
 
 export const MAX_CUSTOM_CSS = 20_000;
 
-export const MAX_CSS_ITEMS = 20;
-
-/**
- * CSS from the community site or an address, applied before your own. Every
- * device loads the exact CSS by its hash, so only its reference is synced.
- */
-export interface CssItem {
-  kind: 'community' | 'url';
-  /** The community item's id, or the address. */
-  ref: string;
-  name: string;
-  /** The community version applied. */
-  version?: string;
-  hash: string;
-  on: boolean;
-}
-
-function isCssItem(value: unknown): value is CssItem {
-  const v = value as Partial<CssItem> | null;
-  return (
-    !!v &&
-    (v.kind === 'community' || v.kind === 'url') &&
-    typeof v.ref === 'string' &&
-    typeof v.name === 'string' &&
-    typeof v.hash === 'string' &&
-    typeof v.on === 'boolean' &&
-    (v.version === undefined || typeof v.version === 'string')
-  );
-}
-
 export const CUSTOM_CSS_OFF = new URLSearchParams(window.location.search).has(
   'safe'
 );
@@ -198,15 +167,9 @@ export type SegmentType = (typeof SEGMENT_TYPES)[number];
 export const SEGMENT_ACTIONS = ['ask', 'skip', 'none'] as const;
 export type SegmentAction = (typeof SEGMENT_ACTIONS)[number];
 
-export const SUBTITLE_SIZES = [
-  'tiny',
-  'small',
-  'normal',
-  'large',
-  'huge',
-] as const;
+export const SUBTITLE_SIZES = ['small', 'normal', 'large', 'huge'] as const;
 export type SubtitleSize = (typeof SUBTITLE_SIZES)[number];
-/** `default` keeps the player's own font; `file` is the font file a device keeps. */
+/** `default` keeps the player's own font. */
 export const SUBTITLE_FONTS = [
   'default',
   'sans-serif',
@@ -215,12 +178,10 @@ export const SUBTITLE_FONTS = [
   'serif-monospace',
   'casual',
   'cursive',
-  'file',
 ] as const;
 export type SubtitleFont = (typeof SUBTITLE_FONTS)[number];
 export const SUBTITLE_OUTLINES = ['none', 'thin', 'normal', 'thick'] as const;
 export type SubtitleOutline = (typeof SUBTITLE_OUTLINES)[number];
-export const HDR_SUBTITLE_BRIGHTNESSES = [100, 90, 80, 70, 60, 50, 40] as const;
 /** Where mpv's usual line, 3% up, meets the bottom edge. */
 export const SUBTITLE_POSITION_MIN = -3;
 export const SUBTITLE_POSITION_MAX = 30;
@@ -228,8 +189,6 @@ export const SUBTITLE_POSITION_MAX = 30;
 export interface SubtitleStyle {
   size: SubtitleSize;
   font: SubtitleFont;
-  /** The name of this device's font file; empty without one. */
-  fontFile: string;
   bold: boolean;
   textColor: string;
   outline: SubtitleOutline;
@@ -242,8 +201,19 @@ export interface SubtitleStyle {
   overrideStyled: boolean;
   /** Percent of the height to raise subtitles by. */
   position: number;
-  /** Percent of their colours kept over HDR video. */
-  hdrBrightness: number;
+  /** Zero keeps the legacy size preset; precise controls are opt-in. */
+  scalePercent?: number;
+  customFont?: string;
+  /** A device-only reference to a file deliberately imported into TSUGI. */
+  fontFileId?: string;
+  fontFileFamily?: string;
+  outlineThickness?: number;
+  shadowColor?: string;
+  shadowOpacity?: number;
+  shadowOffset?: number;
+  letterSpacing?: number;
+  lineSpacing?: number;
+  horizontalMargin?: number;
 }
 
 const isPercent = (value: number) => value >= 0 && value <= 100;
@@ -279,20 +249,6 @@ export const PARTY_REACTIONS = ['👍', '😂', '😮', '😢', '❤️', '🔥'
 
 export const CACHE_SIZES = ['auto', '128', '256', '512', '1000'] as const;
 export type CacheSize = (typeof CACHE_SIZES)[number];
-
-export const P2P_UPLOADS = [
-  0, 250_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, -1,
-] as const;
-export const ENGINE_CACHES = [
-  0, 1_000_000_000, 2_000_000_000, 5_000_000_000, 10_000_000_000,
-  20_000_000_000, 50_000_000_000,
-] as const;
-/** A common download program's, which indexers that check the agent know. */
-export const NZB_USER_AGENT = HEADER_PRESETS.sabnzbd['User-Agent'];
-export const VPN_KINDS = ['off', 'wireguard', 'network'] as const;
-export type VpnKind = (typeof VPN_KINDS)[number];
-export const FAILOVER_STAGGERS = [2, 4, 6, 10, 15] as const;
-export const FAILOVER_GRACES = [0, 1, 2, 3, 5] as const;
 
 /** The most a stream may take in bits per second, which a server converts down to; 0 is the file as it is. */
 export const QUALITIES = [
@@ -347,7 +303,7 @@ export const DOWNLOAD_SEARCHES = [1, 2, 3, 4, 6, 8] as const;
 
 /** Days a saved page is shown for while online; 0 has no limit. */
 export const CACHE_MAX_STALE_DAYS = [1, 3, 7, 14, 30, 0] as const;
-export const CACHE_SIZES_MB = [50, 100, 250, 500, 1000, 2000, 5000] as const;
+export const CACHE_SIZES_MB = [250, 500, 1000, 2000, 5000] as const;
 
 const parseFeatured = (raw = 'auto'): Featured =>
   raw === 'auto'
@@ -356,12 +312,25 @@ const parseFeatured = (raw = 'auto'): Featured =>
       ? []
       : raw.split(',').filter(Boolean).slice(0, MAX_FEATURED);
 
+export const validSubtitleFontName = (value: string) =>
+  value.length <= 64 && /^[\p{L}\p{N} _.-]*$/u.test(value);
+
 const subtitleLook = {
+  fontFileId: local(device<string>('tsugiSubtitleFontFileId', '', v => v === '' || /^[a-f0-9]{64}$/.test(v))),
+  fontFileFamily: local(device<string>('tsugiSubtitleFontFileFamily', '', validSubtitleFontName)),
+  scalePercent: syncedNumber('subtitleScalePercent', 0, v => v === 0 || (v >= 50 && v <= 200)),
+  customFont: synced<string>('subtitleCustomFont', raw => raw && validSubtitleFontName(raw) ? raw : '', value => value && validSubtitleFontName(value) ? value : undefined),
+  outlineThickness: syncedNumber('subtitleOutlineThickness', -1, v => v >= -1 && v <= 6),
+  shadowColor: syncedColor('subtitleShadowColor', '#000000'),
+  shadowOpacity: syncedNumber('subtitleShadowOpacity', 100, isPercent),
+  shadowOffset: syncedNumber('subtitleShadowOffset', 3, v => v >= 0 && v <= 10),
+  letterSpacing: syncedNumber('subtitleLetterSpacing', 0, v => v >= -2 && v <= 8),
+  lineSpacing: syncedNumber('subtitleLineSpacing', 0, v => v >= 0 && v <= 16),
+  horizontalMargin: syncedNumber('subtitleHorizontalMargin', 19, v => v >= 0 && v <= 160),
   size: syncedChoice<SubtitleSize>('subtitleSize', SUBTITLE_SIZES, 'normal', [
     'aiostreams-web-subtitle-size',
   ]),
   font: syncedChoice<SubtitleFont>('subtitleFont', SUBTITLE_FONTS, 'default'),
-  fontFile: local(device<string>('aiostreams-web-subtitle-font-file', '')),
   bold: syncedFlag('subtitleBold', false, ['aiostreams-web-subtitle-bold']),
   textColor: syncedColor('subtitleColor', '#ffffff', [
     'aiostreams-web-subtitle-text-color',
@@ -391,12 +360,6 @@ const subtitleLook = {
     (v) => v >= SUBTITLE_POSITION_MIN && v <= SUBTITLE_POSITION_MAX,
     ['aiostreams-web-subtitle-position']
   ),
-  // TVs draw subtitles over HDR video well above the picture's white.
-  hdrBrightness: device<number>(
-    'aiostreams-web-subtitle-hdr-brightness',
-    () => (currentHost().tv ? 80 : 100),
-    HDR_SUBTITLE_BRIGHTNESSES
-  ),
 };
 
 const segment = record(SEGMENT_TYPES, (type) =>
@@ -405,11 +368,13 @@ const segment = record(SEGMENT_TYPES, (type) =>
   ])
 );
 
+const onTv = () => document.documentElement.hasAttribute('data-tv');
+
 // Off on touch screens, where nothing rests on a card.
 const trailer = record(TRAILER_SPOTS, (spot) =>
   device<boolean>(
     `aiostreams-web-interface-trailers-${spot}`,
-    () => tvLayout() || matchMedia('(hover: hover) and (pointer: fine)').matches
+    () => onTv() || matchMedia('(hover: hover) and (pointer: fine)').matches
   )
 );
 
@@ -483,7 +448,7 @@ export const settings = {
         return lines.length ? lines.join(',') : 'none';
       }
     ),
-    mergeNextUp: syncedFlag('mergeNextUp', true),
+    mergeNextUp: syncedFlag('mergeNextUp'),
     combineSearch: syncedFlag('combineSearch'),
     blurSpoilers: syncedFlag('blurSpoilers'),
     heroMode: syncedChoice<HeroMode>('heroMode', HERO_MODES, 'rotate'),
@@ -508,9 +473,11 @@ export const settings = {
     ),
     trailer,
     trailers: group(trailer),
+    watchTitleTrailer: device<boolean>('tsugi-watch-title-trailer-autoplay-v1', false),
+    watchTitleTrailerSeconds: device<number>('tsugi-watch-title-trailer-seconds-v1', 7, WATCH_TRAILER_SECONDS),
     trailerSound: device<boolean>(
       'aiostreams-web-interface-trailer-sound',
-      tvLayout
+      onTv
     ),
     startPage: device<StartPage>(
       'aiostreams-web-interface-start-page',
@@ -524,12 +491,7 @@ export const settings = {
       TOUCH_NAVIGATIONS,
       ['aiostreams-web-touch-navigation']
     ),
-    tvLayout: device<TvLayout>(
-      'aiostreams-web-interface-tv-layout',
-      'auto',
-      TV_LAYOUTS
-    ),
-    /** How the TV layout shows the navigation. */
+    /** How a TV shows the navigation. */
     tvNavigation: device<TvNavigation>(
       'aiostreams-web-interface-tv-navigation',
       'rail',
@@ -584,18 +546,6 @@ export const settings = {
       (value) => (value.trim() ? value.slice(0, MAX_CUSTOM_CSS) : undefined)
     ),
     serverCss: syncedFlag('serverCss', true),
-    cssItems: synced<CssItem[]>(
-      'cssItems',
-      (raw) => {
-        try {
-          const list: unknown = raw && JSON.parse(raw);
-          if (Array.isArray(list))
-            return list.filter(isCssItem).slice(0, MAX_CSS_ITEMS);
-        } catch {}
-        return [];
-      },
-      (value) => (value.length ? JSON.stringify(value) : undefined)
-    ),
     /** What the navigation bars and glass panels sit on. */
     glassSurface: device<GlassSurface>(
       'aiostreams-web-theme-glass-surface',
@@ -608,35 +558,45 @@ export const settings = {
     ),
     artBackground: synced<ArtPage[]>(
       'artBackground',
-      (raw = '1') =>
+      (raw = 'item') =>
         raw === '1'
           ? [...ART_PAGES]
           : ART_PAGES.filter((page) => raw.split(',').includes(page)),
       (value) => {
         const pages = ART_PAGES.filter((page) => value.includes(page));
-        if (pages.length === ART_PAGES.length) return undefined;
+        if (pages.join() === 'item') return undefined;
         return pages.length ? pages.join(',') : 'none';
       }
     ),
     artGlass: device<boolean>('aiostreams-web-theme-art-glass', false),
   },
   playback: {
-    autoPlayFirst: syncedFlag('autoPlayFirst', false, [
-      'aiostreams-web-skip-versions',
-    ]),
+    // The same toggle drives all three desktop Watch destinations. Without
+    // a local override, preserve the existing server account preference.
+    autoPlayFirst: withDeviceFlagOverride(
+      syncedFlag('autoPlayFirst', false, ['aiostreams-web-skip-versions']),
+      local(device<'inherit' | 'on' | 'off'>(
+        'tsugi-watch-first-version-mode', 'inherit', ['inherit', 'on', 'off'],
+        [{ key: 'tsugi-addon-autoplay-first', read: value => typeof value === 'boolean' ? (value ? 'on' : 'off') : undefined }]
+      )),
+      () => typeof window !== 'undefined' && !!appBridge()?.stremioAddons
+    ),
+    watchAutoplayMaxQuality: local(device<WatchAutoplayFilters['maxQuality']>(
+      'tsugi-watch-autoplay-max-quality', 'any', WATCH_AUTOPLAY_MAX_QUALITIES
+    )),
+    watchAutoplayMaxSizeGb: local(device<WatchAutoplayFilters['maxSizeGb']>(
+      'tsugi-watch-autoplay-max-size-gb', 0, WATCH_AUTOPLAY_MAX_SIZES_GB
+    )),
     preloadVersions: syncedFlag('preloadVersions'),
     chapterSkips: syncedFlag('chapterSkips', true, [
       'aiostreams-desktop-chapter-skips',
     ]),
     segment,
     segmentActions: group(segment),
-    quickFilters: synced<QuickFilterSettings>(
+    quickFilters: synced<QuickFilter[]>(
       'versionFilters',
-      readQuickFilterSettings,
-      (value) =>
-        value.links.length || value.filters.length
-          ? JSON.stringify(value)
-          : undefined
+      readQuickFilters,
+      (value) => (value.length ? JSON.stringify(value) : undefined)
     ),
     badges: synced<BadgeSettings>(
       'versionBadges',
@@ -648,6 +608,7 @@ export const settings = {
     ),
   },
   next: {
+    watchDirectNext: local(device<boolean>('watchDirectNextEpisode', false)),
     prompt: syncedChoice<NextPrompt>('nextPrompt', NEXT_PROMPTS, 'credits', [
       'aiostreams-web-next-prompt',
     ]),
@@ -710,6 +671,7 @@ export const settings = {
     thumbnails: device<boolean>('aiostreams-web-controls-thumbnails', true),
     timeLeft: device<boolean>('aiostreams-web-controls-time-left', false),
     clock: device<boolean>('aiostreams-web-controls-clock', true),
+    pauseSynopsis: device<boolean>('aiostreams-web-controls-pause-synopsis', false),
   },
   player: {
     /** `app`, a player's id, or `custom` for `link`. */
@@ -747,52 +709,6 @@ export const settings = {
         MINI_CORNERS
       )
     ),
-  },
-  p2p: {
-    /** Torrent versions play through the app's own engine. */
-    enabled: local(device<boolean>('aiostreams-web-p2p', false)),
-    /** Bytes a second sent to peers; -1 has no cap. */
-    upload: device<number>(
-      'aiostreams-web-p2p-upload',
-      () => (currentHost().tv ? 0 : touchScreen() ? 250_000 : 2_000_000),
-      P2P_UPLOADS
-    ),
-    incoming: local(device<boolean>('aiostreams-web-p2p-incoming', false)),
-  },
-  usenet: {
-    /** Usenet versions play through the app's own engine. */
-    enabled: device<boolean>('aiostreams-web-usenet', true),
-    /** Sent when fetching a release's NZB; empty sends the default. */
-    userAgent: device<string>(
-      'aiostreams-web-usenet-user-agent',
-      NZB_USER_AGENT
-    ),
-  },
-  engine: {
-    /** Bytes of what was played kept on disk, torrent and usenet versions together. */
-    cache: device<number>(
-      'aiostreams-web-engine-cache',
-      () => (touchScreen() ? 2_000_000_000 : 5_000_000_000),
-      ENGINE_CACHES
-    ),
-    vpn: local(device<VpnKind>('aiostreams-web-vpn', 'off', VPN_KINDS)),
-    /** A WireGuard `.conf`, private key included, so never synced. */
-    wireguard: local(device<string>('aiostreams-web-vpn-wireguard', '')),
-    /** The network adapter traffic is bound to, such as a VPN app's. */
-    network: local(device<string>('aiostreams-web-vpn-network', '')),
-  },
-  failover: {
-    enabled: device<boolean>('aiostreams-web-failover', true),
-    /** Versions starting at once; 1 tries them in turn. */
-    parallel: device<number>('aiostreams-web-failover-parallel', 1, [1, 2, 3]),
-    /** Seconds a version has before the next starts beside it. */
-    stagger: device<number>(
-      'aiostreams-web-failover-stagger',
-      4,
-      FAILOVER_STAGGERS
-    ),
-    /** Seconds a later version that is ready waits for an earlier one. */
-    grace: device<number>('aiostreams-web-failover-grace', 2, FAILOVER_GRACES),
   },
   video: {
     fit: device<VideoFit>('aiostreams-web-video-fit', 'fit', VIDEO_FITS),
@@ -843,10 +759,7 @@ export const settings = {
     ),
     passthrough: device<Passthrough>(
       'aiostreams-web-audio-passthrough',
-      () =>
-        currentHost().playerOptions?.includes('passthrough-auto')
-          ? 'auto'
-          : 'off',
+      appBridge()?.platform === 'android' ? 'auto' : 'off',
       PASSTHROUGH,
       [
         'aiostreams-android-passthrough',
@@ -888,6 +801,9 @@ export const settings = {
   subtitle: {
     ...subtitleLook,
     style: group(subtitleLook) as Setting<SubtitleStyle>,
+    customPresets: syncedText('subtitleCustomPresets'),
+    preferBestSync: syncedFlag('subtitlePreferBestSync', true),
+    autoSelectVerified: syncedFlag('subtitleAutoSelectVerified', false),
   },
   account: {
     /** Opens on who's watching rather than straight in as the last user. */
@@ -928,13 +844,8 @@ export const settings = {
     maxStaleDays: local(
       device<number>('aiostreams-web-cache-max-stale', 7, CACHE_MAX_STALE_DAYS)
     ),
-    // TVs give all their apps together around a gigabyte.
     maxSizeMb: local(
-      device<number>(
-        'aiostreams-web-cache-size',
-        () => (currentHost().tv ? 50 : 500),
-        CACHE_SIZES_MB
-      )
+      device<number>('aiostreams-web-cache-size', 500, CACHE_SIZES_MB)
     ),
     categories: record(CACHE_CATEGORIES, (category) =>
       local(device<boolean>(`aiostreams-web-cache-${category}`, true))

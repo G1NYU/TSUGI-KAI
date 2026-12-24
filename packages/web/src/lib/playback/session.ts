@@ -1,6 +1,6 @@
 import React from 'react';
-import { tvLayout } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
+import { appBridge } from '@/lib/hosts/shell/bridge';
 import { goBack, goBackInApp, navigate, to } from '@/lib/paths';
 import { settings } from '@/lib/settings';
 import { chosenPlayer } from './player-choice';
@@ -13,23 +13,13 @@ export interface Playback {
   playlist?: string;
 }
 
-/** A link from search, played outside any title. */
-export interface LinkPlayback {
-  link: string;
-  /** Where the link's own name says nothing, as with a file another app opened. */
-  name?: string;
-  startMs?: number;
-  /** Another app's ask, which plays anew even for the same link. */
-  request?: string;
-}
-
 /** `docked` when it plays in a page's preview, which Back from the player returns to. */
-export type Playing = (Playback | LinkPlayback) & {
-  mini: boolean;
-  docked?: boolean;
-};
-
-let current: Playing | null = null;
+let current: (Playback & { mini: boolean; docked?: boolean; viewingId?: string }) | null = null;
+/** Source changes and mini-player transitions are one viewing, not rewatches. */
+function viewingIdFor(next: Playback): string | undefined {
+  if (current?.itemId === next.itemId && current.playlist === next.playlist) return current.viewingId;
+  return globalThis.crypto?.randomUUID?.();
+}
 /** A channel zapped to in the player keeps the preview Back returns to. */
 let zapping = false;
 /** What leaving the player's page does, when the player itself chose. */
@@ -51,39 +41,31 @@ export const usePlayback = () =>
 
 export const playbackNow = () => current;
 
-export const titleOf = (
-  playing: Playing | null
-): Extract<Playing, Playback> | null =>
-  playing && 'itemId' in playing ? playing : null;
-
-export const playbackKey = (playing: Playback | LinkPlayback): string =>
-  'link' in playing
-    ? `link|${playing.link}|${playing.request ?? ''}`
-    : `${playing.itemId}|${playing.sourceId}|${playing.playlist ?? ''}`;
-
 const onPlayerPage = () => /^#\/play\/(?!trailer\/)/.test(window.location.hash);
 
 /** Apps that can draw their video small over the page, and the page's own video. */
 function framed(): boolean {
   const host = currentHost();
-  return host.player
-    ? !!host.playerFeatures?.includes('miniPlayer')
-    : !host.play;
+  return host.player ? !!appBridge()?.miniPlayer : !host.play;
 }
 
-export const canMinimise = (): boolean => !tvLayout() && framed();
+export const canMinimise = (): boolean => !currentHost().tv && framed();
 
 /** A page's preview, which TVs show too, needs the app's own player. */
 export const canPreview = (): boolean =>
   framed() && chosenPlayer().kind === 'app';
 
-/** The player's page opened: what already plays grows back, anything else starts afresh. */
-export function openPlayback(next: Playback | LinkPlayback): void {
-  if (current && playbackKey(current) === playbackKey(next)) {
+/** The player's page opened: the same title grows back, any other starts afresh. */
+export function openPlayback(next: Playback): void {
+  if (
+    current?.itemId === next.itemId &&
+    current.sourceId === next.sourceId &&
+    current.playlist === next.playlist
+  ) {
     if (current.mini) set({ ...current, mini: false });
     return;
   }
-  set({ ...next, mini: false, docked: zapping || undefined });
+  set({ ...next, mini: false, docked: zapping || undefined, viewingId: viewingIdFor(next) });
   zapping = false;
 }
 
@@ -129,18 +111,8 @@ export function closePlayback(): void {
   set(null);
 }
 
-/** Opens a player's page in place of the one showing, so Back leaves both. */
-export function playInPlace(path: string): void {
-  navigate(path, { replace: onPlayerPage() });
-}
-
 export function expandPlayback(): void {
   if (!current) return;
-  if ('link' in current) {
-    const { link, name, request } = current;
-    navigate(to.link(link, { name, request }));
-    return;
-  }
   const { itemId, sourceId, startMs, playlist } = current;
   navigate(to.play(itemId, sourceId, startMs, playlist));
 }
@@ -153,9 +125,9 @@ export function listVersionsFromPlayer(path: string): void {
 
 /** Plays in the page's preview; the title already there opens full screen. */
 export function playDocked(next: Playback): void {
-  if (current?.docked && titleOf(current)?.itemId === next.itemId)
+  if (current?.docked && current.itemId === next.itemId)
     return expandPlayback();
-  set({ ...next, mini: true, docked: true });
+  set({ ...next, mini: true, docked: true, viewingId: viewingIdFor(next) });
 }
 
 export function zapTo(next: Playback): void {
@@ -169,5 +141,5 @@ export function playOn(next: Playback): void {
     navigate(to.play(next.itemId, next.sourceId, next.startMs, next.playlist), {
       replace: true,
     });
-  else set({ ...next, mini: true, docked: current?.docked });
+  else set({ ...next, mini: true, docked: current?.docked, viewingId: viewingIdFor(next) });
 }

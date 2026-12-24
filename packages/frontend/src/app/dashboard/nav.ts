@@ -1,170 +1,131 @@
-import type { IconType } from 'react-icons';
+import type React from 'react';
 import {
-  BiBarChartAlt2,
-  BiBlock,
-  BiBug,
-  BiChip,
-  BiCloudUpload,
-  BiCog,
-  BiData,
   BiGridAlt,
-  BiGroup,
-  BiHistory,
-  BiLibrary,
+  BiBarChartAlt2,
   BiListUl,
-  BiPlayCircle,
-  BiPulse,
-  BiRss,
-  BiScan,
   BiServer,
+  BiGroup,
   BiTask,
+  BiData,
+  BiCloudDownload,
+  BiBlock,
+  BiPlayCircle,
+  BiCog,
+  BiShareAlt,
+  BiScan,
+  BiBug,
 } from 'react-icons/bi';
+import { SECTIONS } from '@/app/dashboard/usenet/sections';
+import { BLOCKLIST_SECTIONS } from '@/app/dashboard/blocklist/sections';
+import { STREAMS_SECTIONS } from '@/app/dashboard/streams/sections';
+import { COMMUNITY_SECTIONS } from '@/app/dashboard/community/sections';
+import type { DashboardSection } from '@/components/shared/section-nav-select';
 
-/** A page's sub-page, at `<page href>/<id>`. */
-export interface DashboardSection {
-  id: string;
+export interface DashboardNavItem {
   label: string;
-  icon: IconType;
-}
-
-export interface DashboardPageInfo {
   href: string;
-  title: string;
-  description: string;
-  icon: IconType;
-  sections?: readonly DashboardSection[];
-  /** A search key that, without the sidebar, opens a view within the page. */
-  drill?: string;
+  icon: React.ElementType;
+  desc?: string;
 }
 
-export const DASHBOARD_PAGES = {
-  overview: {
-    href: '/dashboard',
-    title: 'Overview',
-    description: 'Live overview of this AIOStreams instance.',
-    icon: BiGridAlt,
-  },
-  streams: {
-    href: '/dashboard/streams',
-    title: 'Streams',
-    description:
-      'Everything being served through the proxy and the usenet engine.',
-    icon: BiPlayCircle,
-    sections: [
-      { id: 'active', label: 'Active', icon: BiPlayCircle },
-      { id: 'history', label: 'History', icon: BiHistory },
-      { id: 'bandwidth', label: 'Bandwidth', icon: BiBarChartAlt2 },
-      { id: 'bans', label: 'Blocks', icon: BiBlock },
-    ],
-  },
-  analytics: {
+/**
+ * The dashboard's top-level navigation.
+ */
+export const NAV: DashboardNavItem[] = [
+  { label: 'Overview', href: '/dashboard', icon: BiGridAlt },
+  {
+    label: 'Analytics',
     href: '/dashboard/analytics',
-    title: 'Analytics',
-    description:
-      'Usage, requests and addon health. Only anonymized IP prefixes (first 3 octets) are stored.',
     icon: BiBarChartAlt2,
+    desc: 'User & request trends',
   },
-  logs: {
+  {
+    label: 'Logs',
     href: '/dashboard/logs',
-    title: 'Logs',
-    description: 'Live tail of recent logs.',
     icon: BiListUl,
+    desc: 'Live log stream',
   },
-  reports: {
-    href: '/dashboard/reports',
-    title: 'Reports',
-    description: 'Crashes and problems the apps reported.',
-    icon: BiBug,
-  },
-  users: {
-    href: '/dashboard/users',
-    title: 'Configurations',
-    description: 'Every configuration on this instance.',
-    icon: BiGroup,
-  },
-  engine: {
-    href: '/dashboard/engine',
-    title: 'Engine',
-    description:
-      'The built-in usenet and torrent engine: what it is doing, its library, and how its providers and swarms perform.',
-    icon: BiChip,
-    sections: [
-      { id: 'status', label: 'Status', icon: BiPulse },
-      { id: 'library', label: 'Library', icon: BiLibrary },
-      { id: 'activity', label: 'Activity', icon: BiBarChartAlt2 },
-      { id: 'providers', label: 'Providers', icon: BiServer },
-    ],
-  },
-  'media-info': {
-    href: '/dashboard/media-info',
-    title: 'Media info',
-    description:
-      'The tracks inside played files, probed here or read from other sources, so clients see real audio and subtitle lists.',
-    icon: BiScan,
-  },
-  blocklist: {
-    href: '/dashboard/blocklist',
-    title: 'Blocklists',
-    description:
-      'Shared verdicts about dead, defective, fake and mislabeled releases.',
-    icon: BiBlock,
-    sections: [
-      { id: 'sources', label: 'Sources', icon: BiRss },
-      { id: 'publishing', label: 'Publishing', icon: BiCloudUpload },
-      { id: 'entries', label: 'Entries', icon: BiListUl },
-    ],
-  },
-  system: {
+  {
+    label: 'System',
     href: '/dashboard/system',
-    title: 'System',
-    description: 'CPU, memory and process controls.',
     icon: BiServer,
+    desc: 'CPU, memory & lifecycle',
   },
-  tasks: {
+  {
+    label: 'Configurations',
+    href: '/dashboard/users',
+    icon: BiGroup,
+    desc: 'Every configuration on this instance',
+  },
+  {
+    label: 'Tasks',
     href: '/dashboard/tasks',
-    title: 'Tasks',
-    description: 'Background and scheduled work. Run manual tasks on demand.',
     icon: BiTask,
+    desc: 'Scheduled & manual work',
   },
-  cache: {
+  {
+    label: 'Cache',
     href: '/dashboard/cache',
-    title: 'Cache',
-    description: 'Cache backends and prefixes.',
     icon: BiData,
+    desc: 'Cache stats & flush',
   },
-  settings: {
+  {
+    label: 'Streams',
+    href: '/dashboard/streams',
+    icon: BiPlayCircle,
+    desc: 'Active, history & bandwidth',
+  },
+  {
+    label: 'Usenet',
+    href: '/dashboard/usenet',
+    icon: BiCloudDownload,
+    desc: 'Library, providers & stats',
+  },
+  {
+    label: 'Media info',
+    href: '/dashboard/media-info',
+    icon: BiScan,
+    desc: 'Probed tracks & sources',
+  },
+  {
+    label: 'Reports',
+    href: '/dashboard/reports',
+    icon: BiBug,
+    desc: 'Crashes & problems from the apps',
+  },
+  {
+    label: 'Blocklists',
+    href: '/dashboard/blocklist',
+    icon: BiBlock,
+    desc: 'Sources, entries & publishing',
+  },
+  {
+    label: 'Community',
+    href: '/dashboard/community',
+    icon: BiShareAlt,
+    desc: 'Shared formatters & templates',
+  },
+  {
+    label: 'Settings',
     href: '/dashboard/settings',
-    title: 'Settings',
-    description: 'Runtime configuration for this instance.',
     icon: BiCog,
-    drill: 'tab',
+    desc: 'Runtime configuration',
   },
-} as const satisfies Record<string, DashboardPageInfo>;
-
-export type DashboardPageId = keyof typeof DASHBOARD_PAGES;
-
-export const DASHBOARD_GROUPS: {
-  label?: string;
-  pages: DashboardPageId[];
-}[] = [
-  { pages: ['overview'] },
-  { label: 'Activity', pages: ['streams', 'analytics', 'logs', 'reports'] },
-  { label: 'Users', pages: ['users'] },
-  { label: 'Media', pages: ['engine', 'media-info', 'blocklist'] },
-  { label: 'Server', pages: ['system', 'tasks', 'cache', 'settings'] },
 ];
 
-const PAGE_IDS = Object.keys(DASHBOARD_PAGES) as DashboardPageId[];
-
-/** The page an address is on, sub-pages included. */
-export function dashboardPageAt(pathname: string): DashboardPageId {
-  const path = pathname.replace(/\/+$/, '');
-  return (
-    PAGE_IDS.find(
-      (id) =>
-        id !== 'overview' &&
-        (path === DASHBOARD_PAGES[id].href ||
-          path.startsWith(`${DASHBOARD_PAGES[id].href}/`))
-    ) ?? 'overview'
-  );
+/** Typed as `string` so router link props don't try to match a literal path. */
+export function sectionHref(base: string, id: string): string {
+  return `${base}/${id}`;
 }
+
+/**
+ * Nav items that expand into sub-sections, each a child route
+ * (`<href>/<section>`). The header navigates to the base path, which redirects
+ * to the default section.
+ */
+export const SECTIONED: Record<string, readonly DashboardSection[]> = {
+  '/dashboard/streams': STREAMS_SECTIONS,
+  '/dashboard/usenet': SECTIONS,
+  '/dashboard/blocklist': BLOCKLIST_SECTIONS,
+  '/dashboard/community': COMMUNITY_SECTIONS,
+};

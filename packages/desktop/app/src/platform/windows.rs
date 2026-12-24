@@ -1,6 +1,6 @@
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
-use std::os::windows::ffi::OsStringExt;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -19,8 +19,8 @@ use windows_sys::Win32::Foundation::{
 };
 use windows_sys::Win32::Globalization::{GetLocaleInfoEx, LOCALE_SSHORTTIME};
 use windows_sys::Win32::Graphics::Gdi::{
-    BLACK_BRUSH, CreateRoundRectRgn, GetMonitorInfoW, GetStockObject, HMONITOR,
-    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect, MonitorFromWindow, SetWindowRgn,
+    BLACK_BRUSH, CreateRoundRectRgn, GetMonitorInfoW, GetStockObject, MONITOR_DEFAULTTONEAREST,
+    MONITORINFO, MonitorFromWindow, SetWindowRgn,
 };
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, LoadLibraryW};
@@ -37,30 +37,40 @@ use windows_sys::Win32::UI::Controls::Dialogs::{
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows_sys::Win32::UI::Shell::{
-    DefSubclassProc, RemoveWindowSubclass, SetCurrentProcessExplicitAppUserModelID,
-    SetWindowSubclass, ShellExecuteW,
+    DefSubclassProc, GetCurrentProcessExplicitAppUserModelID, RemoveWindowSubclass,
+    SetCurrentProcessExplicitAppUserModelID, SetWindowSubclass, ShellExecuteW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, FindWindowExW, FindWindowW, GetClientRect, GetCursorPos,
-    GetParent, GetWindowRect, HWND_BOTTOM, HWND_MESSAGE, HWND_TOP, IsIconic, IsZoomed, KillTimer,
-    MB_ICONERROR, MB_OK, MessageBoxW, NCCALCSIZE_PARAMS, RegisterClassW, RemovePropW,
-    SMTO_ABORTIFHUNG, SW_RESTORE, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOSIZE, SendMessageTimeoutW,
-    SetForegroundWindow, SetPropW, SetTimer, SetWindowPos, ShowWindow, WM_CAPTURECHANGED,
-    WM_COPYDATA, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE, WM_SIZING, WM_TIMER,
-    WMSZ_BOTTOM, WMSZ_TOP, WMSZ_TOPLEFT, WMSZ_TOPRIGHT, WNDCLASSW, WS_CHILD, WS_VISIBLE,
+    AllowSetForegroundWindow, CreateWindowExW, DefWindowProcW, FindWindowExW, GetClientRect, GetCursorPos,
+    GetParent, GetWindowRect, GetWindowThreadProcessId, HWND_BOTTOM, HWND_MESSAGE, HWND_TOP, KillTimer,
+    MB_ICONERROR, MB_OK, MessageBoxW, RegisterClassW, SMTO_ABORTIFHUNG, SW_SHOWNORMAL,
+    SWP_NOACTIVATE, SWP_NOSIZE, SendMessageTimeoutW, SetTimer, SetWindowPos,
+    ShowWindow, WM_CAPTURECHANGED, WM_COPYDATA, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
+    WM_SIZING, WM_TIMER, WMSZ_BOTTOM, WMSZ_TOP, WMSZ_TOPLEFT, WMSZ_TOPRIGHT, WNDCLASSW, WS_CHILD,
+    WS_VISIBLE,
 };
 
 mod super_resolution;
 pub use super_resolution::{check_super_resolution, super_resolution};
 
-/// The id on the Start menu shortcut Velopack makes, which gives the system's
-/// media controls the app's name and icon.
-const APP_ID: &str = "velopack.aiostreams-desktop";
+/// Separate taskbar identity, regardless of the executable's launch location.
+const TSUGI_APP_ID: &str = "G1NYU.TSUGI.KAI.Windows";
+pub fn claim_app_id() -> bool {
+    let id = wide(TSUGI_APP_ID);
+    unsafe { SetCurrentProcessExplicitAppUserModelID(id.as_ptr()) == 0 }
+}
 
-/// Set before any window opens.
-pub fn claim_app_id() {
-    let id = wide(APP_ID);
-    unsafe { SetCurrentProcessExplicitAppUserModelID(id.as_ptr()) };
+/// Read back the explicit process identity using the Windows shell API.
+pub fn current_app_id_matches(expected: &str) -> bool {
+    let mut actual = std::ptr::null_mut();
+    let status = unsafe { GetCurrentProcessExplicitAppUserModelID(&mut actual) };
+    if status != 0 || actual.is_null() {
+        return false;
+    }
+    // The shell returns a null-terminated string owned by the caller.
+    let value = unsafe { ::windows::core::PWSTR(actual).to_string() };
+    unsafe { ::windows::Win32::System::Com::CoTaskMemFree(Some(actual.cast())) };
+    value.is_ok_and(|id| id == expected)
 }
 
 /// Custom protocols are served from `http://<scheme>.localhost` on Windows.
@@ -70,14 +80,20 @@ pub const PIP: bool = true;
 pub const WEB_DATA_DIR: &str = "WebView2";
 
 /// The main window's class, which a second launch looks the first one up by.
-pub const WINDOW_CLASS: &str = "AIOStreamsDesktop";
+pub const WINDOW_CLASS: &str = "TsugiKaiDesktop";
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
 
 /// Held for as long as the app runs.
-pub struct SingleInstance(#[allow(dead_code)] HANDLE);
+pub struct SingleInstance(HANDLE);
+
+impl Drop for SingleInstance {
+    fn drop(&mut self) {
+        unsafe { CloseHandle(self.0) };
+    }
+}
 
 fn instance_key(data_dir: &Path) -> String {
     let key = data_dir.to_string_lossy().to_lowercase();
@@ -85,38 +101,48 @@ fn instance_key(data_dir: &Path) -> String {
     let hash = key.bytes().fold(0xcbf29ce484222325u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
     });
-    format!("AIOStreamsDesktop-{hash:016x}")
+    format!("TsugiKaiDesktop-{hash:016x}")
 }
 
-/// One copy per data folder, whose WebView2 profile two copies cannot share: a
-/// second launch hands its link over, brings the first window forward and gets None.
-pub fn claim_instance(data_dir: &Path, link: Option<&str>) -> Option<SingleInstance> {
+#[derive(Debug)]
+pub enum Launch {
+    Activate,
+    Link(String),
+    Music(PathBuf),
+}
+
+/// Keep the profile isolated and target that profile's listener rather than
+/// whichever TSUGI window happens to be first (installed and portable can coexist).
+pub fn claim_instance(data_dir: &Path, link: Option<&str>, music: Option<&Path>) -> Option<SingleInstance> {
     let key = instance_key(data_dir);
-    let name = wide(&format!("Local\\{key}"));
+    let name = wide(&format!(r"Local\{key}"));
     let handle = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
-    if handle.is_null() || unsafe { GetLastError() } != ERROR_ALREADY_EXISTS {
-        return Some(SingleInstance(handle));
+    if handle.is_null() {
+        fatal("Could not lock this TSUGI profile. No data was opened.");
     }
-    if let Some(link) = link {
-        hand_over(&key, link);
+    let instance = SingleInstance(handle);
+    if unsafe { GetLastError() } != ERROR_ALREADY_EXISTS {
+        return Some(instance);
     }
-    unsafe {
-        CloseHandle(handle);
-        let window = FindWindowW(wide(WINDOW_CLASS).as_ptr(), std::ptr::null());
-        if !window.is_null() {
-            if IsIconic(window) != 0 {
-                ShowWindow(window, SW_RESTORE);
-            }
-            SetForegroundWindow(window);
-        }
-    }
+    let (mark, units) = if let Some(path) = music {
+        (MUSIC_MARK, path.as_os_str().encode_wide().collect())
+    } else if let Some(url) = link {
+        (LINK_MARK, url.encode_utf16().collect())
+    } else {
+        (ACTIVATE_MARK, Vec::new())
+    };
+    hand_over(&key, mark, &units);
     None
 }
 
-/// Any program can send a WM_COPYDATA, so a link carries this mark.
+// Distinct message tags are framing, not authentication. Every value is validated
+// again in the existing process before it may touch a local file or the page.
 const LINK_MARK: usize = 0x4149_4f53;
+const MUSIC_MARK: usize = 0x5453_554d;
+const ACTIVATE_MARK: usize = 0x5453_5541;
+const MAX_COPY_UNITS: usize = 32_767;
 
-type Deliver = Box<dyn Fn(String) + Send>;
+type Deliver = Box<dyn Fn(Launch) + Send>;
 static DELIVER: OnceLock<Mutex<Deliver>> = OnceLock::new();
 
 fn links_class(key: &str) -> Vec<u16> {
@@ -130,26 +156,39 @@ unsafe extern "system" fn links_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     if msg == WM_COPYDATA {
+        if lparam == 0 { return 0; }
         let data = unsafe { &*(lparam as *const COPYDATASTRUCT) };
-        if data.dwData != LINK_MARK || data.lpData.is_null() {
-            return 0;
-        }
-        let units = unsafe {
-            std::slice::from_raw_parts(data.lpData as *const u16, data.cbData as usize / 2)
+        let byte_count = data.cbData as usize;
+        let launch = match data.dwData {
+            ACTIVATE_MARK if byte_count == 0 => Some(Launch::Activate),
+            LINK_MARK | MUSIC_MARK if byte_count > 0 && byte_count % 2 == 0 &&
+                byte_count / 2 <= MAX_COPY_UNITS && !data.lpData.is_null() => {
+                let units = unsafe {
+                    std::slice::from_raw_parts(data.lpData.cast::<u16>(), byte_count / 2)
+                };
+                if units.contains(&0) { return 0; }
+                if data.dwData == LINK_MARK {
+                    crate::links::accept(&String::from_utf16_lossy(units)).map(Launch::Link)
+                } else {
+                    let path = PathBuf::from(OsString::from_wide(units));
+                    crate::music_launch::is_audio_argument(&path).then_some(Launch::Music(path))
+                }
+            }
+            _ => None,
         };
-        let link = crate::links::accept(&String::from_utf16_lossy(units));
-        if let (Some(link), Some(deliver)) = (link, DELIVER.get())
+        if let (Some(launch), Some(deliver)) = (launch, DELIVER.get())
             && let Ok(deliver) = deliver.lock()
         {
-            deliver(link);
+            deliver(launch);
+            return 1;
         }
-        return 1;
+        return 0;
     }
     unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
 }
 
-/// Takes the links a second launch hands over, on the thread that runs the event loop.
-pub fn listen_links(data_dir: &Path, deliver: impl Fn(String) + Send + 'static) {
+/// Takes requests a second launch hands over, on the event-loop thread.
+pub fn listen_links(data_dir: &Path, deliver: impl Fn(Launch) + Send + 'static) {
     let _ = DELIVER.set(Mutex::new(Box::new(deliver)));
     let class = links_class(&instance_key(data_dir));
     unsafe {
@@ -162,53 +201,41 @@ pub fn listen_links(data_dir: &Path, deliver: impl Fn(String) + Send + 'static) 
         };
         RegisterClassW(&wc);
         let window = CreateWindowExW(
-            0,
-            class.as_ptr(),
-            std::ptr::null(),
-            0,
-            0,
-            0,
-            0,
-            0,
-            HWND_MESSAGE,
-            std::ptr::null_mut(),
-            instance,
-            std::ptr::null(),
+            0, class.as_ptr(), std::ptr::null(), 0, 0, 0, 0, 0, HWND_MESSAGE,
+            std::ptr::null_mut(), instance, std::ptr::null(),
         );
         if window.is_null() {
-            log::warn!("links: could not create the window that receives them");
+            log::warn!("Could not open the TSUGI launch listener");
         }
     }
 }
 
-fn hand_over(key: &str, link: &str) {
+fn hand_over(key: &str, mark: usize, units: &[u16]) {
+    if units.len() > MAX_COPY_UNITS { return; }
     let class = links_class(key);
-    let units: Vec<u16> = link.encode_utf16().collect();
     let data = COPYDATASTRUCT {
-        dwData: LINK_MARK,
+        dwData: mark,
         cbData: (units.len() * 2) as u32,
-        lpData: units.as_ptr() as *mut _,
+        lpData: if units.is_empty() { std::ptr::null_mut() } else { units.as_ptr() as *mut _ },
     };
-    unsafe {
-        let window = FindWindowExW(
-            HWND_MESSAGE,
-            std::ptr::null_mut(),
-            class.as_ptr(),
-            std::ptr::null(),
-        );
-        if window.is_null() {
-            return log::warn!("links: the running copy takes none");
+    // Two Explorer opens can race the first app's WebView startup.
+    for _ in 0..40 {
+        unsafe {
+            let window = FindWindowExW(HWND_MESSAGE, std::ptr::null_mut(), class.as_ptr(), std::ptr::null());
+            if !window.is_null() {
+                let mut process = 0;
+                GetWindowThreadProcessId(window, &mut process);
+                if process != 0 { AllowSetForegroundWindow(process); }
+                let mut accepted = 0;
+                let sent = SendMessageTimeoutW(window, WM_COPYDATA, 0, &data as *const COPYDATASTRUCT as LPARAM,
+                    SMTO_ABORTIFHUNG, 5000, &mut accepted);
+                if sent == 0 || accepted == 0 { log::warn!("Running TSUGI did not accept the launch request"); }
+                return;
+            }
         }
-        SendMessageTimeoutW(
-            window,
-            WM_COPYDATA,
-            0,
-            &data as *const COPYDATASTRUCT as LPARAM,
-            SMTO_ABORTIFHUNG,
-            5000,
-            std::ptr::null_mut(),
-        );
+        std::thread::sleep(std::time::Duration::from_millis(50));
     }
+    log::warn!("Could not reach the running TSUGI profile");
 }
 
 fn scheme_key() -> String {
@@ -400,7 +427,7 @@ impl VideoSurface {
     pub fn new(window: &Window) -> Result<Self, String> {
         let (parent, size) = (window.hwnd(), window.inner_size());
         let (width, height) = (size.width, size.height);
-        let class = wide("AIOStreamsVideo");
+        let class = wide("TsugiKaiVideo");
         unsafe {
             let instance = GetModuleHandleW(std::ptr::null());
             let wc = WNDCLASSW {
@@ -514,19 +541,18 @@ pub fn page_scale(webview: &wry::WebView) -> Option<f64> {
     (scale > 0.0).then_some(scale)
 }
 
-fn monitor_area(monitor: HMONITOR) -> Option<RECT> {
-    // SAFETY: MONITORINFO is plain data, which the call fills.
-    unsafe {
-        let mut info: MONITORINFO = std::mem::zeroed();
-        info.cbSize = size_of::<MONITORINFO>() as u32;
-        (GetMonitorInfoW(monitor, &mut info) != 0).then_some(info.rcWork)
-    }
-}
-
 /// The screen the window is on, less the taskbar, in physical pixels.
 pub fn work_area(window: &Window) -> Option<(PhysicalPosition<i32>, PhysicalSize<u32>)> {
-    let monitor = unsafe { MonitorFromWindow(window.hwnd() as HWND, MONITOR_DEFAULTTONEAREST) };
-    let area = monitor_area(monitor)?;
+    // SAFETY: MONITORINFO is plain data, which the call fills.
+    let area = unsafe {
+        let monitor = MonitorFromWindow(window.hwnd() as HWND, MONITOR_DEFAULTTONEAREST);
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(monitor, &mut info) == 0 {
+            return None;
+        }
+        info.rcWork
+    };
     Some((
         PhysicalPosition::new(area.left, area.top),
         PhysicalSize::new(
@@ -607,50 +633,6 @@ fn fit_aspect(hwnd: HWND, rect: &mut RECT, edge: u32, aspect: f64) {
     }
 }
 
-const MAXIMIZED_SUBCLASS: usize = 2;
-
-/// Keeps an auto-hidden taskbar reachable over a window that covers the screen.
-const NOT_FULLSCREEN: &str = "NonRudeHWND";
-
-/// tao ends a maximized window a line short of an auto-hidden taskbar.
-pub fn fill_when_maximized(window: &Window) {
-    unsafe {
-        SetWindowSubclass(
-            window.hwnd() as HWND,
-            Some(maximized_proc),
-            MAXIMIZED_SUBCLASS,
-            0,
-        );
-    }
-}
-
-unsafe extern "system" fn maximized_proc(
-    hwnd: HWND,
-    msg: u32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-    _id: usize,
-    _data: usize,
-) -> LRESULT {
-    let result = unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) };
-    if msg != WM_NCCALCSIZE || wparam == 0 {
-        return result;
-    }
-    let name = wide(NOT_FULLSCREEN);
-    if unsafe { IsZoomed(hwnd) } == 0 {
-        unsafe { RemovePropW(hwnd, name.as_ptr()) };
-        return result;
-    }
-    unsafe { SetPropW(hwnd, name.as_ptr(), 1 as HANDLE) };
-    // SAFETY: a nonzero wparam makes the lparam NCCALCSIZE_PARAMS.
-    let content = unsafe { &mut (*(lparam as *mut NCCALCSIZE_PARAMS)).rgrc[0] };
-    let monitor = unsafe { MonitorFromRect(content, MONITOR_DEFAULTTONEAREST) };
-    if let Some(area) = monitor_area(monitor) {
-        *content = area;
-    }
-    result
-}
-
 /// The exe's own icon, embedded by build.rs.
 pub fn window_icon() -> Option<Icon> {
     Icon::from_resource(1, None).ok()
@@ -663,8 +645,6 @@ pub fn mpv_options(video: &VideoSurface) -> Vec<(&'static str, String)> {
         ("gpu-context", "d3d11".into()),
         ("hwdec", "auto-safe".into()),
         ("tone-mapping", "bt.2390".into()),
-        // mpv's default lets picture subtitles reach 1000 nits on an HDR screen.
-        ("image-subs-hdr-peak", "sdr".into()),
     ]
 }
 
@@ -675,18 +655,12 @@ pub fn display_probe(video: &VideoSurface) -> Option<DisplayProbe> {
 /// mpv keeps the display on itself, as the video is its own window.
 pub fn keep_awake(_on: bool) {}
 
-pub fn open_external(url: &str) {
-    let (op, file) = (wide("open"), wide(url));
-    unsafe {
-        ShellExecuteW(
-            std::ptr::null_mut(),
-            op.as_ptr(),
-            file.as_ptr(),
-            std::ptr::null(),
-            std::ptr::null(),
-            SW_SHOWNORMAL,
-        );
-    }
+pub fn open_external(url: &str) { let _=open_external_checked(url); }
+
+/// The ShellExecute receipt is checked without logging the potentially private URL.
+pub fn open_external_checked(url:&str)->bool {
+    let (op,file)=(wide("open"),wide(url));
+    unsafe { (ShellExecuteW(std::ptr::null_mut(),op.as_ptr(),file.as_ptr(),std::ptr::null(),std::ptr::null(),SW_SHOWNORMAL) as isize)>32 }
 }
 
 pub fn choose_program(window: &Window, title: &str) -> Option<PathBuf> {
@@ -740,7 +714,7 @@ pub fn choose_folder(window: &Window, title: &str) -> Option<PathBuf> {
 
 pub fn fatal(message: &str) -> ! {
     log::error!("{message}");
-    let (text, title) = (wide(message), wide("AIOStreams"));
+    let (text, title) = (wide(message), wide("Tsugi Kai"));
     unsafe {
         MessageBoxW(
             std::ptr::null_mut(),

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useInstances } from '@/lib/instances';
+import { useState } from 'react';
+import { instances } from '@/lib/instances';
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
 import { Steps, Step } from 'fumadocs-ui/components/steps';
 import { FaExternalLinkAlt } from 'react-icons/fa';
@@ -27,24 +27,25 @@ export function TemplateOpener({
   defaultChannel = 'stable',
   children,
 }: TemplateOpenerProps) {
-  const instances = useInstances().instances ?? [];
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [channel, setChannel] = useState<'stable' | 'nightly'>(defaultChannel);
+  // Pick the first instance that has the preferred channel, falling back to the first instance overall
+  const firstInstance =
+    instances.find((i) =>
+      defaultChannel === 'nightly' ? i.nightly : i.stable
+    ) ?? instances[0];
 
-  // Until the list arrives, and when nothing is listed, the self-hosted steps show.
-  useEffect(() => {
-    if (selectedId !== null || instances.length === 0) return;
-    const first =
-      instances.find((i) =>
-        defaultChannel === 'nightly' ? i.nightly : i.stable
-      ) ?? instances[0];
-    handleSelect(first.id);
-  }, [instances, selectedId]);
+  const [selectedId, setSelectedId] = useState(firstInstance.id);
+  const [channel, setChannel] = useState<'stable' | 'nightly'>(
+    firstInstance.nightly && defaultChannel === 'nightly'
+      ? 'nightly'
+      : firstInstance.stable
+        ? 'stable'
+        : 'nightly'
+  );
 
-  const isSelfHosted = selectedId === null || selectedId === SELF_HOSTED_ID;
+  const isSelfHosted = selectedId === SELF_HOSTED_ID;
   const selected = isSelfHosted
     ? null
-    : (instances.find((i) => i.id === selectedId) ?? null);
+    : instances.find((i) => i.id === selectedId)!;
 
   const hasStable = Boolean(selected?.stable);
   const hasNightly = Boolean(selected?.nightly);
@@ -106,9 +107,9 @@ export function TemplateOpener({
             ].join(' ')}
           >
             <div className="font-medium leading-tight">{instance.name}</div>
-            {instance.owner && (
+            {instance.hostedBy && (
               <div className="mt-0.5 truncate text-xs text-fd-muted-foreground">
-                @{instance.owner}
+                {instance.hostedBy}
               </div>
             )}
           </button>

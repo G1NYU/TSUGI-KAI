@@ -13,11 +13,7 @@ import {
   readSubtitleFile,
   READABLE_SUBTITLE_TYPES,
 } from '@/lib/subtitles/files';
-import {
-  subtitleHeight,
-  subtitleLine,
-  subtitleScale,
-} from '@/lib/subtitles/style';
+import { subtitleHeight, subtitleLine } from '@/lib/subtitles/style';
 import { videoSurface, type SubtitleLayer } from '@/lib/subtitles/surface';
 import type {
   EngineFactory,
@@ -154,14 +150,11 @@ export function videoEngine(
 ): EngineFactory {
   return (emit) => {
     let file: EngineFile | null = null;
-    // React empties the ref before a page that leaves closes its player.
-    let element: HTMLVideoElement | null = null;
     let subtitles: ServerSubtitle[] = [];
     let elements: HTMLTrackElement[] = [];
     let files: FileTrack[] = [];
     let delayMs = 0;
     let height = subtitleHeight();
-    let sizeScale = subtitleScale();
     let fit: VideoFit | undefined;
     let line = subtitleLine();
     let layer: SubtitleLayer | null = null;
@@ -290,7 +283,7 @@ export function videoEngine(
         id,
         { own: ownTracks, embedded, server: subtitles },
         el && videoSurface(el),
-        { delayMs, height, scale: sizeScale },
+        { delayMs, height },
         {
           assFailed,
           onAssFail() {
@@ -339,7 +332,6 @@ export function videoEngine(
         detach();
         dropHls();
         removeElements();
-        element = el;
         file = next;
         subtitles = next.subtitles;
         delayMs = next.subtitleDelayMs;
@@ -463,8 +455,7 @@ export function videoEngine(
         dropHls();
         removeElements();
         file = null;
-        const el = element;
-        element = null;
+        const el = video.current;
         if (!el) return;
         el.pause();
         el.removeAttribute('src');
@@ -512,11 +503,9 @@ export function videoEngine(
       },
       setStyle({ subtitleStyle, fit: nextFit, height: next }) {
         height = next;
-        sizeScale = subtitleScale(subtitleStyle);
         line = subtitleLine(subtitleStyle, next);
         placeCues();
         layer?.setHeight(next);
-        layer?.setScale(sizeScale);
         if (nextFit !== fit) layer?.place();
         fit = nextFit;
       },

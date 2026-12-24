@@ -1,3 +1,4 @@
+import { CompactSearch } from '@/components/shell/search-controls';
 import { useQuery } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -5,7 +6,7 @@ import React from 'react';
 import { Button } from '@aiostreams/ui/button';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { Modal } from '@aiostreams/ui/modal';
-import { TextInput } from '@aiostreams/ui/text-input';
+import { useRestoreFocus } from '@/lib/input';
 import { ScrollRoot, useInView } from '@/hooks/use-in-view';
 import { loadLicenses, type Library } from '@/lib/licenses';
 import { SettingsRow } from './settings-card';
@@ -24,6 +25,7 @@ const details = (l: Library) =>
 
 export function LicensesSetting() {
   const [open, setOpen] = React.useState(false);
+  const restoreFocus = useRestoreFocus(open);
   return (
     <>
       <SettingsRow
@@ -43,6 +45,7 @@ export function LicensesSetting() {
         data-name="licenses"
         open={open}
         onOpenChange={setOpen}
+        onCloseAutoFocus={restoreFocus}
         title={t`Licences`}
         contentClass="max-w-2xl"
       >
@@ -52,7 +55,7 @@ export function LicensesSetting() {
   );
 }
 
-function Licenses() {
+export function Licenses() {
   const list = useQuery({
     queryKey: ['licenses'],
     queryFn: loadLicenses,
@@ -90,11 +93,11 @@ function Licenses() {
     : list.data.libraries;
   return (
     <>
-      <TextInput
+      <CompactSearch
         aria-label={t`Search`}
         placeholder={t`Search`}
         value={query}
-        onValueChange={setQuery}
+        onChange={event=>setQuery(event.currentTarget.value)}
       />
       <LibraryList
         key={words}

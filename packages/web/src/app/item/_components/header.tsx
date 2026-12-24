@@ -1,3 +1,4 @@
+import { magneticAction } from '@/components/interaction-motion';
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -32,20 +33,18 @@ import {
   duration,
   episodeCode,
   ticksToMs,
-  seriesStatus,
   untilLabel,
 } from '@/lib/format';
 import { Overview } from '@/components/media/overview';
 import { Scores, scoresOf } from '@/components/media/scores';
-import { ExternalLinks, shownLinks } from '@/components/media/external-links';
+import { ExternalLinks } from '@/components/media/external-links';
 import {
   usePreloadVersions,
   useVersionPicker,
 } from '@/features/versions/version-picker';
-import { useEpisodeChoice } from '@/features/downloads/choose-episodes';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useHold } from '@/hooks/use-hold';
-import { focusDialog, useStart } from '@/lib/input';
+import { focusDialog, useDialogStart } from '@/lib/input';
 import { CachedImage } from '@/components/cached-image';
 import { trailersOf } from '@/lib/playback/trailers';
 import {
@@ -104,7 +103,7 @@ const MetaRow = React.memo(function MetaRow({ item }: { item: BaseItemDto }) {
   }
   if (scoresOf(item).length) parts.push(['score', <Scores item={item} />]);
   if (item.Type === 'Series' && item.Status) {
-    parts.push(['status', seriesStatus(item.Status)]);
+    parts.push(['status', item.Status]);
   }
   if (!parts.length) return null;
   return (
@@ -171,10 +170,7 @@ export function Header({
         {item.Name}
       </h1>
     );
-  const links = React.useMemo(
-    () => shownLinks(linksFor(item, season)),
-    [item, season]
-  );
+  const links = React.useMemo(() => linksFor(item, season), [item, season]);
   const overviewImage = React.useMemo(
     () => landscapeUrls(client, item, { maxWidth: 480 }),
     [client, item]
@@ -217,14 +213,10 @@ export function Header({
   const shown = useQuickActions(item, target);
   const [more, setMore] = React.useState(false);
   const moreBox = React.useRef<HTMLDivElement>(null);
-  useStart(moreBox, more);
+  useDialogStart(moreBox, more);
   const holdRestart = useHold(
     target ? () => picker.play(target, { startMs: 0, held: true }) : undefined
   );
-  const choosing = !!useEpisodeChoice()?.choosing;
-  React.useEffect(() => {
-    if (choosing) setMore(false);
-  }, [choosing]);
 
   return (
     <div
@@ -338,7 +330,10 @@ export function Header({
                           })
                       )
                 }
+                {...magneticAction}
                 {...holdPlay}
+                onPointerLeave={event=>{holdPlay.onPointerLeave?.();magneticAction.onPointerLeave(event);}}
+                onPointerCancel={event=>{holdPlay.onPointerCancel?.();magneticAction.onPointerCancel(event);}}
               >
                 {playLabel}
               </Button>
@@ -371,17 +366,17 @@ export function Header({
               resumeMs={resumeMs}
             />
           )}
-          {!labelled && !!links.length && (
-            <>
-              <span
-                data-ui="item-actions-divider"
-                className="mx-1 hidden h-6 w-px bg-white/10 sm:block"
-                aria-hidden
-              />
-              <div className="basis-full sm:basis-auto">
-                <ExternalLinks links={links} />
-              </div>
-            </>
+          {!labelled && !!links?.length && (
+            <span
+              data-ui="item-actions-divider"
+              className="mx-1 hidden h-6 w-px bg-white/10 sm:block"
+              aria-hidden
+            />
+          )}
+          {!labelled && (
+            <div className="basis-full sm:basis-auto">
+              <ExternalLinks links={links} />
+            </div>
           )}
         </div>
         {labelled && (
@@ -439,7 +434,7 @@ export function Header({
                 caption="item-more-action"
               />
             </div>
-            {!!links.length && (
+            {!!links?.length && (
               <div className="mt-4 border-t border-white/10 pt-4">
                 <ExternalLinks links={links} />
               </div>

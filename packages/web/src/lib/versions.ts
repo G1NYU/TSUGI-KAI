@@ -1,5 +1,4 @@
 import type { SourceInfo } from './jellyfin/types';
-import { readPackLinks } from './packs';
 
 /** The parts of a version a badge or quick filter can be limited to, named as the formatter names them. */
 export const VERSION_FIELDS = [
@@ -188,27 +187,10 @@ export function readQuickFilterData(data: unknown): QuickFilter[] {
   return list.flatMap(quickFilter);
 }
 
-export interface QuickFilterSettings {
-  links: string[];
-  filters: QuickFilter[];
-}
-
-/** Older saves are a bare list of the user's own filters. */
-export function readQuickFilterSettings(
-  raw: string | undefined
-): QuickFilterSettings {
+export function readQuickFilters(raw: string | undefined): QuickFilter[] {
   try {
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (Array.isArray(parsed))
-      return { links: [], filters: readQuickFilterData(parsed) };
-    const saved = parsed as Partial<Record<keyof QuickFilterSettings, unknown>>;
-    return {
-      links: readPackLinks(saved?.links),
-      filters: Array.isArray(saved?.filters)
-        ? readQuickFilterData(saved.filters)
-        : [],
-    };
+    return raw ? readQuickFilterData(JSON.parse(raw)) : [];
   } catch {
-    return { links: [], filters: [] };
+    return [];
   }
 }

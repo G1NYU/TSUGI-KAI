@@ -1,0 +1,26 @@
+.tsugi-double-feature { margin-block: 0 20px; color: var(--tsugi-ink); min-inline-size: 0; }
+.tsugi-double-feature > summary { display: flex; align-items: center; gap: 10px; inline-size: fit-content; max-inline-size: 100%; list-style: none; cursor: pointer; min-block-size: 44px; padding: 8px 14px; border-radius: 12px; background: var(--tsugi-surface); font-size: 14px; font-weight: 650; }
+.tsugi-double-feature > summary::-webkit-details-marker { display: none; }
+.tsugi-double-feature > summary:hover { background: var(--tsugi-panel); }
+.tsugi-double-feature > summary:focus-visible { outline: 2px solid var(--tsugi-accent); outline-offset: 2px; }
+.tsugi-double-feature > summary svg { inline-size: 16px; block-size: 16px; flex: none; }
+.tsugi-double-feature > summary svg:last-child { color: var(--tsugi-muted); margin-inline-start: 4px; }
+.tsugi-double-feature[open] > summary svg:last-child { transform: rotate(180deg); }
+.tsugi-double-content { margin-block-start: 12px; padding: clamp(14px, 2vw, 22px); border-radius: 14px; background: var(--tsugi-surface); max-inline-size: 800px; }
+.tsugi-double-content form > label { display: block; font-size: 15px; font-weight: 650; }
+.tsugi-double-input { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 9px; }
+.tsugi-double-input input { min-inline-size: min(100%, 14rem); flex: 1 1 20rem; min-block-size: 44px; }
+.tsugi-double-content button { min-block-size: 44px; }
+.tsugi-double-filters { display: flex; align-items: baseline; flex-wrap: wrap; margin-block: 8px 14px; gap: 5px 14px; color: var(--tsugi-muted); font-size: 13px; }
+.tsugi-double-filters span:not(:first-child)::before { content: '·'; margin-inline-end: 8px; }
+.tsugi-double-preview { margin-block-start: 18px; }
+.tsugi-double-preview > header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.tsugi-double-preview > header h4 { margin: 0; font-size: 16px; font-weight: 650; }
+.tsugi-double-preview > header > span, .tsugi-double-note, .tsugi-double-preview li p, .tsugi-double-preview li small { font-size: 13px; color: var(--tsugi-muted); }
+.tsugi-double-preview ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 10px 24px; padding: 0; margin: 12px 0; list-style: none; }
+.tsugi-double-preview li { display: grid; min-inline-size: 0; grid-template-columns: 50px minmax(0, 1fr); align-items: center; gap: 10px; }
+.tsugi-double-preview li strong { display: block; overflow-wrap: anywhere; }
+.tsugi-double-preview li p { margin: 3px 0 0; }
+.tsugi-double-poster { position: relative; inline-size: 50px; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 7px; background: var(--tsugi-panel); }
+.tsugi-double-poster img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.tsugi-double-note { margin: 8px 0; overflow-wrap: anywhere; }

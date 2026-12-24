@@ -1,0 +1,109 @@
+html[data-tsugi-floating="true"], html[data-tsugi-floating="true"] body, html[data-tsugi-floating="true"] #root {
+  width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; background: transparent;
+}
+html[data-tsugi-floating="true"] { scrollbar-gutter: auto; scrollbar-width: none; }
+/* One inset surface, with track identity in place of a separate caption. */
+.tsugi-floating-player {
+  height: 100%; width: 100%; display: flex; flex-direction: column;
+  padding: 11px 15px 9px; gap: 8px; box-sizing: border-box; overflow: auto;
+  font: inherit; font-size: 13px;
+  background: color-mix(in srgb,var(--tsugi-bg) 80%,#546080);
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb,var(--tsugi-ink) 18%,var(--tsugi-line));
+}
+.tsugi-floating-resize { position: fixed; inset: 0 0 auto; height: 4px; z-index: 1; cursor: ns-resize; display: flex; justify-content: space-between; }
+.tsugi-floating-resize span { width: 12px; }
+.tsugi-floating-resize span:first-child { cursor: nwse-resize; }
+.tsugi-floating-resize span:last-child { cursor: nesw-resize; }
+.tsugi-floating-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-width: 0; min-height: 48px; flex: none; user-select: none;
+}
+.tsugi-floating-track { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+.tsugi-floating-art {
+  width: 46px; height: 46px; flex: 0 0 46px;
+  background: var(--tsugi-surface); border: 1px solid var(--tsugi-line); border-radius: 9px;
+  overflow: hidden; display: grid; place-items: center;
+}
+.tsugi-floating-art img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.tsugi-floating-art > svg { width: 21px; height: 21px; color: var(--tsugi-muted); }
+.tsugi-floating-track-text { min-width: 0; flex: 1; }
+.tsugi-floating-track-text h1, .tsugi-floating-track-text p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
+.tsugi-floating-track-text h1 { font-size: 15px; font-weight: 650; line-height: 1.3; letter-spacing: -.015em; }
+.tsugi-floating-track-text p { font-size: 12px; color: var(--tsugi-muted); margin-top: 3px; }
+.tsugi-floating-track-text .tsugi-floating-byline { display: flex; align-items: baseline; gap: .35em; }
+.tsugi-floating-byline > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsugi-floating-byline > [aria-hidden] { flex: none; }
+.tsugi-floating-window-controls { display: flex; flex: none; align-items: center; gap: 1px; }
+.tsugi-floating-window-controls button {
+  display: grid; place-items: center; width: 36px; height: 36px;
+  color: var(--tsugi-muted); border-radius: 7px; background: transparent;
+}
+.tsugi-floating-window-controls button svg { width: 15px; height: 15px; }
+.tsugi-floating-window-controls button:hover { color: var(--tsugi-ink); background: var(--tsugi-surface); }
+.tsugi-floating-window-controls button[aria-pressed="true"] { color: var(--tsugi-accent); }
+.tsugi-floating-window-controls button[data-window-action="close"]:hover { color: var(--tsugi-accent); }
+.tsugi-floating-controls {
+  min-width: 0; margin: 0; border: 0; padding: 5px 0 0; flex: 1;
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+}
+.tsugi-floating-controls:disabled { opacity: .48; }
+.tsugi-floating-controls .oto-timeline { gap: 8px; }
+.tsugi-floating-controls .oto-timeline > span:last-child { text-align: end; }
+/* Let transport keep the center. Volume is a quiet, always reachable utility. */
+.tsugi-floating-volume { align-self: flex-end; }
+.tsugi-floating-volume .tsugi-volume { gap: 4px; }
+.tsugi-floating-volume .tsugi-volume > button { width: 30px; background: transparent; border-radius: 6px; }
+.tsugi-floating-volume .tsugi-volume > button svg { width: 13px; height: 13px; }
+.tsugi-floating-volume .tsugi-volume-range {
+  width: 46px; height: 36px;
+  --tsugi-accent: var(--tsugi-muted);
+  --tsugi-line: color-mix(in srgb,var(--tsugi-muted) 59%,var(--tsugi-bg));
+}
+.tsugi-floating-volume .tsugi-volume-range::-webkit-slider-runnable-track {
+  height: 2px; background: linear-gradient(90deg,var(--tsugi-accent) var(--tsugi-level),var(--tsugi-line) var(--tsugi-level));
+}
+.tsugi-floating-volume .tsugi-volume-range:dir(rtl)::-webkit-slider-runnable-track {
+  background: linear-gradient(270deg,var(--tsugi-accent) var(--tsugi-level),var(--tsugi-line) var(--tsugi-level));
+}
+.tsugi-floating-volume .tsugi-volume-range::-webkit-slider-thumb {
+  width: 6px; height: 6px; margin-top: -2px; border: 0; box-shadow: none;
+}
+.tsugi-floating-volume .tsugi-volume-range::-moz-range-track,
+.tsugi-floating-volume .tsugi-volume-range::-moz-range-progress { height: 2px; }
+.tsugi-floating-volume .tsugi-volume-range::-moz-range-thumb { width: 6px; height: 6px; border: 0; }
+.tsugi-floating-volume .tsugi-volume-range:focus-visible { outline-color: var(--tsugi-muted); }
+.tsugi-floating-player :is(button,input):focus-visible { outline: 2px solid var(--tsugi-accent); outline-offset: -2px; }
+@media (max-width: 370px) {
+  .tsugi-floating-player { padding-inline: 12px; }
+  .tsugi-floating-track { gap: 8px; }
+  .tsugi-floating-window-controls button { width: 34px; }
+}
+@media (forced-colors: active) {
+  .tsugi-floating-player { background: Canvas; border-color: CanvasText; }
+  .tsugi-floating-volume .tsugi-volume-range { appearance: auto; }
+  .tsugi-floating-player :is(button,input):focus-visible { outline-color: Highlight; }
+  .tsugi-floating-window-controls button[aria-pressed="true"] { color: Highlight; }
+}
+
+/* The detached window cannot sample other desktop windows through CSS.
+   Frost current artwork inside its own transparent, rounded frame instead. */
+ .tsugi-floating-player[data-player-surface='frosted'] {
+  position:relative; isolation:isolate; border-radius:22px; background:#181818;
+  border-color:rgb(255 255 255 / .23);
+  --tsugi-ink:#fff!important; --tsugi-muted:#dedede!important; --tsugi-surface:#242424!important;
+  color:#fff!important;
+}
+.tsugi-floating-frost-art { position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none; z-index:-1; }
+.tsugi-floating-frost-art img { width:100%; height:100%; object-fit:cover; transform:scale(1.4); filter:blur(22px) grayscale(1); opacity:.27; }
+.tsugi-floating-frost-art::after { content:'';position:absolute;inset:0;background:linear-gradient(155deg,rgb(255 255 255 / .08),rgb(0 0 0 / .25)); }
+.tsugi-floating-player[data-player-surface='frosted'] .tsugi-floating-art { border-radius:10px; }
+.tsugi-floating-player .tsugi-floating-volume .tsugi-volume-range[data-volume-theme='frosted'] { width:46px; height:36px; }
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  .tsugi-floating-frost-art{ display:none; }
+  .tsugi-floating-player[data-player-surface='frosted']{background:#181818;}
+}
+@media(forced-colors:active) {
+  .tsugi-floating-player[data-player-surface='frosted']{background:Canvas;border-color:CanvasText;}
+}
+.tsugi-floating-player[data-player-surface='frosted'] .tsugi-floating-source { font-size:11px; margin-top:2px; color:#dedede; }

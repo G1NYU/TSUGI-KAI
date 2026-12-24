@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -47,6 +47,71 @@ const DISPLAY_NAMES: u64 = 1005;
 const READ_AHEAD_EVERY: Duration = Duration::from_secs(15);
 const READ_AHEAD_STEPS: usize = 500;
 
+const STORY_VIDEO_PREFIX: &str = "https://tsugi-story.invalid/play/";
+const STORY_VIDEO_LIMIT: usize = 16;
+const STORY_VIDEO_TTL: Duration = Duration::from_secs(120);
+
+/// The renderer only sees an opaque playback address. Expired or missing
+/// story grants must never fall through to an unchecked manifest or network URL.
+#[derive(Default)]
+struct StoryVideoGrants {
+    next: u64,
+    entries: HashMap<String, (Instant, String, String)>,
+    pending: Option<(String, Arc<AtomicBool>)>,
+}
+
+impl StoryVideoGrants {
+    fn begin(&mut self, request: &str) -> Option<Arc<AtomicBool>> {
+        if request.is_empty() || self.pending.as_ref().is_some_and(|(id, _)| id == request)
+            || self.entries.values().any(|(_, _, id)| id == request) {
+            return None;
+        }
+        if let Some((_, previous)) = self.pending.take() { previous.store(true, Ordering::Release); }
+        let cancelled = Arc::new(AtomicBool::new(false));
+        self.pending = Some((request.to_owned(), cancelled.clone()));
+        Some(cancelled)
+    }
+
+    fn cancel(&mut self, request: &str) {
+        if self.pending.as_ref().is_some_and(|(id, _)| id == request)
+            && let Some((_, flag)) = self.pending.take() {
+            flag.store(true, Ordering::Release);
+        }
+        self.entries.retain(|_, (_, _, id)| id != request);
+    }
+
+    fn cancel_all(&mut self) {
+        if let Some((_, flag)) = self.pending.take() { flag.store(true, Ordering::Release); }
+        self.entries.clear();
+    }
+
+    // None means this request no longer owns the resolver; Some(None) is a
+    // current request that could not produce a playable grant.
+    fn complete(&mut self, request: &str, cancelled: &Arc<AtomicBool>, playable: Option<String>, now: Instant) -> Option<Option<String>> {
+        if cancelled.load(Ordering::Acquire) || !self.pending.as_ref().is_some_and(|(id, flag)|
+            id == request && Arc::ptr_eq(flag, cancelled)) {
+            return None;
+        }
+        self.pending = None;
+        Some(playable.and_then(|value| self.issue(request, value, now)))
+    }
+
+    fn issue(&mut self, request: &str, playable: String, now: Instant) -> Option<String> {
+        self.entries.retain(|_, (issued, _, _)| now.saturating_duration_since(*issued) < STORY_VIDEO_TTL);
+        if self.entries.len() >= STORY_VIDEO_LIMIT { self.entries.clear(); }
+        self.next = self.next.checked_add(1)?;
+        let key = format!("{STORY_VIDEO_PREFIX}{}", self.next);
+        self.entries.insert(key.clone(), (now, playable, request.to_owned()));
+        Some(key)
+    }
+
+    fn lookup(&self, key: &str, now: Instant) -> Option<String> {
+        let (issued, playable, _) = self.entries.get(key)?;
+        (now.saturating_duration_since(*issued) < STORY_VIDEO_TTL).then(|| playable.clone())
+    }
+}
+
+
 enum Request {
     Command(Vec<String>),
     SetProp(String, String),
@@ -79,8 +144,11 @@ impl SubtitleScale {
 
     fn value(&self) -> Option<String> {
         let scale = self.scale?;
-        // Pictures only shrink: grown ones blur and can run off the screen.
-        Some(if self.picture { scale.min(1.0) } else { scale }.to_string())
+        Some(if self.picture {
+            "1".into()
+        } else {
+            scale.to_string()
+        })
     }
 }
 
@@ -227,6 +295,18 @@ pub struct Player {
     auto_cache: Option<u64>,
     /// What mpv plays for each YouTube address handed to the page.
     youtube: Arc<Mutex<HashMap<String, String>>>,
+    story_videos: Arc<Mutex<StoryVideoGrants>>,
+    music_pages: Arc<Mutex<crate::youtube_pages::MusicPages>>,
+    music_library: PathBuf,
+    music_audio: Mutex<Option<crate::music_audio::MusicAudio>>,
+    #[cfg(windows)]
+    soundcloud_search: Mutex<Option<crate::soundcloud::Searches>>,
+    #[cfg(windows)]
+    vault_playlists: Mutex<Option<crate::vault_playlist::Previews>>,
+    #[cfg(windows)]
+    story_search: Mutex<Option<crate::story_catalogue::Searches>>,
+    #[cfg(windows)]
+    amv_search: Mutex<Option<crate::story_catalogue::Searches>>,
     emit: Emit,
 }
 
@@ -315,34 +395,405 @@ impl Player {
             styled: Mutex::default(),
             auto_cache,
             youtube: Arc::default(),
+            story_videos: Arc::default(),
+            music_pages: Arc::default(),
+            music_library: library.to_path_buf(),
+            // The experimental worker initializes locally, outside the first
+            // selection. Default builds still create the actor on first play.
+            #[cfg(all(windows, feature = "resident-music-experiment"))]
+            music_audio: Mutex::new(crate::music_audio::MusicAudio::new(library.to_path_buf(), emit.clone()).ok()),
+            #[cfg(not(all(windows, feature = "resident-music-experiment")))]
+            music_audio: Mutex::default(),
+            #[cfg(windows)]
+            soundcloud_search: Mutex::default(),
+            #[cfg(windows)]
+            vault_playlists: Mutex::default(),
+            #[cfg(windows)]
+            story_search: Mutex::default(),
+            #[cfg(windows)]
+            amv_search: Mutex::default(),
             emit,
         })
     }
 
     pub fn resolve_youtube(&self, request: String, id: String) {
         let (emit, youtube) = (self.emit.clone(), self.youtube.clone());
-        let spawned = std::thread::Builder::new()
-            .name("youtube".into())
-            .spawn(move || {
-                let stream = crate::youtube::resolve(&id);
-                if let Some(s) = &stream
-                    && let Some(playable) = &s.playable
-                    && let Ok(mut youtube) = youtube.lock()
-                {
-                    // Its links expire within hours anyway.
-                    if youtube.len() >= 64 {
-                        youtube.clear();
-                    }
-                    youtube.insert(s.url.clone(), playable.clone());
+        if let Err(e) = std::thread::Builder::new().name("youtube".into()).spawn(move || {
+            let stream = crate::youtube::resolve(&id);
+            if let Some((url, playable)) = stream.as_ref().and_then(|s| s.playable.as_ref().map(|p|(s.url.clone(),p.clone()))) {
+                if let Ok(mut youtube) = youtube.lock() {
+                    if youtube.len() >= 64 { youtube.clear(); }
+                    youtube.insert(url, playable);
                 }
-                emit(Outbound::YoutubeResolved {
-                    request,
-                    url: stream.as_ref().map(|s| s.url.clone()),
-                    original_language: stream.and_then(|s| s.original_language),
-                })
-            });
-        if let Err(e) = spawned {
+            }
+            emit(Outbound::YoutubeResolved {
+                request,
+                url: stream.as_ref().map(|s| s.url.clone()),
+                original_language: stream.and_then(|s| s.original_language),
+            })
+        }) {
             log::warn!("youtube: {e}");
+        }
+    }
+
+    fn resolve_story(&self, request: String, id: String) {
+        static VISUAL_IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
+        if VISUAL_IN_FLIGHT.fetch_add(1, Ordering::AcqRel) >= 2 {
+            VISUAL_IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+            (self.emit)(Outbound::YoutubeResolved { request, url: None, original_language: None });
+            return;
+        }
+        let Some(cancelled) = self.story_videos.lock().ok().and_then(|mut grants| grants.begin(&request)) else {
+            VISUAL_IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+            (self.emit)(Outbound::YoutubeResolved { request, url: None, original_language: None });
+            return;
+        };
+        let (emit, grants, flag, worker_request) = (self.emit.clone(), self.story_videos.clone(), cancelled.clone(), request.clone());
+        let spawned = std::thread::Builder::new().name("tsugi-story-video".into()).spawn(move || {
+            let stream = crate::youtube::resolve_visual_story(&id, &flag);
+            let (playable, original_language) = match stream {
+                Some(stream) => (Some(stream.playable.unwrap_or(stream.url)), stream.original_language),
+                None => (None, None),
+            };
+            let result = grants.lock().ok().and_then(|mut grants| grants.complete(&worker_request, &flag, playable, Instant::now()));
+            VISUAL_IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+            if let Some(url) = result {
+                let original_language = if url.is_some() { original_language } else { None };
+                emit(Outbound::YoutubeResolved { request: worker_request, url, original_language });
+            }
+        });
+        if spawned.is_err() {
+            VISUAL_IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+            let result = self.story_videos.lock().ok().and_then(|mut grants| grants.complete(&request, &cancelled, None, Instant::now()));
+            if result.is_some() {
+                (self.emit)(Outbound::YoutubeResolved { request, url: None, original_language: None });
+            }
+            log::warn!("Could not start the story video resolver.");
+        }
+    }
+
+    pub fn youtube_music_request(&self, request: String, operation: String, value: String) {
+        static IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
+        if request.len() > 100 || value.len() > 800 || operation.len() > 10 {
+            return;
+        }
+        // Browsing Music after Stop can warm a local resolver again. No media
+        // is selected by this signal, and it is absent from default builds.
+        #[cfg(all(windows, feature = "resident-music-experiment"))]
+        if matches!(operation.as_str(), "page-open" | "search" | "home")
+            && let Ok(audio) = self.music_audio.lock()
+            && let Some(audio) = &*audio
+        {
+            audio.send(crate::music_audio::Command::Warm);
+        }
+        if operation == "story-play" {
+            if cfg!(windows) { self.resolve_story(request, value); }
+            else { (self.emit)(Outbound::YoutubeResolved { request, url: None, original_language: None }); }
+            return;
+        }
+        if operation == "amv-search" {
+            #[cfg(windows)]
+            if let Ok(mut search) = self.amv_search.lock() {
+                if search.is_none() { *search = crate::story_catalogue::Searches::new(self.emit.clone()).ok(); }
+                if let Some(search) = &*search
+                    && search.start(request.clone(), format!("amv-search:{value}")) { return; }
+            }
+            (self.emit)(Outbound::YoutubeMusicResult { request, data: None,
+                error: Some("AMV search is unavailable.".into()) });
+            return;
+        }
+        if operation == "amv-stop" {
+            #[cfg(windows)]
+            if value.is_empty() && let Ok(search) = self.amv_search.lock()
+                && let Some(search) = &*search { search.cancel(&request); }
+            return;
+        }
+        if operation == "stories" {
+            #[cfg(windows)]
+            if let Ok(mut search) = self.story_search.lock() {
+                if search.is_none() { *search = crate::story_catalogue::Searches::new(self.emit.clone()).ok(); }
+                if let Some(search) = &*search
+                    && !value.starts_with("amv-search:") && search.start(request.clone(), value.clone()) { return; }
+            }
+            (self.emit)(Outbound::YoutubeMusicResult { request, data: None,
+                error: Some("Story search is unavailable.".into()) });
+            return;
+        }
+        if operation == "story-stop" {
+            if value.is_empty() && let Ok(mut grants) = self.story_videos.lock() { grants.cancel(&request); }
+            #[cfg(windows)]
+            if value.is_empty() && let Ok(search) = self.story_search.lock()
+                && let Some(search) = &*search { search.cancel(&request); }
+            return;
+        }
+        if operation == "quality" {
+            let result = if cfg!(windows) { crate::music_resolver::youtube_quality_request(&value) }
+                else { Err("YouTube audio quality is supported on Windows only.") };
+            let (data, error) = match result {
+                Ok(quality) => (Some(serde_json::json!({ "quality": quality })), None),
+                Err(message) => (None, Some(message.into())),
+            };
+            (self.emit)(Outbound::YoutubeMusicResult { request, data, error });
+            return;
+        }
+        if operation == "cache" {
+            let result = if cfg!(windows) {
+                crate::music_audio::recent_audio_request(&value).map(|enabled| serde_json::json!({ "enabled": enabled }))
+            } else { Err("Recent audio caching is supported on Windows only.") };
+            let (data, error) = match result {
+                Ok(data) => (Some(data), None),
+                Err(error) => (None, Some(error.to_string())),
+            };
+            (self.emit)(Outbound::YoutubeMusicResult { request, data, error });
+            return;
+        }
+        if operation == "page-stop" {
+            if let Ok(mut pages) = self.music_pages.lock() {
+                pages.stop(&value);
+            }
+            (self.emit)(Outbound::YoutubeMusicResult {
+                request, data: Some(serde_json::json!({ "closed": true })), error: None,
+            });
+            return;
+        }
+        if operation == "vpl-load" {
+            #[cfg(windows)]
+            if let Ok(mut preview) = self.vault_playlists.lock() {
+                if preview.is_none() { *preview = crate::vault_playlist::Previews::new(self.emit.clone()).ok(); }
+                if let Some(preview) = &*preview
+                    && preview.start(request.clone(), value.clone()) { return; }
+            }
+            (self.emit)(Outbound::YoutubeMusicResult { request, data: None,
+                error: Some("Could not start loading the YouTube playlist.".into()) });
+            return;
+        }
+        if operation == "vpl-stop" {
+            #[cfg(windows)]
+            if value.is_empty() && let Ok(preview) = self.vault_playlists.lock()
+                && let Some(preview) = &*preview { preview.cancel(&request); }
+            return;
+        }
+        if operation == "vault-auth" {
+            let result = if cfg!(windows) {
+                crate::music_resolver::vault_session_request(&value).map(|(mode, effective)| serde_json::json!({ "mode": mode, "effective": effective }))
+            } else { Err("YouTube download sessions are supported on Windows only.") };
+            let (data, error) = match result {
+                Ok(data) => (Some(data), None),
+                Err(error) => (None, Some(error.to_string())),
+            };
+            (self.emit)(Outbound::YoutubeMusicResult { request, data, error });
+            return;
+        }
+        if operation == "session" {
+            let result = if cfg!(windows) {
+                crate::music_resolver::session_request(&value).map(|(mode, changed)| {
+                    // The audio worker invalidates YouTube-only state on revision changes.
+                    if changed {
+                        if let Ok(mut pages) = self.music_pages.lock() { pages.clear(); }
+                    }
+                    serde_json::json!({ "mode": mode })
+                })
+            } else { Err("YouTube sessions are supported on Windows only.") };
+            let (data, error) = match result {
+                Ok(data) => (Some(data), None),
+                Err(error) => (None, Some(error.to_string())),
+            };
+            (self.emit)(Outbound::YoutubeMusicResult { request, data, error });
+            return;
+        }
+        if IN_FLIGHT.fetch_add(1, Ordering::AcqRel) >= 4 {
+            IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+            (self.emit)(Outbound::YoutubeMusicResult {
+                request,
+                data: None,
+                error: Some("Too many YouTube Music requests. Try again.".into()),
+            });
+            return;
+        }
+        let page_work = if matches!(operation.as_str(), "page-open" | "page-next") {
+            match self.music_pages.lock().map_err(|_| "YouTube Music pagination is unavailable.")
+                .and_then(|mut pages| pages.begin(&operation, &value))
+            {
+                Ok(work) => Some(work),
+                Err(error) => {
+                    IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+                    (self.emit)(Outbound::YoutubeMusicResult { request, data: None, error: Some(error.into()) });
+                    return;
+                }
+            }
+        } else { None };
+        let fallback_work = page_work.clone();
+        let pages = self.music_pages.clone();
+        let emit = self.emit.clone();
+        let fallback_request = request.clone();
+        let spawned = std::thread::Builder::new()
+            .name("youtube-music".into())
+            .spawn(move || {
+                let result = if let Some(work) = page_work {
+                    let response = crate::youtube_pages::fetch(&work);
+                    pages.lock().map_err(|_| "YouTube Music pagination is unavailable.")
+                        .and_then(|mut pages| pages.complete(work, response))
+                } else if cfg!(windows) && operation == "audio" {
+                    crate::music_resolver::target(&value)
+                        .map(|url| serde_json::json!({ "url": url }))
+                } else if matches!(operation.as_str(), "artist-rd" | "album-rd") {
+                    crate::youtube_catalogue_radio::request(&operation, &value)
+                } else if matches!(operation.as_str(), "mood-list" | "mood-page") {
+                    crate::youtube_moods::request(&operation, &value)
+                } else {
+                    crate::youtube::music_request(&operation, &value)
+                };
+                let (data, error) = match result {
+                    Ok(data) => (Some(data), None),
+                    Err(error) => (None, Some(error.to_string())),
+                };
+                IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+                emit(Outbound::YoutubeMusicResult {
+                    request,
+                    data,
+                    error,
+                });
+            });
+        if spawned.is_err() {
+            if let Some(work) = fallback_work {
+                if let Ok(mut pages) = self.music_pages.lock() {
+                    let _ = pages.complete(work, Err("Could not start YouTube Music request."));
+                }
+            }
+            IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+            (self.emit)(Outbound::YoutubeMusicResult {
+                request: fallback_request,
+                data: None,
+                error: Some("Could not start YouTube Music request.".into()),
+            });
+        }
+    }
+
+    pub fn deezer_metadata_lookup(&self, request: String, lookup: crate::deezer_metadata::Lookup) {
+        static IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
+        if request.is_empty() || request.len() > 100 || !request.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-') {
+            return;
+        }
+        let fail = || (self.emit)(Outbound::DeezerMetadataResult {
+            request: request.clone(), data: None, error: Some("Deezer music metadata is unavailable.".into()),
+        });
+        if IN_FLIGHT.fetch_add(1, Ordering::AcqRel) >= 6 {
+            IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+            fail();
+            return;
+        }
+        let (emit, request_id) = (self.emit.clone(), request.clone());
+        if std::thread::Builder::new().name("deezer-metadata".into()).spawn(move || {
+            let (data, error) = match lookup.run() {
+                Ok(data) => (Some(data), None),
+                Err(message) => (None, Some(message.to_owned())),
+            };
+            IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+            emit(Outbound::DeezerMetadataResult { request: request_id, data, error });
+        }).is_err() {
+            IN_FLIGHT.fetch_sub(1, Ordering::AcqRel);
+            fail();
+        }
+    }
+
+    pub fn search_soundcloud(&self, request: String, query: String) {
+        if request.len() > 100 || request.is_empty() { return; }
+        #[cfg(windows)]
+        if let Ok(mut search) = self.soundcloud_search.lock() {
+            if search.is_none() { *search = crate::soundcloud::Searches::new(self.emit.clone()).ok(); }
+            if let Some(search) = &*search
+                && search.search(request.clone(), query.clone())
+            { return; }
+        }
+        let _ = query;
+        (self.emit)(Outbound::SoundcloudSearchResult { request, tracks: vec![], complete: true,
+            error: Some("SoundCloud search is unavailable or busy.".into()) });
+    }
+
+    pub fn cancel_soundcloud_search(&self, request: String) {
+        if request.len() > 100 { return; }
+        #[cfg(windows)]
+        if let Ok(search) = self.soundcloud_search.lock()
+            && let Some(search) = &*search
+        { search.cancel(request); }
+    }
+
+    pub fn load_music_audio(&self, request: String, url: String, volume: f64, replay_gain: crate::music_audio::ReplayGain, output: crate::music_audio::AudioOutput, fade_from: Option<String>, fade_epoch: u32) {
+        use crate::music_audio::{Command, MusicAudio};
+        if request.len() > 100 || url.len() > 16384 || fade_from.as_ref().is_some_and(|owner| owner.len() > 100 || owner == &request) {
+            return;
+        }
+        if let Ok(mut audio) = self.music_audio.lock() {
+            if audio.is_none() {
+                *audio = MusicAudio::new(self.music_library.clone(), self.emit.clone()).ok();
+            }
+            if let Some(audio) = &*audio
+                && audio.send(Command::Load {
+                    request: request.clone(),
+                    url,
+                    volume,
+                    replay_gain,
+                    output,
+                    fade_from,
+                    fade_epoch,
+                })
+            {
+                return;
+            }
+        }
+        (self.emit)(Outbound::MusicAudioState {
+            request,
+            status: "error".into(),
+            position: 0.0,
+            duration: 0.0,
+            error: Some("Native music engine is unavailable.".into()),
+        });
+    }
+
+    pub fn music_audio_outputs(&self, request: String) {
+        use crate::music_audio::{Command, MusicAudio};
+        if request.len() > 100 { return; }
+        if let Ok(mut audio) = self.music_audio.lock() {
+            if audio.is_none() {
+                *audio = MusicAudio::new(self.music_library.clone(), self.emit.clone()).ok();
+            }
+            if let Some(audio) = &*audio && audio.send(Command::Outputs { request: request.clone() }) {
+                return;
+            }
+        }
+        (self.emit)(Outbound::MusicAudioOutputs {
+            request, devices: vec![], error: Some("Native music engine is unavailable.".into()),
+        });
+    }
+
+    pub fn prefetch_music_audio(&self, request: String, url: Option<String>, crossfade_seconds: u8, fade_epoch: u32, gapless_epoch: u32) {
+        if request.len() <= 100 && url.as_ref().is_none_or(|target| crate::music_resolver::is_target(target))
+            && let Ok(audio) = self.music_audio.lock()
+            && let Some(audio) = &*audio
+        {
+            audio.send(crate::music_audio::Command::Prefetch { request, url, crossfade_seconds, fade_epoch, gapless_epoch });
+        }
+    }
+
+    pub fn control_music_audio(&self, request: String, action: String, value: f64) {
+        if request.len() <= 100
+            && action.len() <= 10
+            && let Ok(audio) = self.music_audio.lock()
+            && let Some(audio) = &*audio
+        {
+            audio.send(crate::music_audio::Command::Control {
+                request,
+                action,
+                value,
+            });
+        }
+    }
+
+    pub fn stop_music_audio(&self) {
+        if let Ok(audio) = self.music_audio.lock()
+            && let Some(audio) = &*audio
+        {
+            audio.send(crate::music_audio::Command::Stop);
         }
     }
 
@@ -391,8 +842,16 @@ impl Player {
     /// Errs only on refused requests; mpv's own errors reach the page as a message.
     pub fn load(&self, load: &Load, local: &dyn Fn(&str) -> bool) -> Result<(), String> {
         let mut file = Loadfile::new(load, local)?;
-        log::info!("load url={} options={}", file.url, file.options.join(","));
-        if let Some(playable) = self
+        log::info!("load media (address and options omitted)");
+        let story = load.url.starts_with(STORY_VIDEO_PREFIX);
+        if story {
+            if load.append || !load.headers.is_empty() || load.live {
+                return Err("Invalid story playback request.".into());
+            }
+            file.url = self.story_videos.lock().ok()
+                .and_then(|grants| grants.lookup(&load.url, Instant::now()))
+                .ok_or("Story video expired. Open the story again.")?;
+        } else if let Some(playable) = self
             .youtube
             .lock()
             .ok()
@@ -403,7 +862,8 @@ impl Player {
         if !load.append
             && let Ok(mut reference) = self.reference.lock()
         {
-            reference.file = Some(Indexed {
+            // No subtitle index request may fetch a synthetic story address.
+            reference.file = (!story).then(|| Indexed {
                 url: load.url.clone(),
                 headers: load.headers.clone().into_iter().collect(),
                 lines: None,
@@ -441,7 +901,7 @@ impl Player {
         local: &dyn Fn(&str) -> bool,
     ) -> Result<(), String> {
         playback::check_url(url, local)?;
-        log::info!("add subtitle url={url}");
+        log::info!("add external subtitle (address omitted)");
         if let Some(id) = replace {
             self.send(Request::Command(vec!["sub-remove".into(), id.to_string()]));
         }
@@ -619,6 +1079,12 @@ impl Player {
         })
     }
 
+    #[cfg(windows)]
+    pub fn idle_for_update(&self) -> bool {
+        self.mpv.get_property("idle-active", Kind::Flag).and_then(|v| v.as_bool()) == Some(true)
+            && self.music_audio.lock().is_ok_and(|audio| audio.as_ref().is_none_or(|audio| audio.idle_for_update()))
+    }
+
     pub fn sync(&self) {
         self.send(Request::Sync);
     }
@@ -664,7 +1130,7 @@ impl Player {
         showing_ms: Option<f64>,
         local: &dyn Fn(&str) -> bool,
     ) -> Result<(), String> {
-        playback::check_video(url, local)?;
+        playback::check_url(url, local)?;
         self.previews.want(url, headers, position_ms, showing_ms);
         Ok(())
     }
@@ -672,6 +1138,20 @@ impl Player {
 
 impl Drop for Player {
     fn drop(&mut self) {
+        if let Ok(mut grants) = self.story_videos.lock() { grants.cancel_all(); }
+        if let Ok(mut pages) = self.music_pages.lock() { pages.clear(); }
+        #[cfg(windows)]
+        if let Ok(search) = self.soundcloud_search.get_mut() { search.take(); }
+        #[cfg(windows)]
+        if let Ok(preview) = self.vault_playlists.get_mut() { preview.take(); }
+        #[cfg(windows)]
+        if let Ok(search) = self.story_search.get_mut() { search.take(); }
+        #[cfg(windows)]
+        if let Ok(search) = self.amv_search.get_mut() { search.take(); }
+        // Stop the independent music engine before tearing down video playback.
+        if let Ok(audio) = self.music_audio.get_mut() {
+            audio.take();
+        }
         // Dropping the sender ends the worker after what was sent.
         self.requests.take();
         if let Some(worker) = self.worker.take() {
@@ -695,7 +1175,7 @@ fn serve(mpv: &Mpv, emit: &Emit, inbox: &mpsc::Receiver<Request>) {
             Request::Command(args) => {
                 let refs: Vec<&str> = args.iter().map(String::as_str).collect();
                 if let Err(e) = mpv.command(&refs) {
-                    fail(format!("mpv command {args:?}: {e}"));
+                    fail(format!("mpv command {}: {e}",args.first().map(String::as_str).unwrap_or("unknown")));
                 }
             }
             Request::SetProp(name, value) => {
@@ -848,7 +1328,7 @@ fn reader_error(prefix: &str, level: &str, text: &str) -> Option<String> {
     }
 }
 
-/// Keeps a picture subtitle from growing as the shown subtitle or the file's tracks change.
+/// Keeps a picture subtitle at its own size as the shown subtitle or the file's tracks change.
 fn follow_subtitle(mpv: &Mpv, subtitles: &Mutex<SubtitleScale>, name: &str, value: &Value) {
     let Ok(mut s) = subtitles.lock() else { return };
     match name {
@@ -1056,4 +1536,52 @@ fn pump(
             }
         }
     }
+}
+
+#[cfg(test)]
+mod story_video_grant_tests {
+    use super::*;
+    #[test]
+    fn visual_grants_are_distinct_bounded_and_expire_without_fallback() {
+        let now = Instant::now();
+        let mut grants = StoryVideoGrants::default();
+        let first = grants.issue("first", "edl://original-visual-fixture".into(), now).unwrap();
+        let second = grants.issue("second", "https://a.googlevideo.com/visual-fixture".into(), now).unwrap();
+        assert_ne!(first, second);
+        assert!(first.starts_with(STORY_VIDEO_PREFIX));
+        assert_eq!(grants.lookup(&first, now).as_deref(), Some("edl://original-visual-fixture"));
+        assert!(grants.lookup(&first, now + STORY_VIDEO_TTL).is_none());
+        assert!(grants.lookup("https://tsugi-story.invalid/play/999", now).is_none());
+        for _ in 0..STORY_VIDEO_LIMIT { grants.issue("fixture", "fixture".into(), now).unwrap(); }
+        assert!(grants.entries.len() <= STORY_VIDEO_LIMIT);
+        assert!(grants.lookup(&first, now).is_none());
+    }
+    #[test]
+    fn cancelling_a_story_revokes_only_its_request_and_late_grant() {
+        let now = Instant::now();
+        let mut grants = StoryVideoGrants::default();
+        let first = grants.begin("first").unwrap();
+        let second = grants.begin("second").unwrap();
+        assert!(first.load(Ordering::Acquire));
+        assert!(!second.load(Ordering::Acquire));
+        assert!(grants.complete("first", &first, Some("old".into()), now).is_none());
+        grants.cancel("first");
+        assert!(!second.load(Ordering::Acquire));
+        let url = grants.complete("second", &second, Some("new".into()), now).unwrap().unwrap();
+        assert_eq!(grants.lookup(&url, now).as_deref(), Some("new"));
+        grants.cancel("first");
+        assert!(grants.lookup(&url, now).is_some());
+        grants.cancel("second");
+        assert!(grants.lookup(&url, now).is_none());
+        let cancelled = grants.begin("third").unwrap();
+        assert!(grants.begin("third").is_none());
+        grants.cancel("third");
+        assert!(cancelled.load(Ordering::Acquire));
+        assert!(grants.complete("third", &cancelled, Some("stale".into()), now).is_none());
+        let next = grants.begin("fourth").unwrap();
+        grants.cancel_all();
+        assert!(next.load(Ordering::Acquire));
+        assert!(grants.complete("fourth", &next, Some("stale".into()), now).is_none());
+    }
+
 }

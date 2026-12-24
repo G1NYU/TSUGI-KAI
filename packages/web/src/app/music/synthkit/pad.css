@@ -1,0 +1,15 @@
+/* SynthKit: Pad. Import after synthkit.css. */
+/* A square of rubber in a dark well, drawn by the Rubber block in synthkit.css, which a rubber Key shares. It goes down
+   half the shared travel, on the shared spring. */
+/* struck rubber gives a little: half the travel of a key, on the same spring */
+.sk-pad{--_t:calc(var(--sk-travel) * .5)}
+/* a pad takes the touch, as a Keybed's keys do: it plays as the finger lands, so a scroll never starts on it */
+.sk-pad .sk-body{touch-action:none}
+.sk-pad-legend{position:relative;font:500 var(--_fs-lab)/1 var(--sk-font-print);font-stretch:var(--sk-font-print-width);letter-spacing:.06em;text-transform:uppercase;color:var(--sk-ink);opacity:.8;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sk-pad[data-lit] .sk-pad-legend{opacity:.85}
+/* the shortcut: the corner opposite the legend, set in the same mono as a Key's */
+.sk-pad-sc{position:absolute;top:max(4px,calc(var(--_U) * .08));right:max(4px,calc(var(--_U) * .08));font:500 var(--_fs-sc)/1 var(--sk-font-mono);color:var(--sk-ink);opacity:.7;pointer-events:none}
+.sk-pad[data-lit] .sk-pad-sc{opacity:.85}
+.sk-pad .sk-body:focus-visible{outline:2px solid var(--sk-active);outline-offset:2px}
+.sk-pad[data-disabled] .sk-body{cursor:default;opacity:.6}

@@ -1,20 +1,19 @@
 import { Option, UserData } from '../db/index.js';
 import { appConfig, constants } from '../utils/index.js';
+import { StremThruPreset } from './stremthru.js';
 import { TorznabPreset } from './torznab.js';
 
 export class TsukihimePreset extends TorznabPreset {
   static override get METADATA() {
     const supportedResources = [constants.STREAM_RESOURCE];
-    const supportedServices: constants.ServiceId[] = [
-      ...new Set<constants.ServiceId>([
-        ...this.torrentServices,
-        constants.NZBDAV_SERVICE,
-        constants.ALTMOUNT_SERVICE,
-        constants.NNTP_SERVICE,
-        constants.STREMTHRU_NEWZ_SERVICE,
-        constants.AIOSTREAMS_SERVICE,
-      ]),
-    ];
+    const supportedServices = [
+      ...StremThruPreset.supportedServices,
+      constants.NZBDAV_SERVICE,
+      constants.ALTMOUNT_SERVICE,
+      constants.STREMIO_NNTP_SERVICE,
+      constants.STREMTHRU_NEWZ_SERVICE,
+      constants.AIOSTREAMS_SERVICE,
+    ] as constants.ServiceId[];
     const options: Option[] = [
       {
         id: 'name',

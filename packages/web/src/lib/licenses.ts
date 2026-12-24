@@ -1,4 +1,4 @@
-import { currentHost } from './hosts';
+import { appBridge, ask } from './hosts/shell/bridge';
 
 /** A library the app is made with, and which of its list's texts are its licence. */
 export interface Library {
@@ -25,7 +25,11 @@ export async function loadLicenses(): Promise<LicenseList> {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.json() as Promise<LicenseList>;
     }),
-    currentHost().licenses?.() ?? null,
+    appBridge()
+      ? ask({ type: 'licenses' }, 'licenses', { timeoutMs: 30_000 }).catch(
+          () => null
+        )
+      : null,
   ]);
   if (!app) return web;
   const offset = web.texts.length;

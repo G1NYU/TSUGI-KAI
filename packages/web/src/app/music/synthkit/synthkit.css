@@ -1,0 +1,411 @@
+/* --_p is the press (0 rest → 1 down), animated every frame. Registered and not inherited, so a press restyles one element, not its whole subtree. */
+@property --_p{syntax:"<number>";inherits:false;initial-value:0}
+/* SynthKit base: tokens, the .sk object and its light, finishes and colours, shared anatomy, knobs and shape.
+   It ships in the @synthkit/styles npm package with one file for each part, and the shadcn command imports what a
+   part needs into your global CSS:
+     @import "@synthkit/styles/synthkit.css";
+     @import "@synthkit/styles/key.css";
+   The base comes first; the part files can follow in any order. Blank needs no file of its own.
+   Tokens can be set on any ancestor. Finish and colour are set per component (or through <SynthKit>).
+
+   The variables here are of three kinds. Only the first is yours to set.
+   1. Tokens (:root, below). Size and shape: --sk-u, --sk-seam, --sk-frame, --sk-radius, --sk-smoothing. Type: --sk-font,
+      --sk-font-print, --sk-font-print-width, --sk-font-mono, --sk-font-numerals, --sk-font-screen, and the seven sizes
+      --sk-text-shortcut … --sk-text-name. Light:
+      --sk-sun, --sk-canvas, --sk-well, --sk-depth. Colour: the six tones, the 17 palette colours, the two
+      screens and the four scenes. Set one on any ancestor to change everything inside it.
+   2. Derived values, also --sk-*, worked out from the tokens and from a part's finish and colour: --sk-core,
+      --sk-ink, --sk-glint, --sk-rim, --sk-up, --sk-dn, --sk-cast and the like, the finish settings (--sk-sh,
+      --sk-tb, --sk-gt…), --sk-bed, --sk-slot, --sk-channel, and the textures and knob outlines (--sk-fine,
+      --sk-gear…). Read them in your own CSS if you need to match a part; setting one breaks the light.
+   3. Private names, --_* (--_U, --_G, --_p, --_sx, --_kc…), are a part's own working, scoped to .sk. The prefix keeps
+      them clear of your app's own variables. Don't read or set them: they change without notice. */
+.tsugi-tape-console{
+  --sk-canvas:#e7e4df;--sk-well:30%;
+  --sk-u:72px;--sk-seam:2px;--sk-radius:8px;--sk-smoothing:.6;--sk-bezel:.09;--sk-depth:1;--sk-sun:315deg;
+  /* type: five families. The face prints legends, nameplates and the Button. Print is the words in capitals on a case
+     or a cap (labels, captions, positions), set at print-width: 100% is Archivo's normal width, wider values set it
+     expanded, and a family without a width axis ignores it. Mono sets scales, values and shortcuts. Numerals are a Display's numbers on the screens
+     that set them as type (vector, glass). Screen is the dot-matrix face. */
+  --sk-font:Archivo,ui-sans-serif,system-ui,sans-serif;--sk-font-print:Archivo,ui-sans-serif,system-ui,sans-serif;--sk-font-print-width:100%;
+  --sk-font-mono:"Azeret Mono",ui-monospace,monospace;--sk-font-numerals:"Major Mono Display","Azeret Mono",ui-monospace,monospace;
+  --sk-font-screen:Doto,"Azeret Mono",ui-monospace,monospace;
+  /* type sizes: seven steps, each a fraction of the cell (--sk-u), so type grows and shrinks with density. Every
+     printed or legend size is one of these; a part never sets its own. Each step has a fixed floor (shortcut, label,
+     value and word 10px; glyph 12px; control 13px; name none). Type drawn on a screen sizes to its glass instead. */
+  --sk-text-shortcut:.11;--sk-text-label:.125;--sk-text-value:.14;--sk-text-word:.16;--sk-text-control:.2;
+  --sk-text-glyph:.26;--sk-text-name:.5;
+  /* light tones: what a lit light means. Emitted colour: bright and saturated, never a body colour. */
+  --sk-active:#ff5a1f;--sk-alert:#e5202b;--sk-attention:#ffc61a;--sk-mode:#2f6bff;--sk-ok:#1fba62;--sk-plain:#f3f2ee;
+  /* the palette: neutrals light to dark, the deep colours, then the landmarks warm to cool. Caps and knobs take these too. */
+  --sk-chalk:#eceae5;--sk-cream:#efdebb;--sk-fog:#d9dad9;--sk-putty:#d3cab7;--sk-silver:#b9bfc6;--sk-steel:#aaaaa8;--sk-pewter:#8f9194;--sk-gunmetal:#55575b;--sk-graphite:#343437;--sk-carbon:#1c1c1e;
+  --sk-umber:#6a4330;--sk-navy:#26365e;--sk-ochre:#de9a16;--sk-tangerine:#fd8706;--sk-signal:#f74807;--sk-brick:#aa2c1b;--sk-fern:#116e25;--sk-sky:#55a8db;--sk-cobalt:#284bb6;
+  /* screens: each tint is its glass, the pixel grid, lit pixels (ink, dim, off) and unlit pixels. Emitted light, like the tones. */
+  --sk-screen-bg:#141516;--sk-screen-grid:#060606;--sk-screen-ink:#f4f3ee;--sk-screen-dim:#b9bdc1;--sk-screen-off:#8d9195;--sk-screen-unlit:#2a2b2c;
+  --sk-amber-bg:#1b0e06;--sk-amber-grid:#080402;--sk-amber-ink:#ff7a22;--sk-amber-dim:#d0641e;--sk-amber-off:#c65e1d;--sk-amber-unlit:#3a1c0b;
+  /* vfd light: the colour a lit segment emits. Emitted light, like the tones; the glass and the unlit segments are mixed from it. */
+  --sk-vfd-amber:#ffa424;--sk-vfd-red:#ff3b2f;--sk-vfd-cyan:#63f0dc;
+  /* vector: a colour OLED. Ink and a dim for unlit lines, and four accents, each emitted light. */
+  --sk-vector-ink:#f2f0ea;--sk-vector-dim:#55555b;--sk-vector-1:#55a8db;--sk-vector-2:#3fbf63;--sk-vector-3:#f74807;--sk-vector-4:#5b7cff;
+  /* glass: a TFT LCD. Each tint is the Edge backdrop's five colours, light to dark, and the glass behind them; then
+     the widget cards, the type on a card, and the type printed straight on the glass (soft, and deep for titles). */
+  --sk-glass-blue-1:#e8fff6;--sk-glass-blue-2:#7ef0d6;--sk-glass-blue-3:#1fb5c9;--sk-glass-blue-4:#1d4fa8;--sk-glass-blue-5:#14154a;--sk-glass-blue-bg:#060b12;
+  --sk-glass-red-1:#fff1d8;--sk-glass-red-2:#ffb347;--sk-glass-red-3:#ff4d2e;--sk-glass-red-4:#8a1a5c;--sk-glass-red-5:#2a0b3d;--sk-glass-red-bg:#0c0709;
+  --sk-glass-violet-1:#ffe3c2;--sk-glass-violet-2:#ff8f8f;--sk-glass-violet-3:#c46bd6;--sk-glass-violet-4:#5b4bd1;--sk-glass-violet-5:#1a1a4f;--sk-glass-violet-bg:#0b0814;
+  --sk-glass-green-1:#fffbe0;--sk-glass-green-2:#d8f25c;--sk-glass-green-3:#4fd18b;--sk-glass-green-4:#0f8f8a;--sk-glass-green-5:#0c3a4a;--sk-glass-green-bg:#070d0c;
+  --sk-glass-card:#0d0d0f;--sk-glass-ink:#f2f0ea;--sk-glass-accent:#6bb3e6;--sk-glass-soft:#2c3441;--sk-glass-deep:#0f1218;
+  /* scenes, light to dark: the surfaces a Stage can be */
+  --sk-paper:#ebe7de;--sk-concrete:#a9a7a2;--sk-walnut:#4e3628;--sk-felt:#3a3a3c;
+  /* the bed: Carbon in shadow. Slots, grooves and channels cut into it are darker still. Print on the bed takes Carbon. */
+  --sk-bed:color-mix(in oklab,var(--sk-carbon),#000 32%);--sk-slot:color-mix(in oklab,var(--sk-carbon),#000 52%);
+  --sk-channel:color-mix(in oklab,var(--sk-graphite),#000 17%);
+  --sk-fine:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.9%20.9%27%20numOctaves%3D%272%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27saturate%27%20values%3D%270%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E");
+  --sk-bead:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%271.4%201.4%27%20numOctaves%3D%272%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27saturate%27%20values%3D%270%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E");
+  --sk-streak:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.004%20.9%27%20numOctaves%3D%272%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27saturate%27%20values%3D%270%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E");
+  --sk-sand:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%271.25%27%20numOctaves%3D%273%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27saturate%27%20values%3D%270%27%2F%3E%3CfeComponentTransfer%3E%3CfeFuncR%20type%3D%27linear%27%20slope%3D%272.2%27%20intercept%3D%27-.6%27%2F%3E%3CfeFuncG%20type%3D%27linear%27%20slope%3D%272.2%27%20intercept%3D%27-.6%27%2F%3E%3CfeFuncB%20type%3D%27linear%27%20slope%3D%272.2%27%20intercept%3D%27-.6%27%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E");
+  --sk-gear:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50.00,4.50 51.57,0.02 55.40,0.29 56.33,4.94 57.90,5.19 60.22,1.06 63.95,1.99 64.06,6.73 65.56,7.24 68.57,3.58 72.08,5.14 71.36,9.83 72.75,10.60 76.35,7.51 79.53,9.65 78.01,14.15 79.25,15.14 83.33,12.73 86.09,15.39 83.81,19.55 84.86,20.75 89.29,19.08 91.55,22.19 88.59,25.89 89.40,27.25 94.07,26.37 95.75,29.82 92.19,32.96 92.76,34.44 97.50,34.38 98.56,38.07 94.51,40.54 94.81,42.10 99.49,42.87 99.89,46.69 95.47,48.41 95.50,50.00 99.98,51.57 99.71,55.40 95.06,56.33 94.81,57.90 98.94,60.22 98.01,63.95 93.27,64.06 92.76,65.56 96.42,68.57 94.86,72.08 90.17,71.36 89.40,72.75 92.49,76.35 90.35,79.53 85.85,78.01 84.86,79.25 87.27,83.33 84.61,86.09 80.45,83.81 79.25,84.86 80.92,89.29 77.81,91.55 74.11,88.59 72.75,89.40 73.63,94.07 70.18,95.75 67.04,92.19 65.56,92.76 65.62,97.50 61.93,98.56 59.46,94.51 57.90,94.81 57.13,99.49 53.31,99.89 51.59,95.47 50.00,95.50 48.43,99.98 44.60,99.71 43.67,95.06 42.10,94.81 39.78,98.94 36.05,98.01 35.94,93.27 34.44,92.76 31.43,96.42 27.92,94.86 28.64,90.17 27.25,89.40 23.65,92.49 20.47,90.35 21.99,85.85 20.75,84.86 16.67,87.27 13.91,84.61 16.19,80.45 15.14,79.25 10.71,80.92 8.45,77.81 11.41,74.11 10.60,72.75 5.93,73.63 4.25,70.18 7.81,67.04 7.24,65.56 2.50,65.62 1.44,61.93 5.49,59.46 5.19,57.90 0.51,57.13 0.11,53.31 4.53,51.59 4.50,50.00 0.02,48.43 0.29,44.60 4.94,43.67 5.19,42.10 1.06,39.78 1.99,36.05 6.73,35.94 7.24,34.44 3.58,31.43 5.14,27.92 9.83,28.64 10.60,27.25 7.51,23.65 9.65,20.47 14.15,21.99 15.14,20.75 12.73,16.67 15.39,13.91 19.55,16.19 20.75,15.14 19.08,10.71 22.19,8.45 25.89,11.41 27.25,10.60 26.37,5.93 29.82,4.25 32.96,7.81 34.44,7.24 34.38,2.50 38.07,1.44 40.54,5.49 42.10,5.19 42.87,0.51 46.69,0.11 48.41,4.53' fill='black'/%3E%3C/svg%3E");
+  --sk-flute:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50.0,0.0 50.7,0.0 51.3,0.0 52.0,0.1 52.6,0.2 53.2,0.4 53.9,0.7 54.5,1.1 55.1,1.7 55.6,2.3 56.2,3.0 56.7,3.8 57.2,4.8 57.9,4.0 58.6,3.4 59.4,2.9 60.1,2.4 60.8,2.1 61.5,2.0 62.2,1.9 62.9,1.9 63.6,1.9 64.2,2.1 64.8,2.3 65.5,2.4 66.1,2.7 66.7,2.9 67.3,3.2 67.9,3.5 68.4,3.9 68.9,4.4 69.4,4.9 69.8,5.6 70.1,6.4 70.4,7.2 70.6,8.2 70.8,9.2 71.7,8.7 72.6,8.3 73.5,8.1 74.3,7.9 75.1,7.8 75.8,7.9 76.5,8.0 77.1,8.2 77.7,8.5 78.3,8.8 78.9,9.2 79.4,9.5 79.9,9.9 80.4,10.3 80.9,10.8 81.4,11.3 81.8,11.8 82.1,12.4 82.4,13.1 82.5,13.9 82.6,14.7 82.6,15.6 82.5,16.6 82.4,17.6 83.4,17.5 84.4,17.4 85.3,17.4 86.1,17.5 86.9,17.6 87.6,17.9 88.2,18.2 88.7,18.6 89.2,19.1 89.7,19.6 90.1,20.1 90.5,20.6 90.8,21.1 91.2,21.7 91.5,22.3 91.8,22.9 92.0,23.5 92.1,24.2 92.2,24.9 92.1,25.7 91.9,26.5 91.7,27.4 91.3,28.3 90.8,29.2 91.8,29.4 92.8,29.6 93.6,29.9 94.4,30.2 95.1,30.6 95.6,31.1 96.1,31.6 96.5,32.1 96.8,32.7 97.1,33.3 97.3,33.9 97.6,34.5 97.7,35.2 97.9,35.8 98.1,36.4 98.1,37.1 98.1,37.8 98.0,38.5 97.9,39.2 97.6,39.9 97.1,40.6 96.6,41.4 96.0,42.1 95.2,42.8 96.2,43.3 97.0,43.8 97.7,44.4 98.3,44.9 98.9,45.5 99.3,46.1 99.6,46.8 99.8,47.4 99.9,48.0 100.0,48.7 100.0,49.3 100.0,50.0 100.0,50.7 100.0,51.3 99.9,52.0 99.8,52.6 99.6,53.2 99.3,53.9 98.9,54.5 98.3,55.1 97.7,55.6 97.0,56.2 96.2,56.7 95.2,57.2 96.0,57.9 96.6,58.6 97.1,59.4 97.6,60.1 97.9,60.8 98.0,61.5 98.1,62.2 98.1,62.9 98.1,63.6 97.9,64.2 97.7,64.8 97.6,65.5 97.3,66.1 97.1,66.7 96.8,67.3 96.5,67.9 96.1,68.4 95.6,68.9 95.1,69.4 94.4,69.8 93.6,70.1 92.8,70.4 91.8,70.6 90.8,70.8 91.3,71.7 91.7,72.6 91.9,73.5 92.1,74.3 92.2,75.1 92.1,75.8 92.0,76.5 91.8,77.1 91.5,77.7 91.2,78.3 90.8,78.9 90.5,79.4 90.1,79.9 89.7,80.4 89.2,80.9 88.7,81.4 88.2,81.8 87.6,82.1 86.9,82.4 86.1,82.5 85.3,82.6 84.4,82.6 83.4,82.5 82.4,82.4 82.5,83.4 82.6,84.4 82.6,85.3 82.5,86.1 82.4,86.9 82.1,87.6 81.8,88.2 81.4,88.7 80.9,89.2 80.4,89.7 79.9,90.1 79.4,90.5 78.9,90.8 78.3,91.2 77.7,91.5 77.1,91.8 76.5,92.0 75.8,92.1 75.1,92.2 74.3,92.1 73.5,91.9 72.6,91.7 71.7,91.3 70.8,90.8 70.6,91.8 70.4,92.8 70.1,93.6 69.8,94.4 69.4,95.1 68.9,95.6 68.4,96.1 67.9,96.5 67.3,96.8 66.7,97.1 66.1,97.3 65.5,97.6 64.8,97.7 64.2,97.9 63.6,98.1 62.9,98.1 62.2,98.1 61.5,98.0 60.8,97.9 60.1,97.6 59.4,97.1 58.6,96.6 57.9,96.0 57.2,95.2 56.7,96.2 56.2,97.0 55.6,97.7 55.1,98.3 54.5,98.9 53.9,99.3 53.2,99.6 52.6,99.8 52.0,99.9 51.3,100.0 50.7,100.0 50.0,100.0 49.3,100.0 48.7,100.0 48.0,99.9 47.4,99.8 46.8,99.6 46.1,99.3 45.5,98.9 44.9,98.3 44.4,97.7 43.8,97.0 43.3,96.2 42.8,95.2 42.1,96.0 41.4,96.6 40.6,97.1 39.9,97.6 39.2,97.9 38.5,98.0 37.8,98.1 37.1,98.1 36.4,98.1 35.8,97.9 35.2,97.7 34.5,97.6 33.9,97.3 33.3,97.1 32.7,96.8 32.1,96.5 31.6,96.1 31.1,95.6 30.6,95.1 30.2,94.4 29.9,93.6 29.6,92.8 29.4,91.8 29.2,90.8 28.3,91.3 27.4,91.7 26.5,91.9 25.7,92.1 24.9,92.2 24.2,92.1 23.5,92.0 22.9,91.8 22.3,91.5 21.7,91.2 21.1,90.8 20.6,90.5 20.1,90.1 19.6,89.7 19.1,89.2 18.6,88.7 18.2,88.2 17.9,87.6 17.6,86.9 17.5,86.1 17.4,85.3 17.4,84.4 17.5,83.4 17.6,82.4 16.6,82.5 15.6,82.6 14.7,82.6 13.9,82.5 13.1,82.4 12.4,82.1 11.8,81.8 11.3,81.4 10.8,80.9 10.3,80.4 9.9,79.9 9.5,79.4 9.2,78.9 8.8,78.3 8.5,77.7 8.2,77.1 8.0,76.5 7.9,75.8 7.8,75.1 7.9,74.3 8.1,73.5 8.3,72.6 8.7,71.7 9.2,70.8 8.2,70.6 7.2,70.4 6.4,70.1 5.6,69.8 4.9,69.4 4.4,68.9 3.9,68.4 3.5,67.9 3.2,67.3 2.9,66.7 2.7,66.1 2.4,65.5 2.3,64.8 2.1,64.2 1.9,63.6 1.9,62.9 1.9,62.2 2.0,61.5 2.1,60.8 2.4,60.1 2.9,59.4 3.4,58.6 4.0,57.9 4.8,57.2 3.8,56.7 3.0,56.2 2.3,55.6 1.7,55.1 1.1,54.5 0.7,53.9 0.4,53.2 0.2,52.6 0.1,52.0 0.0,51.3 0.0,50.7 0.0,50.0 0.0,49.3 0.0,48.7 0.1,48.0 0.2,47.4 0.4,46.8 0.7,46.1 1.1,45.5 1.7,44.9 2.3,44.4 3.0,43.8 3.8,43.3 4.8,42.8 4.0,42.1 3.4,41.4 2.9,40.6 2.4,39.9 2.1,39.2 2.0,38.5 1.9,37.8 1.9,37.1 1.9,36.4 2.1,35.8 2.3,35.2 2.4,34.5 2.7,33.9 2.9,33.3 3.2,32.7 3.5,32.1 3.9,31.6 4.4,31.1 4.9,30.6 5.6,30.2 6.4,29.9 7.2,29.6 8.2,29.4 9.2,29.2 8.7,28.3 8.3,27.4 8.1,26.5 7.9,25.7 7.8,24.9 7.9,24.2 8.0,23.5 8.2,22.9 8.5,22.3 8.8,21.7 9.2,21.1 9.5,20.6 9.9,20.1 10.3,19.6 10.8,19.1 11.3,18.6 11.8,18.2 12.4,17.9 13.1,17.6 13.9,17.5 14.7,17.4 15.6,17.4 16.6,17.5 17.6,17.6 17.5,16.6 17.4,15.6 17.4,14.7 17.5,13.9 17.6,13.1 17.9,12.4 18.2,11.8 18.6,11.3 19.1,10.8 19.6,10.3 20.1,9.9 20.6,9.5 21.1,9.2 21.7,8.8 22.3,8.5 22.9,8.2 23.5,8.0 24.2,7.9 24.9,7.8 25.7,7.9 26.5,8.1 27.4,8.3 28.3,8.7 29.2,9.2 29.4,8.2 29.6,7.2 29.9,6.4 30.2,5.6 30.6,4.9 31.1,4.4 31.6,3.9 32.1,3.5 32.7,3.2 33.3,2.9 33.9,2.7 34.5,2.4 35.2,2.3 35.8,2.1 36.4,1.9 37.1,1.9 37.8,1.9 38.5,2.0 39.2,2.1 39.9,2.4 40.6,2.9 41.4,3.4 42.1,4.0 42.8,4.8 43.3,3.8 43.8,3.0 44.4,2.3 44.9,1.7 45.5,1.1 46.1,0.7 46.8,0.4 47.4,0.2 48.0,0.1 48.7,0.0 49.3,0.0' fill='black'/%3E%3C/svg%3E");
+  --sk-fin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 170'%3E%3Cpath d='M30 7Q30 1 50 1Q70 1 70 7L90 145Q94 169 50 169Q6 169 10 145Z' fill='black'/%3E%3C/svg%3E");
+}
+[data-density=compact].sk-kit{--sk-u:56px}[data-density=default].sk-kit{--sk-u:72px}[data-density=large].sk-kit{--sk-u:88px}
+
+/* ---------- the object: every part is a .sk ---------- */
+.sk{
+  --_U:var(--sk-u);--_G:var(--sk-seam);--_kc:1;--_kr:1;
+  --_W:calc(var(--_U) * var(--_kc) + var(--_G) * (var(--_kc) - 1));--_H:calc(var(--_U) * var(--_kr) + var(--_G) * (var(--_kr) - 1));
+  /* type sizes: the --sk-text-* steps times the cell, each with its floor. Every part picks a step, none sets its own size */
+  --_fs-sc:max(10px,calc(var(--_U) * var(--sk-text-shortcut)));--_fs-lab:max(10px,calc(var(--_U) * var(--sk-text-label)));
+  --_fs-val:max(10px,calc(var(--_U) * var(--sk-text-value)));--_fs-word:max(10px,calc(var(--_U) * var(--sk-text-word)));
+  --_fs-ctl:max(13px,calc(var(--_U) * var(--sk-text-control)));--_fs-glyph:max(12px,calc(var(--_U) * var(--sk-text-glyph)));
+  --_fs-name:calc(var(--_U) * var(--sk-text-name));
+  --sk-sf:1;--_r:calc(var(--sk-radius) * var(--sk-sf));--_dp:var(--sk-depth);
+  /* A colour is --sk-core and its OKLab lightness --sk-core-l. How it takes the light is derived from --sk-core-l, the same
+     for every colour: --sk-up (how far the lit side lifts toward --sk-lc), --sk-dn (how far the shadow side falls), --sk-cast
+     (shadow under the part), --sk-cove (bounce light in the well), --sk-rim (the sunlit edge), and the ink: dark ink on a
+     light colour (l ≥ .62), light ink on a dark one. */
+  --sk-core:var(--sk-chalk);--sk-core-l:.937;
+  /* print that sits on the page rather than on the part (text beside a part, outside any case) takes the canvas's ink:
+     dark on a light canvas, light on a dark one, by the same .62 lightness line */
+  --sk-canvas-ink:oklab(from var(--sk-canvas) calc(.22 + clamp(0, (.62 - l) * 1000, 1) * .71) calc(a * min(1, .015 / max(hypot(a, b), .0001))) calc(b * min(1, .015 / max(hypot(a, b), .0001))));
+  --sk-spec:.12;--sk-ss:60%;--sk-sh:1;--sk-tb:var(--sk-fine);--sk-tf:var(--sk-tb);--sk-gt:.22;--sk-gk:1;--sk-blend:overlay;--sk-shift:0%;
+  --_lx:sin(var(--sk-sun));--_ly:calc(cos(var(--sk-sun)) * -1);--_sx:calc(var(--_lx) * -1);--_sy:calc(var(--_ly) * -1);
+  box-sizing:border-box;display:inline-block;vertical-align:top;padding:calc(var(--_G) / 2);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  font-family:var(--sk-font);color:var(--sk-ink);line-height:1}
+/* How a colour takes the light, derived from its lightness: the same for every body, and for a cap in a palette
+   colour (data-cap="colour"), which is lit as a body in that colour would be. */
+.sk,[data-cap=colour] :is(.sk-kn,.sk-thumb,.sk-slcap,.sk-pknob),.sk-key[data-cap=colour] .sk-insert,.sk-roller[data-drum] .sk-drum{
+  --sk-up:calc(clamp(.09, .07 / (1 - var(--sk-core-l)), .55) * var(--sk-sh) * 100%);
+  --sk-dn:calc((12 + (.937 - var(--sk-core-l)) * 41) * var(--sk-sh) * 1%);
+  /* the light the lit side lifts toward: a pale tint of the colour itself, so a coloured body keeps its hue in the light */
+  --sk-lc:color-mix(in oklab,var(--sk-core) 35%,#fff);
+  /* Derived colours are worked in oklab (`oklab(from … a b)`), never oklch: for a near-grey the browser drops the
+     hue of `oklch(from … h)` and draws it at hue 0, a faint pink. In oklab a and b carry the hue, and chroma is
+     hypot(a, b).
+     the highlight on lit edges, sheen and halos: near-white in the colour's own hue, so a coloured part's light is
+     warmed or cooled by it, and a touch softer the more colourful it is. A neutral has no hue, so its highlight stays white. */
+  --sk-glint:oklab(from var(--sk-core) calc(1 - min(hypot(a, b), .1) * .5) calc(a * .6) calc(b * .6));
+  --sk-cast:clamp(.28, .3 + (.75 - var(--sk-core-l)) * .65, .62);
+  --sk-cove:clamp(.08, (var(--sk-core-l) - .38) * 1.5, .85);
+  --sk-rim:clamp(.25, var(--sk-core-l), .95);
+  --sk-lt:clamp(0, (var(--sk-core-l) - .62) * 1000 + 1, 1);
+  --sk-ink:color-mix(in oklab,color-mix(in oklab,var(--sk-core),#000 90%) calc(var(--sk-lt) * 100%),color-mix(in oklab,var(--sk-core),#fff 95%));
+  --sk-cf:var(--sk-ink);
+  --sk-cfi:color-mix(in oklab,color-mix(in oklab,var(--sk-core),#fff 75%) calc(var(--sk-lt) * 100%),color-mix(in oklab,var(--sk-core),#000 72%));
+  --sk-hi:color-mix(in oklab,var(--sk-core),var(--sk-lc) var(--sk-up));
+  --sk-lo:color-mix(in oklab,var(--sk-core),#000 var(--sk-dn));
+  --sk-fhi:color-mix(in oklab,var(--sk-core),var(--sk-lc) calc(var(--sk-up) * 1.25));
+  --sk-flo:color-mix(in oklab,var(--sk-core),#000 calc(var(--sk-dn) * .5));
+  --sk-wall:color-mix(in oklab,var(--sk-core),#000 calc(var(--sk-dn) * 1.7));
+}
+/* a cap in a palette colour: its own core and lightness. The slot under a dark cap lifts toward white so it still shows. */
+[data-cap=colour]{--_kc1:var(--_cap);--_kch:color-mix(in oklab,var(--_cap),#fff calc(clamp(0, (.4 - var(--_cap-l)) * 10, 1) * 30%))}
+[data-cap=colour] :is(.sk-kn,.sk-thumb,.sk-slcap,.sk-pknob),.sk-key[data-cap=colour] .sk-insert{--sk-core:var(--_cap);--sk-core-l:var(--_cap-l)}
+/* a knob in a palette colour runs from a shade of it to the colour itself, so a deep colour stays true rather than lifting pale */
+:is(.sk-dial,.sk-selector)[data-cap=colour]{--_cl:color-mix(in oklab,var(--_cap),#000 22%);--_ch:var(--_cap)}
+.sk *,.sk *::before,.sk *::after{box-sizing:border-box}
+/* disabled = locked: the part stays where it is at rest and won't press; print and light go quiet. It never moves,
+   so a part locking or unlocking doesn't draw the eye. */
+/* A part is locked when its own control is disabled: a disabled control inside a nested part (a key on a Plate, on a
+   Stage, in a Segmented) locks only that part, never the container around it. */
+.sk[data-disabled],.sk:has(:disabled):not(:has(.sk :disabled)){pointer-events:none}
+.sk:is([data-disabled],:has(:disabled):not(:has(.sk :disabled))) :is(.sk-body,.sk-thumb,.sk-panel){filter:brightness(.96) saturate(.7)}
+.sk:is([data-disabled],:has(:disabled):not(:has(.sk :disabled))) :is(.sk-legend,.sk-lab,.sk-sc,.sk-mark,.sk-pos,.sk-pk-print,.sk-pk-legend,.sk-pk-sc,.sk-button .sk-body>span){opacity:.4}
+.sk:is([data-disabled],:has(:disabled):not(:has(.sk :disabled))) .sk-pip:not(.sk-dp-dot){background:color-mix(in oklab,var(--sk-core),#000 30%);box-shadow:inset 0 1px 1.5px rgba(0,0,0,.4)}
+
+/* ---------- surfaces: a finish made in a colour ----------
+   A finish is texture, sheen and grain (--sk-tb, --sk-tf, --sk-gt, --sk-blend, --sk-spec, --sk-ss, --sk-shift).
+   A colour is the body colour and its lightness (--sk-core, --sk-core-l); how it takes the light is derived from them (see .sk).
+   The two never set each other's properties, so any finish takes any colour. A material is a named pair. */
+/* Each finish sets its sheen (--sk-sh): how strongly the lit side lifts and the shadow side falls, so a glossy finish
+   reads as glossy on chalk as well as on carbon. Grain is drawn so it shows the same on every colour: overlaid on a
+   dark colour, multiplied (at --sk-gk) on a light one, where an overlay can't show. Every finish is made in every colour. */
+.sk[data-shade=light]{--sk-blend:multiply;--sk-gk:.4}
+.sk[data-finish=matte]{}
+/* powder coat: a sand-textured stipple with no sheen. Light falls off evenly; cut edges keep a thin lit lip. */
+.sk[data-finish=powder-coat]{--sk-spec:0;--sk-sh:.6;--sk-ss:60%;--sk-tb:var(--sk-sand);--sk-gt:.3}
+.sk[data-finish=bead-blast]{--sk-spec:.2;--sk-sh:1.15;--sk-ss:55%;--sk-tb:var(--sk-bead);--sk-gt:.39}
+.sk[data-finish=brushed]{--sk-spec:.2;--sk-sh:1.3;--sk-ss:40%;--sk-tb:var(--sk-streak);--sk-gt:.5;--sk-shift:12%;
+  --sk-tf:conic-gradient(from calc(var(--sk-sun) - 45deg),rgba(255,255,255,.55),rgba(0,0,0,.25),rgba(255,255,255,.45),rgba(0,0,0,.3),rgba(255,255,255,.55))}
+
+/* colours, in palette order: a colour sets only its hex and its OKLab lightness */
+.sk[data-color=chalk]{--sk-core:var(--sk-chalk);--sk-core-l:0.937}
+.sk[data-color=cream]{--sk-core:var(--sk-cream);--sk-core-l:0.905}
+.sk[data-color=fog]{--sk-core:var(--sk-fog);--sk-core-l:0.887}
+.sk[data-color=putty]{--sk-core:var(--sk-putty);--sk-core-l:0.841}
+.sk[data-color=silver]{--sk-core:var(--sk-silver);--sk-core-l:0.802}
+.sk[data-color=steel]{--sk-core:var(--sk-steel);--sk-core-l:0.737}
+.sk[data-color=pewter]{--sk-core:var(--sk-pewter);--sk-core-l:0.656}
+.sk[data-color=gunmetal]{--sk-core:var(--sk-gunmetal);--sk-core-l:0.456}
+.sk[data-color=graphite]{--sk-core:var(--sk-graphite);--sk-core-l:0.326}
+.sk[data-color=carbon]{--sk-core:var(--sk-carbon);--sk-core-l:0.227}
+.sk[data-color=umber]{--sk-core:var(--sk-umber);--sk-core-l:0.423}
+.sk[data-color=navy]{--sk-core:var(--sk-navy);--sk-core-l:0.34}
+.sk[data-color=ochre]{--sk-core:var(--sk-ochre);--sk-core-l:0.735}
+.sk[data-color=tangerine]{--sk-core:var(--sk-tangerine);--sk-core-l:0.74}
+.sk[data-color=signal]{--sk-core:var(--sk-signal);--sk-core-l:0.65}
+.sk[data-color=brick]{--sk-core:var(--sk-brick);--sk-core-l:0.49}
+.sk[data-color=fern]{--sk-core:var(--sk-fern);--sk-core-l:0.471}
+.sk[data-color=sky]{--sk-core:var(--sk-sky);--sk-core-l:0.7}
+.sk[data-color=cobalt]{--sk-core:var(--sk-cobalt);--sk-core-l:0.456}
+
+/* ---------- shared anatomy: a dark well, and a body that drops into it ---------- */
+/* The dark lining fills the whole well, so what shows when a part drops is exactly the part's own shape.
+   The body is 1px larger than its well on every side and the well clips it: at rest the body covers the lining's edge
+   completely, so there is no dark fringe on light backgrounds. */
+.sk-well{position:relative;width:var(--_W);height:var(--_H);border-radius:var(--_r);overflow:hidden;isolation:isolate}
+/* The well is the surface it sits on, in shadow: a dark tone of --sk-canvas (not black), darkest under the rim on
+   the sun's side, and never lighter than 75% of the body's lightness. */
+.sk-well::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+  /* never lighter than 75% of the body's own lightness: dark parts can't show a light rim */
+  --_wcap:calc(var(--sk-core-l) * .75);
+  --_wd:oklab(from color-mix(in oklab,var(--sk-canvas),#000 var(--sk-well)) min(l, var(--_wcap)) a b);
+  --_wl:oklab(from color-mix(in oklab,var(--sk-canvas),#000 max(0%, calc(var(--sk-well) * .8))) min(l, calc(var(--_wcap) * 1.08)) a b);
+  background:linear-gradient(calc(var(--sk-sun) + 180deg),var(--_wd),var(--_wl) 55%);box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 2px color-mix(in oklab,var(--_wd),#000 calc(var(--sk-well) * .35))}
+.sk-body{all:unset;box-sizing:border-box;position:absolute;inset:-1px;border-radius:calc(var(--_r) + 1px);cursor:pointer;touch-action:manipulation;
+
+  display:grid;place-items:center;transform:translateY(calc(var(--_t,0px) * var(--_p,0)));
+  background:linear-gradient(var(--sk-sun),var(--sk-lo),var(--sk-core) 55%,var(--sk-hi));filter:brightness(calc(1 - .06 * var(--_p,0)));
+  box-shadow:inset calc(var(--_sx) * 1.2px) calc(var(--_sy) * 1.2px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * 100%),transparent),
+    inset calc(var(--_lx) * 1.5px) calc(var(--_ly) * 1.5px) 2px rgba(0,0,0,.14)}
+/* Performance: a press is compositor-only. The body is its own layer, and only transform and filter follow --_p,
+   so pressing never re-rasters the body, its blur or its texture. Keep it that way: no paint property may read --_p.
+   A part's feel never changes with its surface. */
+.sk .sk-body{will-change:transform,filter}
+.sk-body::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--sk-tb);opacity:calc(var(--sk-gt) * var(--sk-gk));mix-blend-mode:var(--sk-blend);pointer-events:none}
+/* Rubber: a square of silicone in a dark well, shared by the Pad and the rubber profile of Key and Toggle, so the two
+   always match. The well shows as an even rim round it. The rubber is matte, lit by the sun like any body, with soft
+   edges and a fine grain. */
+:is(.sk-pad,.sk-key[data-profile=rubber]) .sk-well{border-radius:calc(var(--_r) * 1.1)}
+:is(.sk-pad,.sk-key[data-profile=rubber]) .sk-body{inset:max(2px,calc(var(--_U) * .03));border-radius:max(3px,calc(var(--_r) * 1.1 - var(--_U) * .03));corner-shape:superellipse(var(--sk-k,1));
+  background:linear-gradient(var(--sk-sun),var(--sk-lo),var(--sk-core) 50%,color-mix(in oklab,var(--sk-core),var(--sk-lc) calc(var(--sk-up) * .6)));
+  box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 1px color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * 70%),transparent),
+    inset calc(var(--_lx) * 1.5px) calc(var(--_ly) * 1.5px) 2px rgba(0,0,0,.22),inset 0 0 0 1px color-mix(in oklab,var(--sk-core),#000 18%),
+    calc(var(--_sx) * 1.5px * var(--_dp)) calc(var(--_sy) * 1.5px * var(--_dp)) 2px rgba(0,0,0,.35)}
+.sk-pad .sk-body{place-items:start start;padding:max(4px,calc(var(--_U) * .08))}
+/* the grain sits over everything, the light included, as it is in the rubber itself */
+:is(.sk-pad,.sk-key[data-profile=rubber]) .sk-body::before{z-index:1;opacity:calc(var(--sk-gt) * var(--sk-gk) * 1.4)}
+/* Lit through (indicator="cap", a Pad's default): one light under the middle of the rubber fills it in its tone, brightest
+   over the light and falling off to the corners. The rubber's own colour tints it a little, so dark rubber glows deeper
+   and pale rubber paler. The light is the part's own: it is centred and never moves with the sun, which only shades the
+   surface over it, faintly. A little of it leaks into the dark gap round the rubber and stops at the well's edge. */
+:is(.sk-pad:not([data-indicator=ring]),.sk-key[data-profile=rubber][data-indicator=cap])[data-lit] .sk-body{
+  --_lt:color-mix(in oklab,var(--_pc),var(--sk-core) 18%);--_hi:color-mix(in oklab,var(--_pc),#fff 30%);--_lo:color-mix(in oklab,var(--_lt),#000 18%);
+  background:linear-gradient(var(--sk-sun),rgba(0,0,0,.07),transparent 50%,rgba(255,255,255,.07)),
+    radial-gradient(farthest-corner circle at 50% 55%,var(--_hi) 0,color-mix(in oklab,var(--_hi),var(--_lt)) 18%,var(--_lt) 55%,var(--_lo) 100%);
+  box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 1px color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * 50%),transparent),
+    inset 0 0 0 1px color-mix(in oklab,var(--_pc),#fff 30%),
+    0 0 calc(var(--_U) * .06) calc(var(--_U) * .006) color-mix(in oklab,var(--_pc) 40%,transparent),
+    calc(var(--_sx) * 1.5px * var(--_dp)) calc(var(--_sy) * 1.5px * var(--_dp)) 2px rgba(0,0,0,.35)}
+/* Ring (indicator="ring"): the rubber stays opaque, faintly tinted, and the light comes up round it, as a lit ring in the
+   gap between rubber and well. The rubber keeps its own ink. */
+:is(.sk-pad,.sk-key[data-profile=rubber])[data-indicator=ring][data-lit] .sk-body{
+  background:linear-gradient(var(--sk-sun),rgba(0,0,0,.07),transparent 50%,rgba(255,255,255,.07)),color-mix(in oklab,var(--sk-core),var(--_pc) 7%);
+  box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--_pc) 45%,transparent),
+    0 0 0 calc(var(--_U) * .014) color-mix(in oklab,var(--_pc),#fff 20%),0 0 calc(var(--_U) * .08) calc(var(--_U) * .025) color-mix(in oklab,var(--_pc) 75%,transparent)}
+/* print on lit rubber is ink over the light, chosen by the tone: dark over the bright tones (active, ok, attention, plain),
+   light over the deep ones (mode, alert) */
+:is(.sk-pad:not([data-indicator=ring]),.sk-key[data-profile=rubber][data-indicator=cap])[data-lit] :is(.sk-pad-legend,.sk-pad-sc,.sk-legend,.sk-sc){color:#141414}
+:is(.sk-pad:not([data-indicator=ring]),.sk-key[data-profile=rubber][data-indicator=cap])[data-lit]:is([data-tone=mode],[data-tone=alert]) :is(.sk-pad-legend,.sk-pad-sc,.sk-legend,.sk-sc){color:#fff}
+/* focus: a ring just inside the part's edge, so it never collides with a neighbour at any seam. It is drawn on the
+   well's ::after, above the body: the body covers the well's own edge, so an outline on the well would be hidden. */
+.sk-well::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:3;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 var(--_fr,2px) var(--sk-active)}
+.sk-well:has(.sk-body:focus-visible)::after,.sk-well:has([role=slider]:focus-visible)::after,.sk-well:has([role=radio]:focus-visible)::after,.sk-well:has(.sk-thumb:focus-visible)::after{opacity:1}
+.sk-body:focus-visible{outline:none}
+/* µ inside capitals keeps its lower-case form (see caps()) */
+.sk-nocaps{text-transform:none}
+.sk-lab{font:500 var(--_fs-lab)/1 var(--sk-font-print);font-stretch:var(--sk-font-print-width);letter-spacing:.06em;text-transform:uppercase;color:var(--sk-ink);opacity:.9;white-space:nowrap;pointer-events:none}
+.sk-val{font:500 var(--_fs-val)/1 var(--sk-font-mono);font-variant-numeric:tabular-nums;color:var(--sk-ink);white-space:nowrap;pointer-events:none}
+
+/* pip: the only colour, and only for state */
+.sk-pip{width:calc(var(--_U) * .07);aspect-ratio:1;border-radius:50%;flex:none;
+  background:color-mix(in oklab,var(--sk-core),#000 40%);transition:background .05s,box-shadow .05s;
+  /* unlit: a small socket with a lit lower lip, so it reads on dark bodies too */
+  box-shadow:inset 0 1px 1.5px rgba(0,0,0,.55),0 .6px 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .55 * 100%),transparent)}
+/* lit: solid colour, a hard darker ring and a pin of specular, with a soft spill of its tone onto the surface round it.
+   The spill is centred on the light: it never moves with the sun. */
+.sk-pip[data-on]{background:var(--_pc,var(--sk-active));box-shadow:inset 0 0 0 .75px color-mix(in oklab,var(--_pc,var(--sk-active)),#000 28%),inset 0 .75px 0 rgba(255,255,255,.55),
+  0 0 calc(var(--_U) * .055) calc(var(--_U) * .014) color-mix(in oklab,var(--_pc,var(--sk-active)) 53%,transparent),
+  0 0 calc(var(--_U) * .21) calc(var(--_U) * .035) color-mix(in oklab,var(--_pc,var(--sk-active)) 28%,transparent)}
+[data-tone=ok]{--_pc:var(--sk-ok)}[data-tone=alert]{--_pc:var(--sk-alert)}[data-tone=attention]{--_pc:var(--sk-attention)}[data-tone=mode]{--_pc:var(--sk-mode)}[data-tone=active]{--_pc:var(--sk-active)}[data-tone=plain]{--_pc:var(--sk-plain)}
+
+/* One press travel for every part: 4.5% of one grid unit, whatever the part's size. */
+.sk{--sk-travel:calc(var(--_U) * .045)}
+
+/* ---------- shared by Dial and Selector: the knob's centre, the ring it sits in and its cast shadow ---------- */
+.sk-c{position:absolute;left:50%;top:50%;translate:-50% -50%;border-radius:50%;pointer-events:none}
+.sk-ring{width:76%;aspect-ratio:1;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),inset calc(var(--_lx) * 1.2px) calc(var(--_ly) * 1.2px) 0 rgba(0,0,0,.28),calc(var(--_sx) * 1.2px) calc(var(--_sy) * 1.2px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .95 * 100%),transparent)}
+.sk-cast{width:52%;aspect-ratio:1;translate:calc(-50% + var(--_sx) * 12px * var(--_dp)) calc(-50% + var(--_sy) * 12px * var(--_dp));filter:blur(calc(var(--_u) * .045));background:rgba(0,0,0,calc(var(--sk-cast) * 1.35))}
+
+/* ---------- shared: the raised panel and its screws ---------- */
+/* Blank and Grille share one raised panel: a plate in its own material with a wall and a cast shadow */
+
+.sk-panel{position:relative;width:var(--_W);height:var(--_H);border-radius:var(--_r);corner-shape:superellipse(var(--sk-k,1));isolation:isolate;overflow:hidden;
+  background:linear-gradient(var(--sk-sun),var(--sk-lo),var(--sk-core) 55%,var(--sk-hi));
+  box-shadow:inset calc(var(--_sx) * 1.2px) calc(var(--_sy) * 1.2px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * 100%),transparent),inset calc(var(--_lx) * 1px) calc(var(--_ly) * 1px) 1px rgba(0,0,0,.12),
+    calc(var(--_sx) * 2px * var(--_dp)) calc(var(--_sy) * 2.5px * var(--_dp)) 0 var(--sk-wall),calc(var(--_sx) * 5px * var(--_dp)) calc(var(--_sy) * 8px * var(--_dp)) 12px rgba(0,0,0,var(--sk-cast))}
+.sk-panel::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sk-tb);opacity:calc(var(--sk-gt) * var(--sk-gk));mix-blend-mode:var(--sk-blend);pointer-events:none}
+/* ---------- Cover: a fixed clear lid over a panel (CoverGlass) ----------
+   Seen from straight above a clear lid has no sides to show, so it is drawn as three things. Its edge: the thickness
+   of the acrylic as a pale line inside a dark hairline, concentric with the panel, brighter along the sun's side.
+   Its reflection: two crisp bands of light across the pane, square to the sun, which move as the sun moves. And a
+   hinge block at each end of the back edge. Smoke adds a grey tint over everything under it. Presses pass through. */
+.sk-cover{position:absolute;inset:calc(var(--_U) * .06);z-index:3;pointer-events:none;display:block;
+  border-radius:max(2px,calc(var(--_r) - var(--_U) * .06));corner-shape:superellipse(var(--sk-k,1));
+  background:linear-gradient(var(--sk-sun),rgba(255,255,255,0) 54%,rgba(255,255,255,.2) 54.6% 61%,rgba(255,255,255,0) 61.6% 65%,rgba(255,255,255,.11) 65.6% 67.4%,rgba(255,255,255,0) 68%),rgba(255,255,255,.035);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.34),inset 0 0 0 2.5px rgba(255,255,255,.3),inset 0 0 0 3.5px rgba(0,0,0,.1),
+    inset calc(var(--_sx) * 2.5px) calc(var(--_sy) * 2.5px) 0 rgba(255,255,255,.5),
+    calc(var(--_sx) * 1.5px * var(--_dp)) calc(var(--_sy) * 1.5px * var(--_dp)) 2px rgba(0,0,0,.22)}
+.sk-cover[data-tint=smoke]{background:linear-gradient(var(--sk-sun),rgba(255,255,255,0) 54%,rgba(255,255,255,.17) 54.6% 61%,rgba(255,255,255,0) 61.6% 65%,rgba(255,255,255,.09) 65.6% 67.4%,rgba(255,255,255,0) 68%),rgba(22,23,27,.34)}
+.sk-cover i{position:absolute;top:calc(var(--_U) * -.03);width:calc(var(--_U) * .36);height:calc(var(--_U) * .1);border-radius:1.5px;
+  background:linear-gradient(var(--sk-sun),#232326,#55565c);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 1.5px rgba(0,0,0,.45)}
+.sk-cover i:first-child{left:11%}
+.sk-cover i:last-child{right:11%}
+.sk-screw{position:absolute;width:calc(var(--_U) * .16);aspect-ratio:1;border-radius:50%;
+  /* a pan head standing proud of the panel: a dome lit on the sun's side, shaded across to the far side, a fine dark seam
+     where it meets the panel, and a small shadow cast away from the sun */
+  background:radial-gradient(circle at calc(50% + var(--_lx) * 28%) calc(50% + var(--_ly) * 28%),var(--sk-hi),var(--sk-core) 50%,var(--sk-lo) 100%);
+  box-shadow:inset calc(var(--_sx) * .8px) calc(var(--_sy) * .8px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * 100%),transparent),
+    inset calc(var(--_lx) * 1px) calc(var(--_ly) * 1px) 1px rgba(0,0,0,.22),
+    0 0 0 .5px color-mix(in oklab,var(--sk-core),#000 60%),
+    calc(var(--_sx) * 1.2px) calc(var(--_sy) * 1.2px) 1.5px rgba(0,0,0,calc(var(--sk-cast) * 1.6))}
+.sk-screw[data-at=tl]{left:calc(var(--_U) * .1);top:calc(var(--_U) * .1)}.sk-screw[data-at=tr]{right:calc(var(--_U) * .1);top:calc(var(--_U) * .1)}
+.sk-screw[data-at=bl]{left:calc(var(--_U) * .1);bottom:calc(var(--_U) * .1)}.sk-screw[data-at=br]{right:calc(var(--_U) * .1);bottom:calc(var(--_U) * .1)}
+
+/* fin: the tapered grip of the fin knob, and its shadow (see Knobs, below) */
+.sk-finw{pointer-events:none;filter:drop-shadow(calc(var(--_sx) * 3px * var(--_dp)) calc(var(--_sy) * 4px * var(--_dp)) 2.5px rgba(0,0,0,.45)) drop-shadow(calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 0 color-mix(in oklab,var(--_ch,var(--sk-core)),#000 45%))}
+.sk-kn[data-knob=fin] .sk-finw{width:82.353%;border-radius:0}
+.sk-fin{position:absolute;left:14%;width:72%;top:-58%;height:162%;transform-origin:50% 66.7%;rotate:var(--_a,0deg);
+  -webkit-mask:var(--sk-fin) center/100% 100% no-repeat;mask:var(--sk-fin) center/100% 100% no-repeat;
+  background:linear-gradient(90deg,color-mix(in oklab,var(--_ch,var(--sk-fhi)),#000 34%),color-mix(in oklab,var(--_ch,var(--sk-fhi)),#000 8%) 13%,color-mix(in oklab,var(--_ch,var(--sk-fhi)),#fff 7%) 30%,color-mix(in oklab,var(--_ch,var(--sk-fhi)),#fff 7%) 70%,color-mix(in oklab,var(--_ch,var(--sk-fhi)),#000 10%) 87%,color-mix(in oklab,var(--_ch,var(--sk-fhi)),#000 38%))}
+.sk-fin::before{content:"";position:absolute;inset:0;background:linear-gradient(calc(var(--sk-sun) - var(--_a,0deg)),rgba(0,0,0,.28),transparent 45%,rgba(255,255,255,.22));mix-blend-mode:overlay}
+.sk-fin::after{content:"";position:absolute;left:50%;top:4%;width:6%;height:16%;translate:-50% 0;border-radius:99px;background:var(--_mc,var(--sk-ink))}
+
+/* ---------- Knobs: one cap for every turned part (knob prop) ----------
+   Seen from straight above, so each style reads from its silhouette and its top. The part sizes the knob; every
+   layer inside is a share of it. Layers that turn counter-rotate their lighting by --_a, so the light stays put. */
+/* flush: a turned part with no body. The knob, its shadow and the printing sit straight on whatever is under the
+   part; the cell is still the drag area, and focus draws a ring round the knob instead of the cell's edge. */
+.sk[data-flush] .sk-well{overflow:visible}
+.sk:not(.sk-key,.sk-button)[data-flush] .sk-well::before,.sk:not(.sk-key,.sk-button)[data-flush] .sk-body::before{display:none}
+.sk:not(.sk-key,.sk-button)[data-flush] .sk-body{background:none;box-shadow:none;filter:none}
+.sk[data-flush] .sk-well::after{display:none}
+/* a flush knob has no body, so no ring cut into one: the knob stands straight on the surface and casts its shadow there */
+.sk[data-flush] .sk-ring{display:none}
+.sk[data-flush] .sk-body:focus-visible .sk-kn{outline:2px solid var(--sk-active);outline-offset:calc(var(--_u) * .03)}
+
+.sk-kn{aspect-ratio:1}
+.sk-dial .sk-kn{width:50%}
+.sk-dial .sk-kn[data-knob=fin]{width:40%} /* so the fin's tip stays inside the scale */
+.sk-selector .sk-kn{width:34%}
+.sk-kn>span{position:absolute;left:50%;top:50%;translate:-50% -50%;aspect-ratio:1;border-radius:50%}
+.sk-kn-top::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at calc(50% + var(--_lx) * 28%) calc(50% + var(--_ly) * 28%),color-mix(in oklab,var(--sk-glint) calc(var(--sk-spec) * 100%),transparent) 0,transparent var(--sk-ss))}
+.sk-mark{position:absolute;inset:0;rotate:var(--_a,0deg)}
+.sk-mark i{position:absolute;left:50%;top:9%;width:9%;height:28%;translate:-50% 0;border-radius:99px;background:var(--_mc,var(--sk-ink));box-shadow:inset 0 .6px .8px rgba(0,0,0,.35)}
+.sk-kn-top{width:84%;background:linear-gradient(var(--sk-sun),var(--_cl,var(--sk-flo)),var(--_ch,var(--sk-fhi)));
+  box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) .5px color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .9 * 100%),transparent),calc(var(--_sx) * 2px * var(--_dp)) calc(var(--_sy) * 2px * var(--_dp)) 3px rgba(0,0,0,.35)}
+/* knurl: a toothed grip ring in the body colour under a plain cap */
+.sk-kn[data-knob=knurl] .sk-kn-grip{width:100%;border-radius:0;filter:drop-shadow(calc(var(--_sx) * 1.6px * var(--_dp)) calc(var(--_sy) * 1.6px * var(--_dp)) 0 color-mix(in oklab,var(--sk-core),#000 calc(var(--sk-dn) * 1.9)))}
+.sk-rot{position:absolute;inset:0;rotate:var(--_a,0deg);-webkit-mask:var(--sk-gear) center/100% 100% no-repeat;mask:var(--sk-gear) center/100% 100% no-repeat;
+  background:linear-gradient(calc(var(--sk-sun) - var(--_a,0deg)),var(--sk-lo),var(--sk-core) 50%,var(--sk-hi))}
+/* fin: a round collar and hub with a tapered grip across them that points at the value */
+.sk-kn-collar{width:100%;background:linear-gradient(var(--sk-sun),color-mix(in oklab,var(--_ch,var(--sk-core)),#000 35%),color-mix(in oklab,var(--_ch,var(--sk-core)),#000 15%))}
+.sk-kn-hub{width:82.353%;background:radial-gradient(circle,color-mix(in oklab,var(--_ch,var(--sk-core)),#000 30%),color-mix(in oklab,var(--_ch,var(--sk-core)),#000 48%));
+  box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) .5px color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .9 * 100%),transparent),calc(var(--_sx) * 2px * var(--_dp)) calc(var(--_sy) * 2px * var(--_dp)) 3px rgba(0,0,0,.35)}
+.sk-kn-hub::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at calc(50% + var(--_lx) * 28%) calc(50% + var(--_ly) * 28%),color-mix(in oklab,var(--sk-glint) calc(var(--sk-spec) * 100%),transparent) 0,transparent var(--sk-ss))}
+/* cylinder: machined from bar. A flat, spun top fills the whole knob, its fine turning rings catch the light in a
+   bow-tie along the sun's line, a thin chamfer is lit on the sun side, and a line is engraved from the edge. */
+.sk-kn[data-knob=cylinder]{--_ksp:.3;filter:drop-shadow(calc(var(--_sx) * 2.6px * var(--_dp)) calc(var(--_sy) * 2.6px * var(--_dp)) calc(1.5px * var(--_dp)) rgba(0,0,0,.42))}
+[data-cap=metal] .sk-kn[data-knob=cylinder]{--_ksp:.6}
+.sk-kn[data-knob=cylinder] .sk-kn-top{width:100%;
+  background:
+    conic-gradient(from var(--sk-sun),rgba(255,255,255,var(--_ksp)),transparent 34deg 146deg,rgba(255,255,255,calc(var(--_ksp) * .6)) 180deg,transparent 214deg 326deg,rgba(255,255,255,var(--_ksp))),
+    repeating-radial-gradient(circle,rgba(255,255,255,.022) 0 .45px,rgba(0,0,0,.028) .45px .9px),
+    linear-gradient(var(--sk-sun),var(--_cl,var(--sk-flo)),var(--_ch,var(--sk-fhi)));
+  box-shadow:inset calc(var(--_sx) * 1.2px) calc(var(--_sy) * 1.2px) .5px rgba(255,255,255,calc(.25 + var(--_ksp) * .6)),
+    inset calc(var(--_lx) * 1.2px) calc(var(--_ly) * 1.2px) .5px rgba(0,0,0,.4)}
+.sk-kn[data-knob=cylinder] .sk-kn-top::before{display:none}
+.sk-kn[data-knob=cylinder] .sk-mark i{top:4%;width:4.5%;height:40%;box-shadow:inset calc(var(--_lx) * -.8px) calc(var(--_ly) * -.8px) .6px rgba(0,0,0,.45)}
+/* fluted: a scalloped grip (20 rounded flutes) that turns with the knob, under a smaller flat top with a dot */
+.sk-kn[data-knob=fluted]{filter:drop-shadow(calc(var(--_sx) * 1.8px * var(--_dp)) calc(var(--_sy) * 1.8px * var(--_dp)) calc(1px * var(--_dp)) rgba(0,0,0,.4))}
+.sk-kn[data-knob=fluted] .sk-kn-grip{width:100%;border-radius:0;rotate:var(--_a,0deg);
+  -webkit-mask:var(--sk-flute) center/100% 100% no-repeat;mask:var(--sk-flute) center/100% 100% no-repeat;
+  background:repeating-conic-gradient(transparent 0deg,rgba(0,0,0,.16) 9deg,transparent 18deg),
+    linear-gradient(calc(var(--sk-sun) - var(--_a,0deg)),color-mix(in oklab,var(--_cl,var(--sk-flo)),#000 12%),color-mix(in oklab,var(--_ch,var(--sk-fhi)),#000 4%))}
+.sk-kn[data-knob=fluted] .sk-kn-top{width:78%;box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) .5px color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .9 * 100%),transparent),
+  inset calc(var(--_lx) * 1px) calc(var(--_ly) * 1px) .5px rgba(0,0,0,.3)}
+.sk-kn[data-knob=fluted] .sk-mark i{top:10%;width:13%;height:auto;aspect-ratio:1;border-radius:50%}
+/* skirt: a wide flat flange, a step greyer than the cap, under a smaller raised cap that casts onto it; the pointer is a nub on the flange's edge */
+.sk-kn[data-knob=skirt]{filter:drop-shadow(calc(var(--_sx) * 1.4px * var(--_dp)) calc(var(--_sy) * 1.4px * var(--_dp)) calc(1px * var(--_dp)) rgba(0,0,0,.38))}
+.sk-kn-skirt{width:100%;background:linear-gradient(var(--sk-sun),color-mix(in oklab,var(--_cl,var(--sk-flo)),#808080 14%),color-mix(in oklab,var(--_ch,var(--sk-fhi)),#808080 10%));
+  box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) .5px color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .7 * 100%),transparent),inset calc(var(--_lx) * 1px) calc(var(--_ly) * 1px) .5px rgba(0,0,0,.3)}
+.sk-kn[data-knob=skirt] .sk-kn-top{width:64%;pointer-events:none;
+  box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) .5px color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .9 * 100%),transparent),0 0 0 max(1px,calc(var(--_u) * .008)) color-mix(in oklab,var(--_cl,var(--sk-flo)),#000 45%),calc(var(--_sx) * 2.5px * var(--_dp)) calc(var(--_sy) * 2.5px * var(--_dp)) 3px rgba(0,0,0,.5)}
+.sk-kn[data-knob=skirt] .sk-mark i{top:3%;width:9%;height:13%;aspect-ratio:auto;border-radius:99px}
+/* disc: a wide, thin flat disc, barely proud of the body, with a fine chamfer and a dot near its edge */
+.sk-kn[data-knob=disc]{filter:drop-shadow(calc(var(--_sx) * .9px * var(--_dp)) calc(var(--_sy) * .9px * var(--_dp)) calc(.8px * var(--_dp)) rgba(0,0,0,.32))}
+.sk-kn[data-knob=disc] .sk-kn-top{width:100%;background:linear-gradient(var(--sk-sun),var(--_cl,var(--sk-flo)),var(--_ch,var(--sk-fhi)));
+  box-shadow:inset 0 0 0 max(1px,calc(var(--_u) * .012)) color-mix(in oklab,var(--_ch,var(--sk-fhi)),#000 10%),inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) .5px color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .9 * 100%),transparent),inset calc(var(--_lx) * .8px) calc(var(--_ly) * .8px) .5px rgba(0,0,0,.28)}
+.sk-kn[data-knob=disc] .sk-kn-top::before{opacity:.5}
+.sk-kn[data-knob=disc] .sk-mark i{top:8%;width:9%;height:auto;aspect-ratio:1;border-radius:50%}
+/* pointer: the same four marks on every style but the fin, overriding its own */
+.sk-kn[data-pointer=line] .sk-mark i{top:5%;width:6%;height:36%;aspect-ratio:auto;border-radius:99px}
+.sk-kn[data-pointer=dot] .sk-mark i{top:9%;width:12%;height:auto;aspect-ratio:1;border-radius:50%}
+.sk-kn[data-knob=skirt][data-pointer=dot] .sk-mark i{top:4%;width:10%}
+/* bar: a slot cut across the whole top, darker than the cap unless it has a colour of its own */
+.sk-kn[data-pointer=bar] .sk-mark i{top:7%;bottom:7%;width:9%;height:auto;aspect-ratio:auto;border-radius:99px;
+  background:var(--_mc,color-mix(in oklab,var(--_cl,var(--sk-flo)),#000 45%));box-shadow:inset calc(var(--_lx) * .8px) calc(var(--_ly) * .8px) .8px rgba(0,0,0,.55)}
+.sk-kn[data-knob=skirt][data-pointer=bar] .sk-mark i{top:2%;bottom:2%}
+.sk-kn[data-pointer=none] .sk-mark{display:none}
+/* on a big knob, such as a jog wheel, a pointer stays the size a finger knows: a dot or line no wider than 0.14 of a
+   cell, a line no longer than half a cell. A bar still runs right across. */
+.sk-kn .sk-mark i{max-width:calc(var(--_U) * .14);max-height:calc(var(--_U) * .5)}
+.sk-kn[data-pointer=bar] .sk-mark i{max-height:none}
+
+/* fixtures (Blank, Grille, Screw) are physical but inert */
+.sk-fixture{pointer-events:none}
+
+/* ---------- print ----------
+   Print has no height and takes the light of the surface under it. */
+.sk-print{position:relative;width:var(--_W);height:var(--_H);padding:0;pointer-events:none}
+
+/* ---------- SHAPE ----------
+   Concentric corners: an outer corner = the inner corner + the distance between them. Every container here is derived that way:
+     well (r) → bed (r + seam) → case (bed + frame); the display glass is r − its inset.
+   Smoothing (Apple/Figma "continuous" corners): smoothing s keeps the nominal radius r but draws the corner over r·(1+s)
+   as a superellipse. 60% is the iOS value. Browsers without corner-shape keep plain round corners at the nominal radius. */
+@supports (corner-shape: superellipse(2)) {
+  .sk,.sk-case{
+    --sk-sf:calc(1 + var(--sk-smoothing));
+    --sk-k:log(calc(log(2) / log(calc(1 / (1 - .29289 / (1 + var(--sk-smoothing)))))), 2);
+  }
+  .sk-well,.sk-well::before,.sk-well::after,.sk-body,.sk-body::before,.sk-glass,.sk-thumb, .sk-case,.sk-case::before,.sk-bed,.sk-key[data-wide] .sk-face,.sk-key[data-wide] .sk-skirt,.sk-key[data-wide] .sk-face::before,.sk-key[data-wide] .sk-face::after,.sk-key[data-flush]:is([data-profile],[data-frame])::before{corner-shape:superellipse(var(--sk-k))}
+}
+
+@media (prefers-reduced-motion:reduce){.sk *{transition:none!important}}
+
+/* inside a Case, a Roller or Meter draws on a raised panel (PlacedBody), label inside */
+.sk-pbody{display:flex;flex-direction:column;gap:calc(var(--_U) * .07);padding:calc(var(--_U) * .1) calc(var(--_U) * .12);--sk-canvas:var(--sk-core)}
+.sk-pbody .sk-lab{position:relative}
+/* Glyphs: our own icons, in the ink round them (lib/glyphs.tsx) */
+.sk-glyph{fill:currentColor;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;overflow:visible}

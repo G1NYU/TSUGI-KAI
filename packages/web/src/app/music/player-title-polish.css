@@ -1,0 +1,28 @@
+/* Expanded player typography adapts without changing track metadata. */
+.oto-player .tsugi-two-line-title {
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  min-inline-size:0;
+  max-inline-size:100%;
+  overflow:hidden;
+  overflow-wrap:normal!important;
+  word-break:normal;
+  white-space:normal;
+  text-overflow:ellipsis;
+}
+.oto-player .tsugi-two-line-title[data-fit-title='true'] {
+  font-size:clamp(21px,2.1vw,40px)!important;
+}
+.oto-player .oto-offcut-content .tsugi-two-line-title[data-fit-title='true'] > span {
+  display:inline;
+}
+/* Keep the playing track legible without a full-strength selection rectangle.
+   Leave the existing inset keyboard focus ring and current-track text intact. */
+:root[data-host='desktop'] .tsugi-oto .tsugi-search-track-line[data-active='true'],
+:root[data-host='desktop'] .tsugi-oto .tsugi-search-track-line[data-active='true']:is(:hover,:focus-within) {
+  background:color-mix(in srgb,var(--tsugi-accent) 4%,transparent);
+}
+:root[data-host='desktop'] .tsugi-oto .tsugi-search-track-line[data-active='true'] [data-ui='music-track-row']:is(:hover,:focus,:active,[aria-current='true']) {
+  background:transparent;
+}

@@ -1,0 +1,206 @@
+/* The approved Media Desk geometry and art stay intact. The surrounding
+ * material is derived from Appearance, including while Introduction is open. */
+
+.tsugi-home-desk{
+  --bg:var(--tsugi-canvas);--surface:var(--tsugi-surface);--panel:var(--tsugi-panel);
+  --ink:var(--tsugi-ink);--muted:var(--tsugi-muted);--rule:var(--tsugi-line);
+  --accent:var(--tsugi-accent);--on-accent:var(--tsugi-on-accent);--focus:var(--tsugi-focus,var(--accent));
+  --glint:color-mix(in srgb,var(--ink) 13%,transparent);
+  --hover:color-mix(in srgb,var(--ink) 8%,transparent);
+  /* Media scrims stay dark even when an imported app palette has a light canvas. */
+  --art-shadow:color-mix(in srgb,var(--bg) 26%,#111315);
+  --art-ink:#f6f3ef;--art-muted:#e0dcd7;
+  --radius:23px;--gutter:clamp(20px,4.1vw,64px);--ease:cubic-bezier(.2,.8,.2,1);
+  font:400 14px/1.5 var(--tsugi-font, Inter, system-ui, sans-serif)
+}
+.tsugi-home-desk :where(.mast,.shell) *,.tsugi-home-desk :where(.mast,.shell) *:before,.tsugi-home-desk :where(.mast,.shell) *:after{box-sizing:border-box}
+.tsugi-home-desk{margin:0;color:var(--ink);background:var(--bg);min-width:320px;min-height:100vh;isolation:isolate;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+.tsugi-home-desk::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 70% 3%,color-mix(in srgb,var(--panel) 93%,var(--ink)) 0%,transparent 55%),radial-gradient(ellipse at 10% 47%,var(--surface) 0%,transparent 64%),linear-gradient(180deg,var(--surface),var(--bg) 88%)}
+.tsugi-home-desk :where(.mast,.shell) button,.tsugi-home-desk :where(.mast,.shell) input,.tsugi-home-desk :where(.mast,.shell) select{font:inherit}
+.tsugi-home-desk :where(.mast,.shell) button{color:inherit;cursor:pointer}
+.tsugi-home-desk :where(.mast,.shell) button:focus-visible,.tsugi-home-desk :where(.mast,.shell) input:focus-visible,.tsugi-home-desk :where(.mast,.shell) select:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.tsugi-home-desk :where(.mast,.shell) button,.tsugi-home-desk :where(.mast,.shell) input,.tsugi-home-desk :where(.mast,.shell) select,.tsugi-home-desk :where(.mast,.shell) a{-webkit-tap-highlight-color:transparent}
+.tsugi-home-desk button[disabled]{opacity:.5;cursor:default}
+.tsugi-home-desk button svg{flex:none}
+.tsugi-home-desk :where(.mast,.shell) button:active:not(:disabled){scale:.96}
+.tsugi-home-desk :where(.mast,.shell) button{transition:background-color .14s var(--ease),color .14s var(--ease),box-shadow .14s var(--ease),scale .14s var(--ease)}
+.tsugi-home-desk :where(.mast,.shell) [hidden]{display:none!important}
+.tsugi-home-desk :where(.mast,.shell) svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.tsugi-home-desk :where(.mast,.shell) h1,.tsugi-home-desk :where(.mast,.shell) h2,.tsugi-home-desk :where(.mast,.shell) h3,.tsugi-home-desk :where(.mast,.shell) p{margin:0}
+.tsugi-home-desk :where(.mast,.shell) h1,.tsugi-home-desk :where(.mast,.shell) h2,.tsugi-home-desk :where(.mast,.shell) h3{text-wrap:balance}
+.tsugi-home-desk :where(.mast,.shell) p{text-wrap:pretty}
+.tsugi-home-desk .num{font-variant-numeric:tabular-nums}
+.tsugi-home-desk .mast{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(24px) saturate(125%);position:sticky;top:var(--tsugi-window-strip,36px);z-index:5}
+.tsugi-home-desk[data-view='home']{padding-block-start:0}
+.tsugi-home-desk[data-view='home'] .mast{
+  /* The same surface starts at the real window edge. Keep its controls below
+   * the native drag/resize strip rather than moving interactive items into it. */
+  top:0;
+  padding-block-start:var(--tsugi-window-strip,36px);
+  background:color-mix(in srgb,var(--bg) 62%,transparent)
+}
+.tsugi-home-desk .mast-inner{width:100%;padding:10px var(--gutter);display:flex;align-items:center;justify-content:space-between;gap:12px 24px;min-height:70px}
+.tsugi-home-desk .identity{display:flex;align-items:center;gap:16px;flex:none}
+.tsugi-home-desk .tsugi{display:grid;place-items:center;min-height:44px;padding:0 6px 0 0;border:0;background:none;line-height:0}
+.tsugi-home-desk .dot{color:var(--accent)}
+.tsugi-home-desk .crumb{padding-inline-start:16px;border-inline-start:1px solid var(--rule);color:var(--muted);font:var(--tsugi-type-sub-2)}
+.tsugi-home-desk .tools{display:flex;gap:5px;align-items:center}
+.tsugi-home-desk .tool{position:relative;display:flex;align-items:center;gap:7px;min-height:44px;padding:8px 11px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap}
+@media(hover:hover) and (pointer:fine){
+  .tsugi-home-desk .tool:hover,.tsugi-home-desk .textbtn:hover{background:var(--hover);color:var(--ink)}
+}
+.tsugi-home-desk .tool svg{width:16px;height:16px}
+.tsugi-home-desk .tool-signal::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);position:absolute;inset:8px auto auto 22px;box-shadow:0 0 0 2px var(--panel)}
+.tsugi-home-desk .shell{width:100%;padding:27px var(--gutter) 32px}
+.tsugi-home-desk .titlebar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-block-end:23px}
+.tsugi-home-desk .titlebar h1{font:var(--tsugi-type-title-1);letter-spacing:var(--tsugi-tracking-display);word-spacing:var(--tsugi-word-spacing-display)}
+.tsugi-home-desk .titlebar p{color:var(--muted);margin-block-start:9px;font-size:14px}
+.tsugi-home-desk .scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,.37fr);gap:16px}
+.tsugi-home-desk .feature{
+  --feature-ink:var(--ink);--feature-muted:var(--muted);
+  position:relative;isolation:isolate;border-radius:var(--radius);overflow:hidden;min-height:370px;display:grid;align-content:space-between;padding:25px 28px;color:var(--feature-ink)
+}
+.tsugi-home-desk .feature:has(.art-layer :is(img,canvas)){--feature-ink:var(--art-ink);--feature-muted:var(--art-muted)}
+.tsugi-home-desk .art-layer{position:absolute;inset:0;z-index:-3;background:var(--hero) 67% center/cover no-repeat;opacity:1;transition:opacity .2s var(--ease)}
+.tsugi-home-desk .art-layer.fade{opacity:0}
+.tsugi-home-desk .feature:has(.art-layer :is(img,canvas))::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,var(--art-shadow),color-mix(in srgb,var(--art-shadow) 89%,transparent) 27%,color-mix(in srgb,var(--art-shadow) 56%,transparent) 53%,transparent 83%),linear-gradient(0deg,color-mix(in srgb,var(--art-shadow) 94%,transparent),transparent 52%)}
+.tsugi-home-desk .feature-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tsugi-home-desk .kicker{text-transform:uppercase;letter-spacing:.11em;font-size:10px;font-weight:600;color:var(--muted)}
+.tsugi-home-desk .firstrun .kicker{color:var(--art-muted)}
+.tsugi-home-desk .feature .kicker{color:var(--feature-muted)}
+.tsugi-home-desk .feature-top .kicker{display:flex;align-items:center;gap:9px}
+.tsugi-home-desk .feature-top .kicker::before{content:"";width:14px;height:2px;background:var(--accent);border-radius:1px}
+.tsugi-home-desk .chip{display:inline-flex;align-items:center;gap:7px;min-height:31px;padding:5px 9px;border-radius:9px;background:color-mix(in srgb,var(--art-shadow) 84%,transparent);backdrop-filter:blur(12px);border:1px solid #fff3;color:var(--art-ink);font-size:11px;font-weight:600;white-space:nowrap}
+.tsugi-home-desk .chip svg{width:14px;height:14px}
+.tsugi-home-desk .story{position:relative;width:min(64%,490px);padding-top:26px}
+.tsugi-home-desk .story h2{color:var(--feature-ink);font:var(--tsugi-type-title-1);font-size:clamp(35px,4.3vw,63px);line-height:1.22;letter-spacing:var(--tsugi-tracking-display);word-spacing:var(--tsugi-word-spacing-display);max-width:11ch}
+/* Keep the complete listening block near its header instead of pushing it
+   down when the neighboring queue makes the card taller. */
+.tsugi-home-desk .feature[data-kind=music]{align-content:start;row-gap:clamp(22px,2.3vw,34px);padding-block-end:36px}
+.tsugi-home-desk .feature[data-kind=music] .story{width:100%;min-width:0;padding-block:0}
+.tsugi-home-desk .feature[data-kind=music] .story h2{max-width:none;text-wrap:wrap}
+.tsugi-home-desk .story p{color:var(--feature-muted);margin-top:12px;max-width:42ch;font:var(--tsugi-type-sub-1)}
+.tsugi-home-desk .story p .separator{margin-inline:6px;color:var(--feature-muted)}
+.tsugi-home-desk .story-foot{margin-top:19px;width:min(100%,350px)}
+.tsugi-home-desk .track{overflow:hidden;height:4px;border-radius:6px;background:color-mix(in srgb,var(--feature-ink) 27%,transparent)}
+.tsugi-home-desk .track>span{display:block;width:var(--progress,0%);height:100%;border-radius:6px;background:var(--accent);transition:width .23s var(--ease)}
+.tsugi-home-desk .time{display:flex;justify-content:space-between;gap:8px;color:var(--feature-muted);font:var(--tsugi-type-micro);margin-top:7px;margin-bottom:16px}
+.tsugi-home-desk .actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.tsugi-home-desk .primary,.tsugi-home-desk .secondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:600;line-height:1.2}
+.tsugi-home-desk .primary svg,.tsugi-home-desk .secondary svg{width:16px;height:16px}
+.tsugi-home-desk .primary{border:1px solid color-mix(in srgb,var(--accent) 79%,var(--ink));background-color:var(--accent);background-image:linear-gradient(180deg,color-mix(in srgb,var(--ink) 16%,transparent),transparent);color:var(--on-accent);box-shadow:inset 0 1px var(--glint),0 5px 16px color-mix(in srgb,var(--accent) 20%,transparent)}
+@media(hover:hover) and (pointer:fine){
+  .tsugi-home-desk .primary:hover:not(:disabled,[aria-disabled='true']){background-color:color-mix(in srgb,var(--accent) 90%,var(--ink))}
+}
+.tsugi-home-desk .play-icon,.tsugi-home-desk .play-icon path{fill:currentColor;stroke:none}
+.tsugi-home-desk .secondary{border:1px solid var(--rule);background:var(--panel);backdrop-filter:blur(14px);color:var(--ink)}
+.tsugi-home-desk .secondary:hover{background:color-mix(in srgb,var(--panel) 84%,var(--ink))}
+.tsugi-home-desk .queue{padding:21px 16px 13px;border-radius:var(--radius);display:flex;flex-direction:column;min-width:0}
+.tsugi-home-desk .queue-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 5px 12px}
+.tsugi-home-desk .queue-head h2{font:var(--tsugi-type-header);letter-spacing:var(--tsugi-tracking-header)}
+.tsugi-home-desk .count{color:var(--muted);font-size:11px;white-space:nowrap}
+.tsugi-home-desk .queue-list{display:grid;gap:5px}
+.tsugi-home-desk .queue-item{border:1px solid transparent;background:transparent;width:100%;display:grid;grid-template-columns:52px minmax(0,1fr) 16px;gap:12px;align-items:center;padding:8px;border-radius:13px;color:var(--ink);text-align:left;min-height:66px;position:relative}
+@media (hover:hover) and (pointer:fine){.tsugi-home-desk .queue-item:not([aria-pressed=true]):hover{background-color:var(--hover)}}
+.tsugi-home-desk .queue-item{transition:background-color 140ms var(--tsugi-feedback-ease),border-color 160ms var(--tsugi-feedback-ease),box-shadow 160ms var(--tsugi-feedback-ease)}
+.tsugi-home-desk .queue-item[aria-pressed=true]{background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 13%,var(--panel)),var(--panel) 79%);border-color:color-mix(in srgb,var(--accent) 41%,var(--rule));box-shadow:inset 0 1px var(--glint)}
+.tsugi-home-desk .queue-item[aria-pressed=true] .queue-indicator{color:var(--accent)}
+.tsugi-home-desk .queue-item strong,.tsugi-home-desk .queue-item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsugi-home-desk .queue-item strong{font:var(--tsugi-type-sub-1);font-weight:600;letter-spacing:0}
+.tsugi-home-desk .queue-item small{font-size:11px;color:var(--muted);margin-top:3px}
+.tsugi-home-desk .queue-item[aria-pressed=true] small{color:color-mix(in srgb,var(--ink) 19%,var(--muted))}
+.tsugi-home-desk .thumb{height:44px;min-width:0;border-radius:7px;background-size:cover;background-position:center;border:1px solid #fff2}
+.tsugi-home-desk .queue-footer{border-top:1px solid var(--rule);margin:12px 5px 0;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.tsugi-home-desk .textbtn{border:0;background:transparent;display:flex;align-items:center;gap:7px;text-align:start;padding:7px 8px;min-height:40px;border-radius:9px;font-size:12px;font-weight:600;color:var(--ink)}
+.tsugi-home-desk .textbtn svg{width:15px;height:15px}
+.tsugi-home-desk .dock{display:grid;place-items:center;margin-top:12px;padding:3px 4px 8px}
+.tsugi-home-desk .hub-icon{width:40px;height:40px;display:grid;place-items:center;color:color-mix(in srgb,var(--ink) 34%,var(--muted))}
+.tsugi-home-desk .hub-icon svg{width:21px;height:21px;color:inherit}
+.tsugi-home-desk .vault{margin-top:17px;border-radius:18px;overflow:hidden;position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:79px;padding:13px 18px;border:1px solid var(--rule);background:var(--surface);color:var(--art-ink);box-shadow:inset 0 1px var(--glint),0 10px 24px #0003}
+.tsugi-home-desk .vault:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--art-shadow),color-mix(in srgb,var(--art-shadow) 86%,transparent) 36%,color-mix(in srgb,var(--art-shadow) 24%,transparent) 73%,color-mix(in srgb,var(--art-shadow) 55%,transparent)),var(--vault) 72% 45%/cover}
+.tsugi-home-desk .vault-copy{display:flex;align-items:center;gap:12px}
+.tsugi-home-desk .vault-copy .hub-icon{width:37px;height:37px;color:var(--art-muted)}
+.tsugi-home-desk .vault h2{font:var(--tsugi-type-subheader)}
+.tsugi-home-desk .vault p{margin-top:4px;color:var(--art-muted);font-size:12px}
+.tsugi-home-desk .firstrun{position:relative;isolation:isolate;border-radius:var(--radius);min-height:350px;overflow:hidden;border:1px solid var(--rule);padding:28px;display:flex;align-items:flex-end;background:var(--surface);color:var(--art-ink)}
+.tsugi-home-desk .firstrun:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--art-shadow) 2%,color-mix(in srgb,var(--art-shadow) 67%,transparent) 48%,transparent 82%),linear-gradient(0deg,color-mix(in srgb,var(--art-shadow) 90%,transparent),transparent 58%)}
+.tsugi-home-desk .firstrun h2{font:var(--tsugi-type-title-1);letter-spacing:var(--tsugi-tracking-display);word-spacing:var(--tsugi-word-spacing-display);margin-top:12px;max-width:15ch}
+.tsugi-home-desk .firstrun p{color:var(--art-muted);margin:12px 0 18px;max-width:45ch}
+.tsugi-home-desk .home-detail{width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 34px);color:var(--ink);padding:20px;border-radius:23px;overflow:auto;background:linear-gradient(150deg,var(--panel),var(--surface) 53%,var(--bg));border:1px solid var(--rule);box-shadow:inset 0 1px #fff2,0 32px 120px #000b;overscroll-behavior:contain}
+.tsugi-home-desk .home-detail::backdrop{background:#000a;backdrop-filter:blur(9px)}
+.tsugi-home-desk .home-detail[open]{animation:tsugi-home-desk-arrive .19s var(--ease)}
+@keyframes tsugi-home-desk-arrive{from{opacity:0;transform:translateY(7px) scale(.99)}to{opacity:1;transform:none}}
+.tsugi-home-desk .sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.tsugi-home-desk .sheet-head h2{font:var(--tsugi-type-title-2);font-size:27px;letter-spacing:var(--tsugi-tracking-display);word-spacing:var(--tsugi-word-spacing-display);margin-top:5px}
+.tsugi-home-desk .sheet-head button{width:42px;height:42px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--rule);background:var(--hover)}
+.tsugi-home-desk .sheet-head button:hover{background:color-mix(in srgb,var(--ink) 15%,transparent)}
+.tsugi-home-desk .sheet-body{color:var(--muted)}
+.tsugi-home-desk .sheet-body p{margin-bottom:13px}
+.tsugi-home-desk .sheet-banner{min-height:137px;border-radius:14px;background-size:cover;background-position:center;border:1px solid #fff3;margin-bottom:14px}
+.tsugi-home-desk[data-motion=still] *,.tsugi-home-desk[data-motion=still] *::before,.tsugi-home-desk[data-motion=still] *::after{animation:none!important;transition:none!important}
+.tsugi-home-desk[data-view=welcome] .vault{display:none}
+@media(max-width:1100px){.tsugi-home-desk .shell{padding-top:23px}.tsugi-home-desk .feature{min-height:345px;padding:21px}.tsugi-home-desk .queue{padding-inline:13px}}
+@media(max-width:780px){.tsugi-home-desk .mast-inner{flex-wrap:wrap;gap:1px 10px;padding-block:5px}.tsugi-home-desk .tools{margin-inline-start:-6px}.tsugi-home-desk .tool{padding-inline:8px;gap:6px}.tsugi-home-desk .tool svg{width:15px;height:15px}.tsugi-home-desk .scene{grid-template-columns:1fr}.tsugi-home-desk .feature{min-height:337px}.tsugi-home-desk .queue{padding:16px}.tsugi-home-desk .queue-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.tsugi-home-desk .queue-item{grid-template-columns:35px minmax(0,1fr);gap:7px;padding:6px}.tsugi-home-desk .queue-indicator{display:none}.tsugi-home-desk .queue-item .thumb{height:35px}.tsugi-home-desk .queue-footer{margin-top:8px}}
+@media (max-width:780px) {
+  .tsugi-home-desk[data-view='home'] .dock { margin-block:0 12px; }
+}
+@media(max-width:485px){.tsugi-home-desk .mast{position:relative;top:auto}.tsugi-home-desk .mast-inner{gap:2px}.tsugi-home-desk .identity{gap:11px}.tsugi-home-desk .crumb{padding-inline-start:11px}.tsugi-home-desk .tools{width:calc(100% + 6px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.tsugi-home-desk .tool{justify-content:center;flex-direction:column;gap:4px;padding:5px 3px;font-size:10px;line-height:1.14;min-height:44px;white-space:normal;text-align:center}.tsugi-home-desk .tool-signal::after{inset:5px 27% auto auto}.tsugi-home-desk .shell{padding-top:20px}.tsugi-home-desk .titlebar{align-items:flex-start;gap:12px;margin-bottom:16px;flex-wrap:wrap}.tsugi-home-desk .titlebar p{font-size:12px}.tsugi-home-desk .feature{min-height:340px;padding:16px}.tsugi-home-desk .feature:has(.art-layer :is(img,canvas))::before{background:linear-gradient(90deg,color-mix(in srgb,var(--art-shadow) 78%,transparent),color-mix(in srgb,var(--art-shadow) 40%,transparent) 65%,transparent),linear-gradient(0deg,var(--art-shadow) 2%,color-mix(in srgb,var(--art-shadow) 68%,transparent) 53%,transparent 88%)}.tsugi-home-desk .feature .art-layer{background-position:72% center}.tsugi-home-desk .story{width:100%}.tsugi-home-desk .story h2{font-size:43px}.tsugi-home-desk .story p{font-size:12px}.tsugi-home-desk .queue-list{grid-template-columns:1fr}.tsugi-home-desk .queue-item{grid-template-columns:44px minmax(0,1fr) 16px;min-height:54px}.tsugi-home-desk .queue-item .thumb{height:36px}.tsugi-home-desk .queue-indicator{display:block}.tsugi-home-desk .queue-head h2{font-size:20px}.tsugi-home-desk .hub-icon{width:31px;height:32px}.tsugi-home-desk .hub-icon svg{width:18px;height:18px}.tsugi-home-desk .vault{flex-wrap:wrap;padding:13px}.tsugi-home-desk .vault .secondary{margin-inline-start:49px}.tsugi-home-desk .firstrun{padding:19px;min-height:330px}.tsugi-home-desk .firstrun:before{background:linear-gradient(0deg,var(--art-shadow) 4%,color-mix(in srgb,var(--art-shadow) 70%,transparent) 62%,color-mix(in srgb,var(--art-shadow) 18%,transparent))}}
+@media(prefers-reduced-motion:reduce){.tsugi-home-desk :is(.mast,.shell) *,.tsugi-home-desk :is(.mast,.shell) *::before,.tsugi-home-desk :is(.mast,.shell) *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Native titlebar clearance; only the four hub labels switch to sans. */
+.tsugi-home-desk{--desk-display:var(--tsugi-display,Inter,sans-serif);padding-block-start:var(--tsugi-window-strip,36px);width:100%;min-width:0}
+.tsugi-home-desk .mast .tsugi-brand-wordmark{width:63px;color:var(--ink)}
+.tsugi-home-desk .tool[data-ui="tsugi-release-shortcut"]{font-size:12px}
+.tsugi-home-desk .art-layer>img,.tsugi-home-desk .art-layer canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:67% center}
+.tsugi-home-desk .art-layer[data-kind=music]>img,.tsugi-home-desk .art-layer[data-kind=music] canvas,
+.tsugi-home-desk .art-layer[data-kind=book]>img,.tsugi-home-desk .art-layer[data-kind=book] canvas,
+.tsugi-home-desk .art-layer[data-kind=novel]>img,.tsugi-home-desk .art-layer[data-kind=novel] canvas,
+.tsugi-home-desk .art-layer[data-kind=manga]>img,.tsugi-home-desk .art-layer[data-kind=manga] canvas{inset-inline-start:31%;width:69%}
+.tsugi-home-desk .thumb{position:relative;overflow:hidden;background:var(--surface);color:var(--muted);display:grid;place-items:center}
+.tsugi-home-desk .thumb svg{width:17px;height:17px}
+.tsugi-home-desk .thumb>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tsugi-home-desk .track{display:block;width:100%;appearance:none;border:0}
+.tsugi-home-desk .track::-webkit-progress-bar{background:transparent}
+.tsugi-home-desk .track::-webkit-progress-value{background:var(--accent);border-radius:6px}
+.tsugi-home-desk .track::-moz-progress-bar{background:var(--accent);border-radius:6px}
+/* The clamped title needs vertical room for the ink below the display face’s baseline. */
+.tsugi-home-desk .story h2{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+@media (max-width:485px){.tsugi-home-desk .story h2{padding-block-end:2px}}
+.tsugi-home-desk :is(.queue-empty,.home-status){font-size:13px;color:var(--muted);padding:10px 6px}
+.tsugi-home-desk:is([dir=rtl],[dir=rtl] .tsugi-home-desk) .secondary svg{scale:-1 1}
+.tsugi-home-desk .firstrun>.home-welcome-art{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:69% 42%}
+@media(max-width:485px){.tsugi-home-desk .firstrun>.home-welcome-art{object-position:59% 40%}}
+@media(max-width:485px){.tsugi-home-desk .mast .tool{white-space:normal}.tsugi-home-desk .art-layer>img{object-position:72% center}}
+
+.tsugi-home-desk .story .actions button,.tsugi-home-desk .firstrun .actions button{height:auto;white-space:normal}
+
+@media (prefers-reduced-motion:reduce){.tsugi-home-desk :is(.mast,.shell) button:active:not(:disabled){scale:none}}
+.tsugi-home-desk[data-motion=still] :is(.mast,.shell) button:active:not(:disabled){scale:none}
+
+
+@media (forced-colors:active){
+  .tsugi-home-desk::before,.tsugi-home-desk[data-view='home']::before,.tsugi-home-desk :is(.vault,.firstrun)::before,.tsugi-home-desk .feature:has(.art-layer :is(img,canvas))::before{background:none}
+  .tsugi-home-desk[data-view='home'] .mast{background:Canvas}
+  .tsugi-home-desk :is(.art-layer,.home-welcome-art){display:none}
+  .tsugi-home-desk .queue-item[aria-pressed=true]{border-color:Highlight}
+  .tsugi-home-desk :is(.mast,.shell) button:focus-visible{outline-color:Highlight}
+}
+
+/* Keep the original blue glass backdrop; shade the title side rather than whitening the wallpaper. */
+:root:is([data-tsugi-tone='light'],[data-tsugi-theme='dune']) .tsugi-home-desk[data-desk-wallpaper='ocean']::before {
+  --desk-ocean-title-scrim:radial-gradient(ellipse 500px 142px at 0 174px,#0b172cb8 21%,#0b172c99 42%,#0b172c40 72%,transparent);
+}
+:root[data-tsugi-tone='light'] .tsugi-home-desk[data-desk-wallpaper='ocean'] .titlebar :is(h1,p),
+:root[data-tsugi-theme='dune'] .tsugi-home-desk[data-desk-wallpaper='ocean'] .titlebar p {color:var(--art-ink)}
+:root[data-tsugi-tone='light'] .tsugi-home-desk[data-desk-wallpaper='ocean'] .titlebar .dot {color:color-mix(in srgb,var(--accent) 45%,var(--art-ink))}
+@media(max-width:485px) {
+  :root:is([data-tsugi-tone='light'],[data-tsugi-theme='dune']) .tsugi-home-desk[data-desk-wallpaper='ocean']::before {
+    --desk-ocean-title-scrim:radial-gradient(ellipse 445px 120px at 32px 177px,#0b172cd4 40%,#0b172caa 65%,#0b172c40 83%,transparent);
+  }
+}
+
+.tsugi-home-desk[data-desk-wallpaper='custom']::before {
+  --desk-ocean-position:center;
+  --desk-ocean-size:cover;
+  --desk-ocean-title-scrim:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 78%,transparent),color-mix(in srgb,var(--bg) 69%,transparent) 25%,color-mix(in srgb,var(--bg) 25%,transparent) 55%);
+}

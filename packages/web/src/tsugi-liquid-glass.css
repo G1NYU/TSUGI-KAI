@@ -1,0 +1,65 @@
+:root {
+  --tsugi-pill-finish:linear-gradient(168deg,#ffffff25,transparent 56%,#ffffff08);
+  --tsugi-switch-off:#101114;
+  --tsugi-switch-rim:#2b2d34;
+  --tsugi-switch-thumb-off:#ffffff80;
+}
+@media (forced-colors:active) {
+  :root { --tsugi-pill-finish:none; }
+}
+.tsugi-liquid-filter {
+  position: fixed;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+
+/* Material only: existing size, corners, focus, accent and state remain in
+ * the control's own stylesheet. Keep inactive navigation and media cards flat. */
+@media (forced-colors: none) {
+  :where(.jellyfin-web, [data-tsugi-floating]) :is(
+    button[data-intent]:not([data-intent='ghost'], [data-intent='unstyled'], [data-intent='link']),
+    [role='checkbox'][data-state],
+    [role='tab'][aria-selected='true'],
+    [data-surface-finish='glass-pill']
+  ):not(:disabled, [aria-disabled='true'], [data-no-liquid-glass], [data-no-liquid-glass] *) {
+    background-image:var(--tsugi-pill-finish);
+  }
+
+  /* The Playback reference uses this material on both semantic switch
+   * implementations, including the native switches in the Music drawer. */
+  :root:is([data-host='desktop'],[data-tsugi-floating]) :is(
+    .UI-Switch__root,input.tsugi-settings-switch,.tsugi-player-preferences input[type='checkbox']
+  ) {
+    background-color:var(--tsugi-switch-off);
+    background-image:var(--tsugi-pill-finish);
+    border-color:var(--tsugi-switch-rim);
+  }
+  :root:is([data-host='desktop'],[data-tsugi-floating]) :is(
+    .UI-Switch__root[data-state='checked'],input.tsugi-settings-switch:checked,.tsugi-player-preferences input[type='checkbox']:checked
+  ) {
+    background-color:var(--tsugi-accent, #f07960);
+    border-color:transparent;
+  }
+  :root:is([data-host='desktop'],[data-tsugi-floating]) .UI-Switch__thumb[data-state='unchecked'] {
+    background-color:var(--tsugi-switch-thumb-off);
+  }
+
+  :where(.jellyfin-web, [data-tsugi-floating]) input[type='range']:not(:disabled, [data-no-liquid-glass], [data-no-liquid-glass] *)::-webkit-slider-thumb {
+    background-image: linear-gradient(155deg, #ffffff4d, transparent 62%);
+  }
+  :where(.jellyfin-web, [data-tsugi-floating]) input[type='range']:not(:disabled, [data-no-liquid-glass], [data-no-liquid-glass] *)::-moz-range-thumb {
+    background-image: linear-gradient(155deg, #ffffff4d, transparent 62%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+  [data-liquid-refracting]:not(:disabled, [aria-disabled='true'], [aria-busy='true']) {
+    backdrop-filter: url('#tsugi-liquid-control-refraction') saturate(135%) !important;
+    background-color: color-mix(in srgb, var(--tsugi-surface, #171c26) 64%, transparent);
+    background-image: linear-gradient(165deg, #ffffff35, #ffffff0a 28%, transparent 58%, #ffffff12);
+  }
+  [data-page] button[data-surface-finish='glass-pill'][data-liquid-refracting] {
+    backdrop-filter: url('#tsugi-liquid-control-refraction') blur(4px) saturate(135%) !important;
+  }
+}

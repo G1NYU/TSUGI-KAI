@@ -1,11 +1,18 @@
 fn main() {
-    println!("cargo:rerun-if-changed=icons/aiostreams.ico");
+    println!("cargo:rerun-if-changed=icons/tsugi.ico");
+    println!("cargo:rerun-if-changed=tsugi.exe.manifest");
     match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
         Ok("windows") => {
             winresource::WindowsResource::new()
-                .set_icon("icons/aiostreams.ico")
-                .set("ProductName", "AIOStreams")
-                .set("FileDescription", "AIOStreams")
+                .set_icon("icons/tsugi.ico")
+                .set_manifest_file("tsugi.exe.manifest")
+                .set("ProductName", "TSUGI Kai")
+                .set("FileDescription", "TSUGI Kai — Media, Music & Reading")
+                .set("OriginalFilename", "Tsugi-Kai.exe")
+                .set("FileVersion", "1.0.0")
+                .set("ProductVersion", "1.0.0")
+                .set_version_info(winresource::VersionInfo::FILEVERSION, 0x0001000000000000)
+                .set_version_info(winresource::VersionInfo::PRODUCTVERSION, 0x0001000000000000)
                 .compile()
                 .expect("could not embed the Windows resources");
         }

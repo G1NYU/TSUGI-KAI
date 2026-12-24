@@ -1,12 +1,13 @@
 import React from 'react';
 import { useLatest } from '@/hooks/use-latest';
-import { tvLayout } from '@/lib/device';
 import { usePageShown } from '@/lib/page-shown';
 import { action, actionsFor, type ActionId } from './actions';
 import {
+  activeNativeDialog,
   activate,
   dialogOpen,
   inKeyedList,
+  inOverlay,
   isQuiet,
   isTextField,
   markPointerFocus,
@@ -71,6 +72,17 @@ function runHandlers(
     sendKey('Escape', { quiet: true });
     return true;
   }
+  if (ids.includes('back') && input.startsWith('Gamepad')) {
+    const dialog = activeNativeDialog();
+    const owned = sendKey('Escape', { quiet: true }).defaultPrevented;
+    if (owned) return true;
+    if (dialog) {
+      // An untrusted key cannot invoke the browser's native cancel action.
+      // Let the focused widget handle Escape first, then honor onCancel.
+      if (dialog.open && dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+      return true;
+    }
+  }
   const ordered = [...entries]
     .filter((e) => ids.includes(e.id))
     .sort(
@@ -90,10 +102,24 @@ export const runAction = (id: ActionId, input = ''): boolean =>
 export const backIsFree = (): boolean =>
   !overlayOpen() && ![...entries].some((e) => e.id === 'back' && !e.fallback);
 
-let keys: boolean | null = null;
+let keys = false;
+let gamepad = false;
 
-/** Whether keys, a remote or a gamepad came last, rather than a pointer; before any input, whether the layout is for a remote. */
-export const usingKeys = () => keys ?? tvLayout();
+/** Whether keys, a remote or a gamepad came last, rather than a pointer. */
+export const usingKeys = () => keys;
+export const usingGamepad = () => gamepad;
+
+function setGamepad(value: boolean): void {
+  if (gamepad === value) return;
+  gamepad = value;
+  document.documentElement.toggleAttribute('data-gamepad-input', value);
+}
+
+export function noteGamepadInput(): void {
+  keys = true;
+  setGamepad(true);
+  markPointerFocus(false);
+}
 
 let inputs = 0;
 
@@ -107,11 +133,12 @@ export function noteInput(): void {
 const onPointer = () => {
   inputs++;
   keys = false;
+  setGamepad(false);
   markPointerFocus(true);
 };
 
 const onFocus = (e: FocusEvent) => {
-  markPointerFocus(!usingKeys());
+  markPointerFocus(!keys);
   if (e.target instanceof Element) remember(e.target);
 };
 
@@ -129,13 +156,14 @@ const worksInDialogs = (id: ActionId) => id === 'back' || id.startsWith('nav.');
 
 export function dispatch(input: string, repeat = false): Outcome {
   inputs++;
+  if (/^(?:Hold\+)?Gamepad/.test(input)) noteGamepadInput();
   // The wheel is a pointer's.
   if (!input.startsWith('Wheel')) keys = true;
   if (recorder) {
     recorder(input);
     return true;
   }
-  const inDialog = dialogOpen();
+  const inDialog = dialogOpen() || (gamepad && !!activeNativeDialog());
   setRepeating(repeat);
   try {
     return runHandlers(
@@ -212,7 +240,7 @@ function takesHold(e: KeyboardEvent, input: string): boolean {
     holding = null;
   }
   const target = e.target instanceof Element ? e.target : null;
-  if (!holdable(input) || isTextField(target) || inKeyedList(target))
+  if (!holdable(input) || isTextField(target) || target?.matches('select') || inKeyedList(target))
     return false;
   swallow(e);
   holding = {
@@ -284,6 +312,20 @@ const MOVES: readonly ActionId[] = [
 export const movesFocus = (input: string) =>
   actionsFor(input).some((id) => MOVES.includes(id));
 
+type DirectionalKeyOwner = { owns(event: KeyboardEvent): boolean; insideOverlay: boolean };
+const directionalKeyOwners = new Set<DirectionalKeyOwner>();
+
+/** A visible canvas with its own directional shortcuts can receive the actual
+ * keyboard event before global spatial focus navigation takes it. */
+export function ownDirectionalKeys(
+  owns: (event: KeyboardEvent) => boolean,
+  { insideOverlay = false } = {},
+): () => void {
+  const owner = { owns, insideOverlay };
+  directionalKeyOwners.add(owner);
+  return () => { directionalKeyOwners.delete(owner); };
+}
+
 /*
  * Keys that move focus are taken before the page sees them, since widgets that
  * roam with the arrows, or open on them, would keep focus from leaving. Other
@@ -291,15 +333,38 @@ export const movesFocus = (input: string) =>
  */
 function onKey(e: KeyboardEvent, early: boolean): void {
   if (isQuiet(e)) return;
+  if (early && e.isTrusted) setGamepad(false);
+  // Tab remains browser navigation, but its next focused control needs the
+  // keyboard ring even when the previous interaction came from a pointer.
+  if (e.key === 'Tab') {
+    if (early) {
+      inputs++;
+      keys = true;
+      markPointerFocus(false);
+    }
+    return;
+  }
   const input = keyInput(e);
   if (!input) return;
   keys = true;
   if (early) {
     inputs++;
-    const at = down.get(e.key);
+    const at = e.isTrusted ? down.get(e.key) : undefined;
     if (e.repeat || (at !== undefined && e.timeStamp - at < REPEAT_GAP_MS))
       repeats.add(e);
-    down.set(e.key, e.timeStamp);
+    if (e.isTrusted) down.set(e.key, e.timeStamp);
+  }
+  const target = e.target instanceof Element ? e.target : null;
+  // Some OS actions require the browser's real button activation, not a held
+  // shortcut replay. Only a trusted, unmodified activation on that focused
+  // button bypasses the shortcuts; recorder, arrows and other controls stay.
+  if (!recorder && e.isTrusted && (input === 'Enter' || input === 'Space')
+    && target === document.activeElement && target?.matches('button[data-nav-native-activation]')) {
+    if (early && holding?.key === e.key) {
+      holding.release(true);
+      holding = null;
+    }
+    return;
   }
   if (early && takesHold(e, input)) return;
   if (recorder) {
@@ -309,13 +374,19 @@ function onKey(e: KeyboardEvent, early: boolean): void {
     recorder(input);
     return;
   }
-  const target = e.target instanceof Element ? e.target : null;
   if (movesFocus(input) !== early) return;
   const ids = actionsFor(input);
   // A list closes on Esc itself, but not on a remote's Back.
   const listKey =
     inKeyedList(target) && !(ids.includes('back') && input !== 'Escape');
   if (listKey || (early ? ownsKey(target, input) : e.defaultPrevented)) return;
+  if (early && directionalKeyOwners.size) {
+    const overlay = overlayOpen();
+    // An opt-in control inside a modal can own its own arrows, but a group
+    // left behind the open modal must never steal the focused dialog's keys.
+    if ([...directionalKeyOwners].some(owner =>
+      (!overlay || (owner.insideOverlay && target && inOverlay(target))) && owner.owns(e))) return;
+  }
   // A field keeps the keys typed into it, except Back.
   const typing = !early && (isTextField(target) || !!target?.matches('select'));
   const handled = throttled(e, input, () =>

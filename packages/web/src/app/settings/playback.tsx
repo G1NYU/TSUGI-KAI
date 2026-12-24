@@ -1,7 +1,9 @@
+import React from 'react';
 import { plural, t } from '@lingui/core/macro';
 import { Select } from '@aiostreams/ui/select';
 import { Switch } from '@aiostreams/ui/switch';
 import { shellHost } from '@/lib/hosts/shell';
+import { kaiEdition } from '@/lib/edition';
 import { usePlaybackPrefs } from '@/lib/jellyfin/user-config';
 import {
   settings,
@@ -16,7 +18,12 @@ import {
   type SegmentType,
 } from '@/lib/settings';
 import { useFeature } from '@/lib/jellyfin/server-info';
-import { SettingsCard } from './_components/settings-card';
+import {
+  WATCH_AUTOPLAY_MAX_QUALITIES,
+  WATCH_AUTOPLAY_MAX_SIZES_GB,
+} from '@/lib/hosts/shell/watch-autoplay';
+import { LocalWatchSettings, SettingsCard } from './_components/settings-card';
+import { FirstVersionSwitch, useDeviceFirstVersion } from './_components/first-version-switch';
 import { BadgesRow, QuickFiltersRow } from './_components/version-settings';
 import { seconds } from './_components/common';
 import { ReactionSetting } from './_components/reaction-setting';
@@ -71,9 +78,13 @@ function SegmentActionSelect({ type }: { type: SegmentType }) {
 }
 
 export function PlaybackSection() {
+  const localWatch=React.useContext(LocalWatchSettings);
   const { prefs, update, locked } = usePlaybackPrefs();
-  const [autoPlay, setAutoPlay] = useSetting(settings.playback.autoPlayFirst);
+  const deviceFirstVersion = useDeviceFirstVersion();
   const [preload, setPreload] = useSetting(settings.playback.preloadVersions);
+  const [maxQuality, setMaxQuality] = useSetting(settings.playback.watchAutoplayMaxQuality);
+  const [maxSizeGb, setMaxSizeGb] = useSetting(settings.playback.watchAutoplayMaxSizeGb);
+  const [watchNext, setWatchNext] = useSetting(settings.next.watchDirectNext);
   const [nextPrompt, setNextPrompt] = useSetting(settings.next.prompt);
   const [nextLead, setNextLead] = useSetting(settings.next.lead);
   const [nextCountdown, setNextCountdown] = useSetting(settings.next.countdown);
@@ -102,29 +113,60 @@ export function PlaybackSection() {
 
   return (
     <>
-      <SettingsCard name="versions" title={t`Versions`} holds="profile">
-        <Switch
-          side="right"
-          label={t`Auto-play the first version`}
-          help={
-            autoPlay
-              ? t`Play starts the first version, and resuming goes back to the version you were watching. Hold Play to choose instead.`
-              : t`Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold Play to do the other: start the first version, or list them when resuming.`
-          }
-          value={autoPlay}
-          onValueChange={setAutoPlay}
-        />
-        <Switch
+      <SettingsCard name="versions" title={t`Versions`} holds="profile" plain={deviceFirstVersion} description={deviceFirstVersion ? (localWatch?t`Auto-play is shared on this device.`:t`Auto-play is shared on this device. Other version preferences follow your account.`) : undefined}>
+        <FirstVersionSwitch />
+        {!localWatch && <Switch
           side="right"
           label={t`Find versions when a title opens`}
           help={t`Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it.`}
           value={preload}
           onValueChange={setPreload}
-        />
-        <QuickFiltersRow />
-        <BadgesRow />
+        />}
+        {!localWatch && <QuickFiltersRow />}
+        {!localWatch && <BadgesRow />}
       </SettingsCard>
+      {!kaiEdition && deviceFirstVersion && <SettingsCard
+        name="autoplay-stream-filters"
+        title={t`Autoplay stream filters`}
+        description={t`Applies to Watch add-ons on this device when TSUGI picks a stream automatically. If no stream matches, you can still choose one yourself.`}
+      >
+        <Select
+          label={t`Maximum resolution`}
+          aria-label={t`Maximum resolution`}
+          help={t`With a limit set, skips streams without a known resolution.`}
+          options={WATCH_AUTOPLAY_MAX_QUALITIES.map((quality) => ({
+            value: quality,
+            label: quality === 'any' ? t`Any resolution` : quality,
+          }))}
+          value={maxQuality}
+          onValueChange={(value) => {
+            const quality = WATCH_AUTOPLAY_MAX_QUALITIES.find((option) => option === value);
+            if (quality) setMaxQuality(quality);
+          }}
+        />
+        <Select
+          label={t`Maximum file size`}
+          aria-label={t`Maximum file size`}
+          help={t`With a limit set, skips streams without a known file size.`}
+          options={WATCH_AUTOPLAY_MAX_SIZES_GB.map((size) => ({
+            value: String(size),
+            label: size ? t`${size} GB` : t`No size limit`,
+          }))}
+          value={String(maxSizeGb)}
+          onValueChange={(value) => {
+            const size = WATCH_AUTOPLAY_MAX_SIZES_GB.find((option) => String(option) === value);
+            if (size !== undefined) setMaxSizeGb(size);
+          }}
+        />
+      </SettingsCard>}
       <SettingsCard name="next-episode" title={t`Next episode`} holds="profile">
+        {localWatch && <Switch
+          side="right"
+          label={t`Stay in player when I press Next Episode`}
+          help={t`On: play a clear match and open the stream selector only when needed. Off: always open the selector. End-of-episode autoplay is separate.`}
+          value={watchNext}
+          onValueChange={setWatchNext}
+        />}
         <Switch
           side="right"
           label={t`Play it automatically`}
@@ -240,7 +282,7 @@ export function PlaybackSection() {
           />
         )}
       </SettingsCard>
-      <SettingsCard
+      {!localWatch&&<SettingsCard
         name="watch-parties"
         title={t`Watch parties`}
         holds="profile"
@@ -266,7 +308,7 @@ export function PlaybackSection() {
           value={partySpeedSync}
           onValueChange={setPartySpeedSync}
         />
-      </SettingsCard>
+      </SettingsCard>}
     </>
   );
 }

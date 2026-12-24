@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
+import React from 'react';
 import {
   BiBell,
   BiExpand,
@@ -8,23 +9,24 @@ import {
   BiReset,
   BiSolidBell,
   BiSolidHeart,
+  BiTv,
 } from 'react-icons/bi';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useSession } from '@/lib/jellyfin/session';
-import { posterUrl } from '@/lib/artwork/urls';
+import { landscapeUrls } from '@/lib/artwork/urls';
 import { airTime, dayLabel, duration, episodeCode } from '@/lib/format';
 import { useSetFavorite } from '@/lib/jellyfin/watch-state';
-import { useDockedVideoShown, useDockRef } from '@/lib/playback/dock';
+import { useDockRef } from '@/lib/playback/dock';
 import {
   airedShare,
-  airingAt,
   caughtUp,
   endOf,
   startOf,
 } from '@/features/live-tv/live-tv';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { CachedImage } from '@/components/cached-image';
+import { StationLogo } from '@/features/live-tv/station-logo';
 
 const LATER = 4;
 
@@ -36,7 +38,7 @@ function timeRange(p: BaseItemDto): string {
 
 /**
  * Where the playing channel shows, which the mini player draws its video into.
- * Until the video shows, the channel's art stands in.
+ * Before anything plays, the channel's art stands in.
  */
 export function Preview({
   channel,
@@ -53,70 +55,100 @@ export function Preview({
 }) {
   const { client } = useSession();
   const dock = useDockRef();
-  const shown = useDockedVideoShown() && playing;
-  const art =
-    (programme && posterUrl(client, programme, { maxWidth: 640 })) ??
-    (channel && posterUrl(client, channel, { maxWidth: 320 }));
+  const sources = programme
+    ? landscapeUrls(client, programme, { maxWidth: 1280 })
+    : [];
   return (
     <button
       ref={dock}
       type="button"
       data-ui="live-preview"
       data-playing={playing || undefined}
-      data-video-shown={shown || undefined}
       aria-label={playing ? t`Full screen` : t`Watch`}
-      className={cn(
-        'group relative aspect-video w-full overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
-        className
-      )}
+      disabled={!playing && !channel}
+      className={cn('tsugi-live-preview', className)}
       onClick={onPress}
     >
-      <span
-        data-name="art"
-        className="absolute inset-0 bg-black transition-opacity duration-500 group-data-[video-shown]:opacity-0"
-      >
-        {art && (
-          <CachedImage
-            src={art}
-            alt=""
-            className={cn(
-              'absolute inset-0 h-full w-full',
-              programme
-                ? 'object-cover opacity-50'
-                : 'object-contain p-10 opacity-60'
-            )}
-          />
-        )}
-      </span>
       {!playing && (
-        <span className="absolute inset-0 flex items-center justify-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-black/60 text-3xl">
-            <BiPlay className="ms-1" />
-          </span>
-        </span>
+        <PreviewArtwork
+          key={JSON.stringify([channel?.Id, sources])}
+          channel={channel}
+          sources={sources}
+        />
       )}
     </button>
   );
 }
 
+function PreviewArtwork({
+  channel,
+  sources,
+}: {
+  channel?: BaseItemDto;
+  sources: string[];
+}) {
+  const [index, setIndex] = React.useState(0);
+  const [loaded, setLoaded] = React.useState(false);
+  const src = sources[index];
+  return (
+    <span
+      className="tsugi-live-preview-media"
+      data-artwork={loaded || undefined}
+    >
+      {src && (
+        <CachedImage
+          key={src}
+          src={src}
+          alt=""
+          className="tsugi-live-preview-art"
+          data-loaded={loaded || undefined}
+          onLoad={(event) => {
+            const { naturalWidth, naturalHeight } = event.currentTarget;
+            if (naturalHeight && naturalWidth / naturalHeight < 1.3) {
+              event.currentTarget.style.objectFit = 'scale-down';
+            }
+            setLoaded(true);
+          }}
+          onError={() => {
+            setLoaded(false);
+            setIndex(index + 1);
+          }}
+        />
+      )}
+      <span className="tsugi-live-preview-identity" aria-hidden="true">
+        {!loaded && (
+          <span className="tsugi-live-preview-logo">
+            {channel ? <StationLogo channel={channel} width={104} /> : <BiTv />}
+          </span>
+        )}
+        {channel && (
+          <span className="tsugi-live-preview-play">
+            <BiPlay />
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
+
 export function ChannelDetails({
   channel,
+  current,
   programmes,
   now,
   playing,
+  compact,
   onWatch,
 }: {
   channel: BaseItemDto;
+  current: BaseItemDto | undefined;
   programmes: BaseItemDto[] | undefined;
   now: number;
   playing: boolean;
+  compact: boolean;
   onWatch(): void;
 }) {
-  const setFavorite = useSetFavorite();
-  const favorite = !!channel.UserData?.IsFavorite;
-  const current =
-    (programmes && airingAt(programmes, now)) ??
-    (channel.CurrentProgram && airingAt([channel.CurrentProgram], now));
+  const number = channel.ChannelNumber;
   const later = (programmes ?? [])
     .filter((p) => startOf(p) > now)
     .slice(0, LATER);
@@ -124,87 +156,130 @@ export function ChannelDetails({
   const code = current?.IsSeries
     ? episodeCode(current.ParentIndexNumber, current.IndexNumber)
     : '';
+  const programmeNotes =
+    current?.Overview || later.length > 0 ? (
+      <div className="tsugi-live-programme-notes">
+        {current?.Overview && (
+          <p className="tsugi-live-details-meta line-clamp-3">
+            {current.Overview}
+          </p>
+        )}
+        {later.length > 0 && (
+          <div data-ui="channel-later" className="tsugi-live-upcoming">
+            <h3>
+              <Trans>Coming up</Trans>
+            </h3>
+            <ul>
+              {later.map((p) => (
+                <li key={p.Id}>
+                  <time dateTime={p.StartDate ?? undefined}>
+                    {p.StartDate && airTime(p.StartDate)}
+                  </time>
+                  <span className="truncate">{p.Name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    ) : null;
   return (
-    <section data-ui="channel-details" className="flex min-h-0 flex-col gap-4">
-      <div className="space-y-2">
-        <p
-          data-name="channel"
-          className="truncate text-sm font-semibold text-[--muted]"
-        >
-          {channel.ChannelNumber && (
-            <span className="tabular-nums">{channel.ChannelNumber} · </span>
-          )}
-          {channel.Name}
-        </p>
-        {current ? (
-          <>
-            <h2 data-name="now" className="line-clamp-2 text-2xl font-bold">
-              {current.Name}
-            </h2>
-            <p className="text-sm text-gray-300">
+    <section data-ui="channel-details" className="flex min-w-0 flex-col gap-4">
+      <div className="tsugi-live-details-heading">
+        <div className="min-w-0 space-y-1.5">
+          <p data-name="channel">
+            {number && t`Channel ${number}`}
+            {current && current.Name !== channel.Name && (
+              <>
+                {number && ' · '}
+                {channel.Name}
+              </>
+            )}
+          </p>
+          <h2
+            data-name={current ? 'now' : undefined}
+            className="tsugi-live-details-title line-clamp-2"
+          >
+            {current?.Name ?? channel.Name}
+          </h2>
+          {current ? (
+            <p>
               {[code, timeRange(current), left && t`${left} left`]
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <div className="h-1 overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full bg-white"
-                style={{ width: `${airedShare(current, now) * 100}%` }}
-              />
-            </div>
-            {current.Overview && (
-              <p className="line-clamp-3 text-sm text-gray-300">
-                {current.Overview}
-              </p>
-            )}
-          </>
-        ) : (
-          <h2 className="text-2xl font-bold">{channel.Name}</h2>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <Button
-          data-ui="live-watch"
-          intent="white"
-          className="rounded-full"
-          leftIcon={playing ? <BiExpand /> : <BiPlay />}
-          onClick={onWatch}
-        >
-          {playing ? <Trans>Full screen</Trans> : <Trans>Watch</Trans>}
-        </Button>
-        <IconButton
-          data-ui="live-favourite"
-          data-active={favorite || undefined}
-          intent={favorite ? 'alert-subtle' : 'gray-subtle'}
-          className="rounded-full"
-          icon={favorite ? <BiSolidHeart /> : <BiHeart />}
-          aria-label={favorite ? t`Remove favourite` : t`Add favourite`}
-          title={favorite ? t`Remove favourite` : t`Add favourite`}
-          loading={setFavorite.isPending}
-          onClick={() =>
-            setFavorite.mutate({ itemId: channel.Id!, favorite: !favorite })
-          }
-        />
-      </div>
-      {later.length > 0 && (
-        <div
-          data-ui="channel-later"
-          className="min-h-0 space-y-1 overflow-hidden"
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide text-[--muted]">
-            <Trans>Later</Trans>
-          </p>
-          {later.map((p) => (
-            <p key={p.Id} className="flex gap-3 truncate text-sm">
-              <span className="w-14 flex-none tabular-nums text-[--muted]">
-                {p.StartDate && airTime(p.StartDate)}
-              </span>
-              <span className="truncate">{p.Name}</span>
+          ) : (
+            <p>
+              <Trans>No current programme information.</Trans>
             </p>
-          ))}
+          )}
         </div>
-      )}
+        <div className="tsugi-live-details-actions">
+          <Button
+            data-ui="live-watch"
+            intent="white"
+            className="rounded-full"
+            leftIcon={playing ? <BiExpand /> : <BiPlay />}
+            onClick={onWatch}
+          >
+            {playing ? <Trans>Full screen</Trans> : <Trans>Watch</Trans>}
+          </Button>
+          <FavouriteChannel channel={channel} />
+        </div>
+      </div>
+      {current && <ProgrammeProgress programme={current} now={now} />}
+      {programmeNotes &&
+        (compact ? (
+          <details className="tsugi-live-programme-more">
+            <summary>
+              <Trans>Programme details</Trans>
+            </summary>
+            {programmeNotes}
+          </details>
+        ) : (
+          programmeNotes
+        ))}
     </section>
+  );
+}
+
+function ProgrammeProgress({
+  programme,
+  now,
+}: {
+  programme: BaseItemDto;
+  now: number;
+}) {
+  const value = Math.round(airedShare(programme, now) * 100);
+  return (
+    <div
+      role="progressbar"
+      aria-label={t`Programme progress`}
+      aria-valuenow={value}
+      className="tsugi-live-details-progress"
+    >
+      <span style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
+function FavouriteChannel({ channel }: { channel: BaseItemDto }) {
+  const setFavorite = useSetFavorite();
+  const favorite = !!channel.UserData?.IsFavorite;
+  return (
+    <IconButton
+      data-ui="live-favourite"
+      data-active={favorite || undefined}
+      intent={favorite ? 'alert-subtle' : 'gray-subtle'}
+      className="rounded-full"
+      icon={favorite ? <BiSolidHeart /> : <BiHeart />}
+      aria-label={favorite ? t`Remove favourite` : t`Add favourite`}
+      title={favorite ? t`Remove favourite` : t`Add favourite`}
+      loading={setFavorite.isPending}
+      onClick={() =>
+        setFavorite.mutate({ itemId: channel.Id!, favorite: !favorite })
+      }
+    />
   );
 }
 
@@ -234,6 +309,7 @@ export function ProgrammeDetails({
   onRemind(): void;
   className?: string;
 }) {
+  const number = channel.ChannelNumber;
   const airing =
     !programme || (startOf(programme) <= now && now < endOf(programme));
   const code = programme?.IsSeries
@@ -248,24 +324,20 @@ export function ProgrammeDetails({
     <section
       data-ui="programme-details"
       data-airing={airing || undefined}
-      // Above the guide on a short screen, a line of title and no overview leave room for the buttons.
-      className={cn(
-        'flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden [&>*]:flex-none',
-        className
-      )}
+      className={cn('flex min-h-0 min-w-0 flex-col gap-2', className)}
     >
-      <p
-        data-name="channel"
-        className="truncate text-sm font-semibold text-[--muted]"
-      >
-        {channel.ChannelNumber && (
-          <span className="tabular-nums">{channel.ChannelNumber} · </span>
+      <div data-name="channel" className="tsugi-live-details-meta truncate">
+        {number && t`Channel ${number}`}
+        {programme && programme.Name !== channel.Name && (
+          <>
+            {number && ' · '}
+            {channel.Name}
+          </>
         )}
-        {channel.Name}
-      </p>
+      </div>
       <h2
         data-name="programme"
-        className="line-clamp-2 text-2xl font-bold [@media(max-height:52rem)]:line-clamp-1"
+        className="tsugi-live-details-title line-clamp-2"
       >
         {programme?.Name ?? channel.Name}
       </h2>
@@ -277,18 +349,10 @@ export function ProgrammeDetails({
         </p>
       )}
       {programme && airing && (
-        <div className="h-1 max-w-md overflow-hidden rounded-full bg-white/10">
-          <div
-            className="h-full bg-white"
-            style={{ width: `${airedShare(programme, now) * 100}%` }}
-          />
-        </div>
+        <ProgrammeProgress programme={programme} now={now} />
       )}
       {programme?.Overview && (
-        <p
-          data-name="overview"
-          className="line-clamp-3 max-w-2xl text-sm text-gray-300 [@media(max-height:52rem)]:hidden"
-        >
+        <p className="line-clamp-3 max-w-2xl text-sm text-gray-300">
           {programme.Overview}
         </p>
       )}
@@ -307,7 +371,7 @@ export function ProgrammeDetails({
         </div>
       )}
       {(airing || caughtUp(programme)) && (
-        <div className="mt-1 flex flex-wrap gap-2">
+        <div className="tsugi-live-details-actions mt-1">
           {airing && (
             <Button
               data-ui="live-watch"

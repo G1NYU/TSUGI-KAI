@@ -1,0 +1,19 @@
+// Compile TSUGI-owned host sources and offline JUnit tests alongside the
+// pinned upstream test source set, without editing upstream build files.
+gradle.beforeProject { project ->
+    if (project.path == ':' && project.name == 'kotatsu-parsers') {
+        project.pluginManager.withPlugin('org.jetbrains.kotlin.jvm') {
+            def sources = project.providers.gradleProperty('tsugiRedoHostSources')
+            project.extensions.getByName('kotlin').sourceSets.getByName('test').kotlin.srcDir(sources.map { project.file(it) })
+            // Test-only classpath for the native Windows IPC fixture. No
+            // upstream binaries or test dependencies are distributed.
+            project.tasks.register('tsugiRedoHostClasspath') {
+                dependsOn('testClasses')
+                doLast {
+                    def output = project.providers.gradleProperty('tsugiRedoHostClasspathFile').get()
+                    project.file(output).setText(project.sourceSets.getByName('test').runtimeClasspath.asPath, 'UTF-8')
+                }
+            }
+        }
+    }
+}

@@ -2,7 +2,7 @@ import React from 'react';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BiTrash, BiSearch, BiInfoCircle } from 'react-icons/bi';
-import { DashboardPage } from '@/app/dashboard/dashboard-page';
+import { PageWrapper } from '@/components/shared/page-wrapper';
 import { Card } from '@aiostreams/ui/card';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { TextInput } from '@aiostreams/ui/text-input';
@@ -154,11 +154,15 @@ export function UsersPage() {
   };
 
   return (
-    <DashboardPage
-      className="space-y-4"
-      description={d && `${d.total} configurations`}
-    >
-      <div className="flex flex-col page-sm:flex-row gap-3 page-sm:items-center">
+    <PageWrapper className="p-4 sm:p-8 space-y-4">
+      <div>
+        <h2>Configurations</h2>
+        <p className="text-[--muted]">
+          {d ? `${d.total} configurations` : 'Browse configurations'}
+        </p>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
         <TextInput
           leftIcon={<BiSearch />}
           placeholder="Search by UUID…"
@@ -495,6 +499,6 @@ export function UsersPage() {
           />
         </div>
       </Modal>
-    </DashboardPage>
+    </PageWrapper>
   );
 }

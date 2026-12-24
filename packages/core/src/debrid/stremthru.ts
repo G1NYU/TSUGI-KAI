@@ -31,7 +31,6 @@ import {
 } from './base.js';
 import assert from 'assert';
 import { queueStremThruMediaInfo } from '../media-info/sources/stremthru.js';
-import { fileToAdd } from '../torrent/metainfo/index.js';
 
 const logger = createLogger('debrid:stremthru');
 
@@ -403,15 +402,8 @@ export class StremThruService
     return await this._addMagnet({ magnet });
   }
 
-  public async addTorrent(
-    file: Buffer,
-    name?: string
-  ): Promise<DebridDownload> {
-    return await this._addMagnet({
-      torrent: new File([new Uint8Array(file)], name ?? 'download.torrent', {
-        type: 'application/x-bittorrent',
-      }),
-    });
+  public async addTorrent(torrent: string): Promise<DebridDownload> {
+    return await this._addMagnet({ torrent });
   }
 
   public async _addMagnet(
@@ -956,12 +948,6 @@ export class StremThruService
     await DebridFailureCache.check(this.serviceName, 'torrent', hash);
 
     let magnetDownload: DebridDownload;
-    const torrentFile = playbackInfo.serviceItemId
-      ? undefined
-      : await fileToAdd(
-          playbackInfo,
-          (await this.checkCacheGet(hash))?.status === 'cached'
-        );
     if (playbackInfo.serviceItemId) {
       logger.debug(`Resolving library torrent item by serviceItemId`, {
         serviceItemId: playbackInfo.serviceItemId,
@@ -971,18 +957,23 @@ export class StremThruService
         status: magnetDownload.status,
         id: magnetDownload.id,
       });
-    } else if (torrentFile) {
-      logger.debug(`Adding torrent to ${this.serviceName} from its file`, {
-        hash,
-      });
-      magnetDownload = await this.addTorrent(
-        torrentFile,
-        `${playbackInfo.title ?? hash}.torrent`
+    } else if (
+      playbackInfo.private !== undefined &&
+      playbackInfo.downloadUrl &&
+      appConfig.builtins.debrid.useTorrentDownloadUrl &&
+      (await this.checkCacheGet(hash))?.status !== 'cached'
+    ) {
+      logger.debug(
+        `Adding torrent to ${this.serviceName} for ${makeUrlLogSafe(playbackInfo.downloadUrl)}`
       );
-      logger.debug(`Torrent added from its file`, {
-        status: magnetDownload.status,
-        id: magnetDownload.id,
-      });
+      magnetDownload = await this.addTorrent(playbackInfo.downloadUrl);
+      logger.debug(
+        `Torrent added for ${makeUrlLogSafe(playbackInfo.downloadUrl)}`,
+        {
+          status: magnetDownload.status,
+          id: magnetDownload.id,
+        }
+      );
     } else {
       let magnet = `magnet:?xt=urn:btih:${hash}`;
       if (playbackInfo.filename) {

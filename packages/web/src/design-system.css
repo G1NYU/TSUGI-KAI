@@ -1,0 +1,618 @@
+/* Shared production tokens adapted from the supplied design references.
+   Section styles consume these roles; saved palettes still come from appearance. */
+@font-face { font-family:'Tsugi Japanese'; src:url('./assets/design/noto-jp.otf') format('opentype'); font-style:normal; font-weight:400; font-display:swap; }
+
+:root[data-host='desktop'] {
+  --tsugi-font:Onest,Inter,'Segoe UI','Yu Gothic UI','Malgun Gothic','Microsoft YaHei UI',sans-serif;
+  --tsugi-display:Outfit,var(--tsugi-font);
+  --tsugi-feature-font:var(--tsugi-display);
+  --tsugi-japanese:'Tsugi Japanese','Yu Gothic',sans-serif;
+  --tsugi-sage:#afc4ac;
+  --tsugi-rail-width:270px;
+  --tsugi-rail-control:46px;
+  --tsugi-rail-icon:19px;
+  --tsugi-rail-gap:4px;
+  --tsugi-page-gap:32px;
+  --tsugi-meta-size:12px;
+  --tsugi-meta-leading:1.5;
+  --tsugi-radius-panel:14px;
+  --tsugi-radius-control:8px;
+  --tsugi-player-height:88px;
+  font-family:var(--tsugi-font);
+  color:var(--tsugi-ink);
+  background:var(--tsugi-canvas);
+}
+
+/* Preserve localised CJK glyph shapes; Windows and Linux platform fonts work offline. */
+:root[data-host='desktop']:lang(ja),:root[data-host='desktop'] [lang|='ja'] { --tsugi-font:Onest,Inter,'Yu Gothic UI','Meiryo','Noto Sans CJK JP','Tsugi Japanese',sans-serif; --tsugi-display:Outfit,var(--tsugi-font); }
+:root[data-host='desktop']:lang(ko),:root[data-host='desktop'] [lang|='ko'] { --tsugi-font:Onest,Inter,'Malgun Gothic','Noto Sans CJK KR',sans-serif; --tsugi-display:Outfit,var(--tsugi-font); }
+:root[data-host='desktop']:lang(zh),:root[data-host='desktop'] [lang|='zh'] { --tsugi-font:Onest,Inter,'Microsoft YaHei UI','Noto Sans CJK SC',sans-serif; --tsugi-display:Outfit,var(--tsugi-font); }
+
+:root[data-host='desktop'] :is(body,button,input,select,textarea,[data-ui='shell'],.tsugi-vault-root,.tsugi-music-root,.tsugi-read-root,.tsugi-chapter-reader,.tsugi-book-reader,.tsugi-global-settings,.tsugi-settings-sheet,.tsugi-player-dialog) {
+  font-family:var(--tsugi-font);
+}
+:root[data-host='desktop'] :is(.tsugi-read-action,.tsugi-menu-select,.tsugi-music-input) { border-radius:var(--tsugi-radius-control); }
+:root[data-host='desktop'] :is(.tsugi-series-primary,.tsugi-vault-capture-primary) { background:var(--tsugi-accent); color:var(--tsugi-on-accent); }
+
+/* The approved navigation hierarchy and typography, with the maintainer's
+   latest edge-to-edge, square sidebar surface. Inner controls retain insets. */
+:root[data-host='desktop'] .tsugi-desktop-rail {
+  isolation:isolate;
+  padding:calc(var(--tsugi-window-strip) + 20px) 24px 20px;
+  gap:16px; align-items:stretch;
+  --tsugi-rail-panel:var(--tsugi-surface);
+  --tsugi-rail-search:var(--tsugi-panel);
+  --tsugi-rail-avatar:color-mix(in srgb,var(--tsugi-accent) 22%,var(--tsugi-surface));
+  background:var(--tsugi-rail-panel);
+  background-image:none; border-radius:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-header {
+  display:flex; flex:none; align-items:center; gap:4px; min-width:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-header > .tsugi-rail-brand {
+  display:flex; flex:1; align-items:center; gap:12px; min-width:0; min-height:48px;
+  margin:0!important; padding:0 12px; border:0;
+  background:transparent; cursor:pointer; text-align:start;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-brand-copy {
+  display:grid; justify-items:start; gap:0; min-width:0;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-signature { justify-content:flex-start; min-width:0; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-signature .tsugi-brand-wordmark { width:66px; aspect-ratio:66 / 26; }
+/* The approved 66 x 26 wordmark is the single desktop UI signature.
+   Use the same exact silhouette in rails, Home, settings and native players. */
+:root[data-host='desktop'] :is(.tsugi-brand-wordmark,.tsugi-index .tsugi-index-wordmark)::before {
+  mask:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAAAaCAYAAAADiYpyAAAEQUlEQVR42t2Yb2iXVRTHP86F5dKi/2WtkZqULTcF+4cF1UqwHGXRf6N/FBJRveiF9KKgIJBC7E0vIlAojCBY9qKESnApNWpaMxuVM2tLV7baFGdbfnvheehwuM/z28/54mEHHrjPvefce8/3nvu9514kMcG/qZLW66gMS3oipVfDUXkG0DF83wGnU25pAZZZeQrweEopA2LRMQ7yA7C/5ED8Cgy6/76UUi1wFnABcCi0nWDtmQxbFHj5jPLLV8C9wFMWwS+llCZJyuvgfeA2K/8EXJuH5kSQmpz604DZ7n/HRAahCIizgRnu//OEzlTgWeDHQKDDwFbgmhBdWft2oC4B/LdO592ced0MfAIMhTFHjAc6Q+jXAz1Ob00eELU59ZcDp1h51LZGBGEtcEfCdgrQ5ECO0fU9cLAC8FtD+5nAG8DtBX5Ms3H3uPrzjQMz2VYtEJc4RwZsa3h5MoDwhZHSNGChEe0vY3QyAv8P0B1AaAOucnW9RtSDwDlAKzA5Eb2X2qIBHAC+rhaIK1z5N+dUJktc+VNgaVjlercyRU6mgP/DjuVMXg8grAJedOO12vip6PV+7AP6qwHiXGBmhVCuq8A9e8boZGrCvcY7ADc6JwFWA88F24ucH/3GQZlc5sq7igg/RZZnWLgVhXKnK18PvBPAG4uTecB3ufL9wElW7gFeS/S/KKf/+uDHl9WeGs2214tCeTWw2/0vNSJaWYWTmVxoepl0ONurXf2mxBaNRNyVQ5RHgJ3VAtHkynmhvANYDLS7upOBl4FXC6KrI9HXdWabZa9djiQ9ybYnbOcHoDtyiHIQ+KZaIBZUCOVMui0sHzTAMnnEbYfGHCczmQE87P77w2kz2bWNJubgt07sPxJ+XzVA1NtXFMpR1gEP2ESwE2KOlc8DJln5T5uQz0VWAhcHkt09xmTwBncFiCBGoqx4OYxAxASkI5FINSf6+cut2BHgX8fofj9nYTzdsrwVBSS81zjKX6czmWv203NAbLBFyIumK4GPLBe5NXV8Nrt9lQrlJmAjcNhS3d8tk2xxW6DPnTSeX04E1ttkZxoht9vKnWo6O8O23AXMc9tgoY09xyLtsI0fQYxyi7V3Ay8Ab9mxnpH1tvhS87b+l58lNYT2R1UshyQ95vQXSNqfo/uhpPvs1UiSRiQtC+PdI2k0YTsqaY2kg65uebDdkLBrkzRb0j5XNyCpMT5pdTqFzYknrRZJWyQNhQEOSPpA0ryEzd2Sep3uXknPS6qzyWcyJKkpYb882PdIeigsyoCkxmA3V9J2pzMi6Wlre8XVr5JU+B5RdtlgIQ+wBbgpkQGP+xpedlls6Xcma8cDQpmBaLDsNZW2LwHeNPLFnt/axjtgWbfGXXZ/qbGErtMeVuYDs5zeEHAn8PF4B6wtaUT4G+us4LzPM1YcDxDKDMQ6u3S1WqrtE6Ne4D17kvv7eA34H9oKkHKfpaAlAAAAAElFTkSuQmCC') center / contain no-repeat;
+  -webkit-mask:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAAAaCAYAAAADiYpyAAAEQUlEQVR42t2Yb2iXVRTHP86F5dKi/2WtkZqULTcF+4cF1UqwHGXRf6N/FBJRveiF9KKgIJBC7E0vIlAojCBY9qKESnApNWpaMxuVM2tLV7baFGdbfnvheehwuM/z28/54mEHHrjPvefce8/3nvu9514kMcG/qZLW66gMS3oipVfDUXkG0DF83wGnU25pAZZZeQrweEopA2LRMQ7yA7C/5ED8Cgy6/76UUi1wFnABcCi0nWDtmQxbFHj5jPLLV8C9wFMWwS+llCZJyuvgfeA2K/8EXJuH5kSQmpz604DZ7n/HRAahCIizgRnu//OEzlTgWeDHQKDDwFbgmhBdWft2oC4B/LdO592ced0MfAIMhTFHjAc6Q+jXAz1Ob00eELU59ZcDp1h51LZGBGEtcEfCdgrQ5ECO0fU9cLAC8FtD+5nAG8DtBX5Ms3H3uPrzjQMz2VYtEJc4RwZsa3h5MoDwhZHSNGChEe0vY3QyAv8P0B1AaAOucnW9RtSDwDlAKzA5Eb2X2qIBHAC+rhaIK1z5N+dUJktc+VNgaVjlercyRU6mgP/DjuVMXg8grAJedOO12vip6PV+7AP6qwHiXGBmhVCuq8A9e8boZGrCvcY7ADc6JwFWA88F24ucH/3GQZlc5sq7igg/RZZnWLgVhXKnK18PvBPAG4uTecB3ufL9wElW7gFeS/S/KKf/+uDHl9WeGs2214tCeTWw2/0vNSJaWYWTmVxoepl0ONurXf2mxBaNRNyVQ5RHgJ3VAtHkynmhvANYDLS7upOBl4FXC6KrI9HXdWabZa9djiQ9ybYnbOcHoDtyiHIQ+KZaIBZUCOVMui0sHzTAMnnEbYfGHCczmQE87P77w2kz2bWNJubgt07sPxJ+XzVA1NtXFMpR1gEP2ESwE2KOlc8DJln5T5uQz0VWAhcHkt09xmTwBncFiCBGoqx4OYxAxASkI5FINSf6+cut2BHgX8fofj9nYTzdsrwVBSS81zjKX6czmWv203NAbLBFyIumK4GPLBe5NXV8Nrt9lQrlJmAjcNhS3d8tk2xxW6DPnTSeX04E1ttkZxoht9vKnWo6O8O23AXMc9tgoY09xyLtsI0fQYxyi7V3Ay8Ab9mxnpH1tvhS87b+l58lNYT2R1UshyQ95vQXSNqfo/uhpPvs1UiSRiQtC+PdI2k0YTsqaY2kg65uebDdkLBrkzRb0j5XNyCpMT5pdTqFzYknrRZJWyQNhQEOSPpA0ryEzd2Sep3uXknPS6qzyWcyJKkpYb882PdIeigsyoCkxmA3V9J2pzMi6Wlre8XVr5JU+B5RdtlgIQ+wBbgpkQGP+xpedlls6Xcma8cDQpmBaLDsNZW2LwHeNPLFnt/axjtgWbfGXXZ/qbGErtMeVuYDs5zeEHAn8PF4B6wtaUT4G+us4LzPM1YcDxDKDMQ6u3S1WqrtE6Ne4D17kvv7eA34H9oKkHKfpaAlAAAAAElFTkSuQmCC') center / contain no-repeat;
+}
+ .tsugi-rail-context { max-width:100%; color:var(--tsugi-muted); font-size:12px; font-weight:400; letter-spacing:0; text-transform:none; line-height:1.4; overflow-wrap:anywhere; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body { display:flex; flex:1; flex-direction:column; gap:20px; min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden; padding:3px; scrollbar-width:thin; scrollbar-gutter:stable; scrollbar-color:var(--tsugi-panel) transparent; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-workspace { width:100%; flex:1 0 auto; overflow:visible; min-height:0; min-width:0; }
+.tsugi-rail-selection-glide { display:none; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-workspace { position:relative; isolation:isolate; }
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root[data-host='desktop'] .tsugi-rail-selection-glide:not([hidden]) {
+    display:block;position:absolute;top:0;left:0;z-index:-1;pointer-events:none;
+    border-radius:var(--tsugi-rail-tile-radius);background:var(--tsugi-rail-tile-fill);
+  }
+  :root[data-host='desktop'] .tsugi-rail-selection-glide[data-ready] {
+    transition:transform 240ms var(--tsugi-feedback-ease),width 240ms var(--tsugi-feedback-ease),height 240ms var(--tsugi-feedback-ease);
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body .tsugi-rail-local button[data-rail-glide-current]:not([data-rail-primary]):is([aria-current],[aria-pressed='true']) {
+    background-color:transparent!important;
+    transition-property:color;
+  }
+}
+
+.tsugi-rail-bottom { display:flex; flex-direction:column; flex:none; gap:8px; min-width:0; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-local { align-items:stretch; gap:var(--tsugi-rail-gap); }
+:root[data-host='desktop'] .tsugi-desktop-rail :is(.tsugi-rail-local,.tsugi-rail-footer) > button {
+  width:100%; min-width:0; min-height:var(--tsugi-rail-control); height:auto;
+  padding:8px 12px; gap:12px; justify-content:flex-start;
+  font-size:15px; font-weight:400; line-height:1.35; text-align:start;
+  color:var(--tsugi-ink); background:transparent; border:0;
+  border-radius:6px; overflow-wrap:anywhere;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail :is(.tsugi-rail-local,.tsugi-rail-footer) > button > :is(svg,.tsugi-release-shortcut-icon) { color:var(--tsugi-muted); }
+/* The Watch reference tile is the shared workspace selection treatment.
+   Search keeps its own surface; the media dock keeps its sliding pill. */
+:root[data-host='desktop'] .tsugi-desktop-rail {
+  --tsugi-rail-tile-width:48px;
+  --tsugi-rail-tile-height:44px;
+  --tsugi-rail-tile-radius:10px;
+  --tsugi-rail-tile-fill:color-mix(in srgb,var(--tsugi-accent) 15%,transparent);
+  --tsugi-rail-tile-hover:color-mix(in srgb,var(--tsugi-ink) 8%,transparent);
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body .tsugi-rail-local button:not([data-rail-primary]) { border-radius:var(--tsugi-rail-tile-radius); }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-local button:not([data-rail-primary]):where(:hover:not(:disabled)) {
+  background-color:var(--tsugi-rail-tile-hover)!important;
+  color:var(--tsugi-ink);
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-local button:not([data-rail-primary]):is([aria-current='page'],[aria-pressed='true']) {
+  --tsugi-rail-current-weight:650;
+  background-color:var(--tsugi-rail-tile-fill)!important;
+  color:var(--tsugi-accent)!important;
+  font-weight:var(--tsugi-rail-current-weight);
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-local > button:is([aria-current='page'],[aria-pressed='true'],:hover,:focus-visible) > :is(svg,.tsugi-release-shortcut-icon) { color:inherit; }
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body .tsugi-rail-local button:not([data-rail-primary]) {
+    transition:background-color 220ms var(--tsugi-feedback-ease),color 140ms var(--tsugi-feedback-ease);
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body .tsugi-rail-local button:not([data-rail-primary]) > svg {
+    transition:scale var(--tsugi-feedback-release,180ms) var(--tsugi-feedback-ease);
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body .tsugi-rail-local button:not([data-rail-primary]):active:not(:disabled) > svg {
+    scale:.94;
+    transition-duration:var(--tsugi-feedback-press,80ms);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body .tsugi-rail-local button:not([data-rail-primary]),
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body .tsugi-rail-local button:not([data-rail-primary]) > svg { transition:none; }
+}
+@media (forced-colors:active) {
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-local button:not([data-rail-primary]):is([aria-current='page'],[aria-pressed='true']) {
+    outline:1px solid Highlight;
+    outline-offset:-1px;
+  }
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-label {
+  display:block; margin:0; padding:16px 12px 4px; color:var(--tsugi-muted);
+  font-size:12px; font-weight:500; letter-spacing:0; line-height:1.4;
+  text-transform:none;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-label:first-child { padding-top:8px; }
+:root[data-host='desktop'] .tsugi-desktop-rail :is(.tsugi-rail-local,.tsugi-rail-footer) > button[data-rail-primary='search'] {
+  display:flex; flex-wrap:nowrap; align-items:center; justify-content:flex-start; gap:12px; white-space:nowrap;
+  box-sizing:border-box; width:100%; min-width:0; height:48px; min-height:48px; max-height:48px;
+  margin:0; padding:0 12px; border:0; border-radius:9px; background:var(--tsugi-rail-search)!important;
+  color:var(--tsugi-ink); font-size:15px; font-weight:400; line-height:1.35;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail :is(.tsugi-rail-local,.tsugi-rail-footer) > button[data-rail-primary='search']:hover:not(:disabled) { background:color-mix(in srgb,var(--tsugi-rail-search) 92%,var(--tsugi-ink))!important; color:var(--tsugi-ink); }
+:root[data-host='desktop'] .tsugi-desktop-rail :is(.tsugi-rail-local,.tsugi-rail-footer) > button[data-rail-primary='search'] > svg { width:16px; height:16px; flex:none; }
+:root[data-host='desktop'] .tsugi-desktop-rail [data-rail-primary='search'] > span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+:root[data-host='desktop'] .tsugi-desktop-rail [data-rail-primary='search'] > kbd { margin-inline-start:auto; font:400 12px/1.2 var(--tsugi-font); color:var(--tsugi-muted); white-space:nowrap; overflow-wrap:normal; word-break:normal; flex:0 0 auto; inline-size:max-content; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px; border-radius:8px; background:transparent; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media > button { display:flex; align-items:center; justify-content:center; padding:0; gap:0; width:100%; height:34px; min-height:34px; border-radius:6px; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media > button[aria-current='page'] { background:color-mix(in srgb,var(--tsugi-accent) 15%,var(--tsugi-canvas)); color:var(--tsugi-accent); }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-footer { align-items:stretch; gap:3px; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-footer > .tsugi-rail-global { min-height:34px; font-size:12px; color:var(--tsugi-muted); }
+:root[data-host='desktop'] button.tsugi-release-shortcut:focus-visible {
+  outline:2px solid var(--tsugi-focus,var(--tsugi-accent));outline-offset:2px;
+}
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-pixel-rule { display:none; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile { position:relative; display:flex; align-items:center; width:100%; min-width:0; min-height:54px; margin-top:10px; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile > button { display:flex; align-items:center; border:0; background:transparent; color:var(--tsugi-ink); }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile > .tsugi-watch-profile-badge { flex:1; gap:13px; min-width:0; padding:5px 0; min-height:54px; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile .tsugi-watch-avatar { width:40px; height:40px; font-size:16px; flex:none; border-radius:12px; background:var(--tsugi-rail-avatar);color:var(--tsugi-ink);border:0; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile .tsugi-watch-avatar > svg { width:20px;height:20px; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile-copy { display:grid; align-self:flex-start; padding-top:2px; gap:1px; flex:1; min-width:0; text-align:start; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile-copy > strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; line-height:1.4; font-weight:500; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile-switch { position:absolute; inset-inline:53px 3px; bottom:3px; justify-content:space-between; min-height:25px; color:var(--tsugi-muted); font-size:12px; text-align:start; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile-switch > svg { width:12px; height:12px; flex:none; }
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile > button:hover:not(:disabled) { color:var(--tsugi-accent); }
+
+/* Bundled illustrations are decoration. Featured content keeps its real cover. */
+:root[data-host='desktop'] .tsugi-design-spotlight {
+  min-height:310px;
+  padding:30px 34px;
+  border-radius:16px;
+  align-items:center;
+  margin-bottom:26px;
+}
+:root[data-host='desktop'] .tsugi-design-spotlight[data-design-area='read'] { min-height:348px; }
+:root[data-host='desktop'] .tsugi-design-spotlight[data-design-area='vault'] { min-height:260px; }
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-spotlight-backdrop::after {
+  background:linear-gradient(90deg,#0b1016e8,#0b1016ba 35%,#0b101630 68%,#0b10160a),linear-gradient(0deg,#0b101645,transparent 55%);
+}
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-design-illustration { object-position:center; }
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-spotlight-copy { max-width:min(72%,780px); }
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-spotlight-copy h2 {
+  font:650 clamp(42px,5vw,78px)/1.12 var(--tsugi-feature-font);
+  letter-spacing:0;
+  text-wrap:balance;
+  margin:16px 0;
+  padding-block:3px 10px;
+  color:#efeee8;
+}
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-feature-kicker { font-size:9px; letter-spacing:.25em; color:#efeee8; text-transform:uppercase; }
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-spotlight-copy > p:not(.tsugi-feature-kicker) { color:#c2c4c9; font-size:13px; max-width:550px; line-height:1.7; }
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-spotlight-source-cover {
+  inset:auto 32px 36px auto;
+  width:110px;
+  height:154px;
+  border-radius:9px;
+  z-index:1;
+  box-shadow:0 12px 28px #0007;
+}
+:root[data-host='desktop'] .tsugi-design-spotlight[data-design-area='music'] .tsugi-spotlight-source-cover { width:114px; height:114px; }
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-spotlight-source-cover img { width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-landscape-credit { inset-inline-end:18px; bottom:12px; background:#0c0d1080; font-size:10px; border-radius:6px; }
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-landscape-credit button { text-decoration:none; padding:3px 5px; }
+:root[data-host='desktop'] .tsugi-design-spotlight .tsugi-landscape-credit button:hover { background:#ffffff18; border-radius:4px; }
+
+:root[data-host='desktop'] .tsugi-global-settings { border-radius:var(--tsugi-radius-panel); }
+:root[data-host='desktop'] .tsugi-global-settings > header { padding-bottom:20px; border:0; }
+:root[data-host='desktop'] .tsugi-global-settings > section { border-radius:12px; margin-bottom:12px; }
+
+/* The authenticated video shell reserves the same width as its shared rail. */
+@media(min-width:1024px) {
+  :root[data-host='desktop'] .UI-AppLayoutSidebar__root:has(> .tsugi-desktop-rail) { width:var(--tsugi-rail-width); }
+  :root[data-host='desktop'] .UI-AppLayout__root.with-sidebar:has(> .UI-AppLayoutSidebar__root > .tsugi-desktop-rail) > .UI-AppLayout__root { padding-inline-start:var(--tsugi-rail-width); }
+}
+
+@media(max-width:1300px) and (min-width:761px) {
+  :root[data-host='desktop'] { --tsugi-rail-width:232px; --tsugi-page-gap:24px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail { padding-inline:16px; }
+}
+@media(min-width:761px) and (max-height:880px) {
+  :root[data-host='desktop'] { --tsugi-rail-control:40px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body { gap:12px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-label { padding-block-start:12px; }
+}
+@media(max-width:760px) {
+  :root[data-host='desktop'] { --tsugi-rail-width:58px; --tsugi-rail-control:40px; --tsugi-rail-icon:20px; --tsugi-page-gap:14px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail { padding:calc(var(--tsugi-window-strip) + 8px) 5px 8px; gap:6px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body { padding:3px 2px; gap:8px; scrollbar-width:none; scrollbar-gutter:auto; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-header > .tsugi-rail-brand { min-height:44px; padding:0; justify-content:center; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) .tsugi-rail-signature .tsugi-brand-wordmark { width:40px; }
+  .tsugi-rail-context { display:none; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) :is(.tsugi-rail-local,.tsugi-rail-footer) > button { min-height:40px; height:40px; padding:0; gap:0; justify-content:center; font-size:0; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded]) { padding-inline:4px 5px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded]) .tsugi-rail-body { padding-inline:0; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded]) .tsugi-rail-body .tsugi-rail-local > button:not([data-rail-primary]),
+  :root[data-host='desktop'] .tsugi-oto .tsugi-desktop-rail[data-area='music'][data-expanded='false'] .tsugi-rail-body .tsugi-rail-local > button:not([data-rail-primary]) {
+    width:var(--tsugi-rail-tile-width);height:var(--tsugi-rail-tile-height);min-height:var(--tsugi-rail-tile-height);
+    justify-self:center;margin-inline:auto;padding-inline:0;
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded]) .tsugi-rail-body .tsugi-rail-local { gap:4px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-local > button[aria-current='location'] {
+    background-color:var(--tsugi-rail-tile-fill)!important;
+    color:var(--tsugi-accent)!important;
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-local > button[aria-current='location'] > svg { color:inherit; }
+
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) .tsugi-rail-footer > .tsugi-rail-global { font-size:0; min-height:40px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) .tsugi-rail-footer > .tsugi-rail-global > span { display:none; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) .tsugi-rail-label { height:9px; padding:0; font-size:0; overflow:hidden; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) .tsugi-rail-label:first-child { height:0; padding:0; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) [data-rail-primary='search'] > :is(span,kbd) { display:none; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) :is(.tsugi-rail-local,.tsugi-rail-footer) > button[data-rail-primary='search'] { height:40px; min-height:40px; max-height:40px; justify-content:center; padding:0; gap:0; }
+  :root[data-host='desktop'] .tsugi-desktop-rail :is(.tsugi-rail-local,.tsugi-rail-footer) > button[data-rail-primary='search'] > svg { width:20px; height:20px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile { flex-direction:column; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile > .tsugi-watch-profile-badge { flex:none; justify-content:center; padding:3px 0; min-height:40px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile .tsugi-watch-avatar { width:32px; height:32px; border-radius:9px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) .tsugi-rail-profile-copy { display:none; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile-switch { position:static; width:40px; min-height:34px; justify-content:center; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) .tsugi-rail-profile-switch > span { display:none; }
+  :root[data-host='desktop'] .tsugi-desktop-rail:not([data-expanded='true']) .tsugi-rail-media { grid-template-columns:1fr; gap:2px; padding:4px; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media > button { height:34px; min-height:34px; }
+  :root[data-host='desktop'] .tsugi-design-spotlight,
+  :root[data-host='desktop'] .tsugi-design-spotlight[data-design-area] { min-height:290px; padding:24px 20px 46px; }
+  :root[data-host='desktop'] .tsugi-design-spotlight .tsugi-spotlight-copy { max-width:100%; }
+  :root[data-host='desktop'] .tsugi-design-spotlight .tsugi-spotlight-copy h2 { font-size:clamp(35px,7vw,56px); }
+  :root[data-host='desktop'] .tsugi-design-spotlight .tsugi-spotlight-source-cover { display:none; }
+  :root[data-host='desktop'] .tsugi-design-spotlight .tsugi-spotlight-backdrop::after { background:linear-gradient(90deg,#0b1016ee,#0b101699),linear-gradient(0deg,#0b101680,transparent); }
+}
+@media(prefers-reduced-motion:reduce) {
+  :root[data-host='desktop'] .tsugi-desktop-rail button { transition:none; }
+}
+
+/* Sampled reference surfaces for the matching Nightfall palette; alternative
+ * user-selected palettes retain their own theme tokens and accent. */
+:root[data-host='desktop'][data-tsugi-theme='nightfall'] .tsugi-desktop-rail {
+  --tsugi-rail-panel:#110f16;--tsugi-rail-search:#201c27;--tsugi-rail-avatar:#423346;
+}
+@media(min-width:761px) {
+  /* Two independent controls; the avatar extends into the unused left
+     column, never over the switch action. Retain the reference 54px row. */
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile {
+    display:grid; grid-template-columns:40px minmax(0,1fr);
+    grid-template-rows:28px minmax(26px,auto); column-gap:13px; align-items:stretch;
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile > .tsugi-watch-profile-badge {
+    grid-column:1/-1; grid-row:1; position:relative; min-height:28px;
+    padding:0; padding-inline-start:53px; gap:0; align-items:flex-end; overflow:visible;
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile .tsugi-watch-profile-badge > .tsugi-watch-avatar {
+    position:absolute; inset-inline-start:0; top:7px;
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile-copy {align-self:flex-end; padding-top:0;}
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-profile-switch {
+    position:static; grid-column:2; grid-row:2; align-self:start; min-width:0;
+  }
+}
+/* Details carry a quiet hint of the selected accent. Keep headings, body
+ * copy, control labels and independent warning/success states unchanged. */
+:root[data-host='desktop']{--tsugi-detail-ink:color-mix(in srgb,var(--tsugi-accent) 52%,var(--tsugi-ink))}
+:root[data-host='desktop'] .tsugi-worlds :is(.tsugi-world-eyebrow,.tsugi-world-detail,.tsugi-world-resume-copy small){
+  color:var(--tsugi-detail-ink)
+}
+:root[data-host='desktop'] .tsugi-anime-hub :is(.tsugi-anime-row-score,.tsugi-anime-resume-time,.tsugi-anime-season-cover small),
+:root[data-host='desktop'] :is(.tsugi-vault-root,.tsugi-music-root,.tsugi-read-root) .tsugi-vault-overline,
+:root[data-host='desktop'] .tsugi-hub-details dt{
+  color:var(--tsugi-detail-ink)
+}
+
+/* Desktop workspace actions use capsules; Home utilities stay flat. Inputs, tabs,
+ * palette choices, switches, icon buttons, episode rows and player/rail
+ * chrome keep their own geometry. Preserve explicit primary and destructive intent colors. */
+:root[data-host='desktop']{
+  --tsugi-action-radius:999px;
+  --tsugi-action-height:40px;
+  --tsugi-action-gap:9px;
+  --tsugi-action-bg:color-mix(in srgb,var(--tsugi-surface) 82%,transparent);
+  --tsugi-action-hover:var(--tsugi-row-hover,var(--tsugi-panel));
+}
+:root[data-host='desktop'] :is(
+  button.tsugi-read-action:not([aria-pressed],[aria-current],[role='tab'],[role='switch'],[role='checkbox'],.tsugi-icon-action),
+  button.UI-Button__root:not(.UI-IconButton__root,.UI-Modal__close,.UI-Drawer__close,.UI-CloseButton__root,[role='tab'],[role='switch'],[role='checkbox'],[aria-pressed],[aria-current],[data-intent$='-link'],[data-intent$='-basic']),
+  .tsugi-world-actions>button,
+  .tsugi-watch-title-actions>button,.tsugi-watch-featured-actions>button,
+  .tsugi-watch-close-title
+):not(:where(.tsugi-watch-episode,.tsugi-vault-icon-action,.tsugi-desktop-rail *,.tsugi-chapter-toolbar *,.tsugi-watch-featured-nav *,.tsugi-watch-text-tabs *,.tsugi-vault-tabs *,.tsugi-player-controls *,.tsugi-file-action)){
+  border-radius:var(--tsugi-action-radius)!important;
+  background-image:var(--tsugi-pill-finish);
+}
+:root[data-host='desktop'] :is(
+  button.tsugi-read-action:not(.tsugi-series-primary,.tsugi-vault-capture-primary,.tsugi-update-primary,[aria-pressed],[aria-current],[role='tab'],[role='switch'],[role='checkbox'],.tsugi-icon-action),
+  button.UI-Button__root:not(.UI-IconButton__root,[aria-pressed],[aria-current],[role='tab'],[role='switch']):is([data-intent='gray-outline'],[data-intent='gray-subtle'],[data-intent='white-outline'],[data-intent='white-subtle'])
+):not(:where(.tsugi-watch-episode,.tsugi-vault-icon-action,.tsugi-desktop-rail *,.tsugi-chapter-toolbar *,.tsugi-watch-featured-nav *,.tsugi-watch-text-tabs *,.tsugi-vault-tabs *,.tsugi-player-controls *,.tsugi-file-action,.tsugi-world-setup .tsugi-app-general>button)){
+  background-color:var(--tsugi-action-bg);border:1px solid var(--tsugi-line);color:var(--tsugi-ink);
+}
+:root[data-host='desktop'] :is(
+  button.tsugi-read-action:not(.tsugi-series-primary,.tsugi-vault-capture-primary,.tsugi-update-primary,[aria-pressed],[aria-current],[role='tab'],[role='switch'],[role='checkbox'],.tsugi-icon-action),
+  button.UI-Button__root:not(.UI-IconButton__root,[aria-pressed],[aria-current],[role='tab'],[role='switch']):is([data-intent='gray-outline'],[data-intent='gray-subtle'],[data-intent='white-outline'],[data-intent='white-subtle'])
+):not(:where(.tsugi-watch-episode,.tsugi-vault-icon-action,.tsugi-desktop-rail *,.tsugi-chapter-toolbar *,.tsugi-watch-featured-nav *,.tsugi-watch-text-tabs *,.tsugi-vault-tabs *,.tsugi-player-controls *,.tsugi-file-action,.tsugi-world-setup .tsugi-app-general>button)):hover:not(:disabled,[aria-disabled='true']){
+  background-color:var(--tsugi-action-hover);color:var(--tsugi-accent);border-color:var(--tsugi-accent)
+}
+:root[data-host='desktop'] :is(.tsugi-world-toolbar>button,.tsugi-world-actions>button,.tsugi-watch-title-actions>button,.tsugi-watch-featured-actions>button):focus-visible{
+  outline:2px solid var(--tsugi-focus);outline-offset:3px
+}
+
+/* Quiet hierarchy in matching detail and settings labels; prose and numeric
+ * values remain readable and independent warnings/selected states stay intact. */
+:root[data-host='desktop'] :is(.tsugi-watch-title-facts dt,.tsugi-watch-credits h5,.tsugi-watch-settings-group-label,.tsugi-watch-progress-label strong,[data-ui='settings-card-title'],[data-ui='settings-header-description']){
+  color:var(--tsugi-detail-ink)
+}
+:root[data-host='desktop'] .tsugi-watch-content[data-watch-settings] :is(.tsugi-settings-note,[data-ui='settings-card-title'],[data-ui='settings-header-description']){
+  color:var(--tsugi-detail-ink);font-weight:600
+}
+
+/* Cross-workspace Unslop sweep: navigation is a reading aid, not a row of
+ * competing buttons. Match the rail/settings signature using the saved accent.
+ * These are secondary navigation/filter groups only; primary actions, inputs,
+ * checkboxes, palette swatches, artwork, player transport and approved
+ * composition geometry are deliberately excluded. Unslop: @heydamir, CC BY 4.0. */
+:root[data-host='desktop'] :is(
+  .tsugi-watch-text-tabs,.tsugi-watch-board .tsugi-search-kind,
+  .tsugi-anime-nav-tabs,.tsugi-read-subnav,.oto-library-tabs,
+  .tsugi-hub-source-filters,.tsugi-source-tabs,.tsugi-vault-tabs,
+  .kura-page .tsugi-dashboard-filters,.tsugi-story-tabs,.tsugi-story-themes
+) > button {
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  color:var(--tsugi-muted);
+  min-height:36px;
+  text-shadow:none;
+}
+:root[data-host='desktop'] :is(
+  .tsugi-watch-text-tabs,.tsugi-watch-board .tsugi-search-kind,
+  .tsugi-anime-nav-tabs,.tsugi-read-subnav,.oto-library-tabs,
+  .tsugi-hub-source-filters,.tsugi-source-tabs,.tsugi-vault-tabs,
+  .kura-page .tsugi-dashboard-filters,.tsugi-story-tabs,.tsugi-story-themes
+) > button:is([aria-current='page'],[aria-pressed='true'],[aria-selected='true']),
+:root[data-host='desktop'] .tsugi-music-navigation > button:not(.tsugi-music-source-trigger,[data-rail-primary='search']):is([aria-current='page'],[aria-pressed='true'],[aria-selected='true']) {
+  color:var(--tsugi-accent)!important;
+  font-weight:650;
+}
+:root[data-host='desktop'] :is(
+  .tsugi-watch-text-tabs,.tsugi-watch-board .tsugi-search-kind,
+  .tsugi-anime-nav-tabs,.tsugi-read-subnav,.oto-library-tabs,
+  .tsugi-hub-source-filters,.tsugi-source-tabs,.tsugi-vault-tabs,
+  .kura-page .tsugi-dashboard-filters,.tsugi-story-tabs,.tsugi-story-themes
+) > button:hover:not(:disabled),
+:root[data-host='desktop'] .tsugi-music-navigation > button:not(.tsugi-music-source-trigger,[data-rail-primary='search']):hover:not(:disabled) {
+  color:var(--tsugi-ink);
+}
+:root[data-host='desktop'] :is(
+  .tsugi-watch-text-tabs,.tsugi-watch-board .tsugi-search-kind,
+  .tsugi-anime-nav-tabs,.tsugi-read-subnav,.oto-library-tabs,
+  .tsugi-hub-source-filters,.tsugi-source-tabs,.tsugi-vault-tabs,
+  .kura-page .tsugi-dashboard-filters,.tsugi-story-tabs,.tsugi-story-themes
+) > button:focus-visible,
+:root[data-host='desktop'] .tsugi-music-navigation > button:not(.tsugi-music-source-trigger,[data-rail-primary='search']):focus-visible {
+  outline:2px solid var(--tsugi-focus);
+  outline-offset:2px;
+}
+:root[data-host='desktop'] .tsugi-source-tabs {
+  background:transparent!important;
+  border:0;
+  box-shadow:none;
+  padding-inline:0;
+}
+
+
+/* Tooltips should appear immediately; option sheets share their own motion. */
+:root[data-host='desktop'] .UI-Tooltip__root {
+  animation:none;
+}
+:root[data-host='desktop'] .UI-Tooltip__root {
+  max-inline-size:min(24rem,var(--radix-tooltip-content-available-width,calc(100vw - 24px)));
+  overflow-wrap:anywhere;
+}
+:root[data-host='desktop'] :is(.UI-Drawer__content,.UI-Modal__content)[data-state='open'] {
+  animation-duration:220ms;
+  animation-timing-function:cubic-bezier(.23,1,.32,1);
+}
+:root[data-host='desktop'] :is(.UI-Drawer__content,.UI-Modal__content)[data-state='closed'] {
+  animation-duration:140ms;
+  animation-timing-function:cubic-bezier(.23,1,.32,1);
+}
+@media (prefers-reduced-motion:reduce) {
+  :root[data-host='desktop'] :is(.UI-Drawer__content,.UI-Drawer__overlay,.UI-Modal__content,.UI-Modal__overlay)[data-state] {
+    animation:none;
+    transition:none;
+  }
+}
+
+/* Microinteractions belong to controls, not to the whole workspace. Shared
+ * palette cues blend quickly; list rows, seeks and menus never move. */
+:root[data-host='desktop'] {
+  --tsugi-feedback-duration:110ms;
+  --tsugi-feedback-ease:cubic-bezier(.23,1,.32,1);
+  --tsugi-feedback-release:140ms;
+  --tsugi-feedback-press:90ms;
+}
+:root[data-host='desktop'] button:is(
+  .tsugi-read-action,.UI-Button__root,.tsugi-icon-action,
+  .tsugi-world-toolbar>button,.tsugi-world-actions>button,.tsugi-world-choices>button,.tsugi-world-card,
+  .tsugi-home-desk :is(.primary,.hub,.queue-item),
+  .tsugi-watch-title-actions>button,.tsugi-watch-featured-actions>button,.tsugi-watch-destination,
+  .tsugi-discover-button,.tsugi-discover-icon,.tsugi-discover-search-button,.tsugi-watch-settings-nav .tsugi-watch-nav-item,
+  .tsugi-watch-chooser-settings>button,.tsugi-watch-chooser-footer>button,.tsugi-watch-history-actions,
+  .tsugi-desktop-rail :is(.tsugi-rail-media,.tsugi-rail-local,.tsugi-rail-footer)>button,.tsugi-workspace-shortcut,
+  .tsugi-app-settings-index>button,.tsugi-app-settings-matches>button,.tsugi-vault-quiet,
+  :is(.tsugi-global-palettes,.tsugi-accent-options)>button,
+  :is(.tsugi-watch-text-tabs,.tsugi-anime-nav-tabs,.tsugi-read-subnav,.oto-library-tabs,.tsugi-vault-tabs)>button,
+  .yomi-settings-nav>button,.tsugi-reading-settings-index>.tsugi-read-row,
+  .tsugi-collection-primary,.oto-feature-controls>button,.tsugi-music-detail-play,
+  .tsugi-vault-workspace .tsugi-dashboard-nav,.kura-page .tsugi-dashboard-service,
+  .tsugi-chapter-row,[data-ui='music-track-row']
+):not(:where(:disabled,[aria-disabled='true'],[data-disabled],.tsugi-card-menu *,.tsugi-player-controls *,.tsugi-transport-button)) {
+  transition:
+    color var(--tsugi-feedback-duration) ease,
+    background-color var(--tsugi-feedback-duration) ease,
+    border-color var(--tsugi-feedback-duration) ease,
+    scale var(--tsugi-feedback-scale-duration,var(--tsugi-feedback-release)) var(--tsugi-feedback-ease);
+  &:focus-visible { transition:none; }
+}
+/* Compact rails show only their icons. Blend the icon's existing neutral
+   hover cue there too, without adding a background tile or borrowing the
+   selected destination's accent. */
+:root[data-host='desktop'] .tsugi-desktop-rail :is(.tsugi-rail-local,.tsugi-rail-footer)>button:not(:disabled,[aria-disabled='true'],[data-disabled],:focus-visible)>:is(svg,.tsugi-release-shortcut-icon) {
+  transition:color var(--tsugi-feedback-duration) ease;
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-host='desktop'] button:is(
+    .tsugi-read-action,.UI-Button__root:not([data-intent$='-link'],[data-intent$='-basic']),.tsugi-icon-action,
+    .tsugi-world-toolbar>button,.tsugi-world-actions>button,
+    .tsugi-home-desk .primary:not(.tsugi-home-desk[data-motion='still'] *),
+    .tsugi-watch-title-actions>button,.tsugi-watch-featured-actions>button,
+    .tsugi-discover-button,.tsugi-discover-icon,.tsugi-discover-search-button,
+    .tsugi-collection-primary,.oto-feature-controls>button,.tsugi-music-detail-play,
+    .tsugi-watch-chooser-settings>button,.tsugi-watch-chooser-footer>button,.tsugi-watch-history-actions,
+    .tsugi-rail-media>button,.tsugi-workspace-shortcut,.tsugi-vault-quiet
+  ):active:not(:where(
+    :disabled,[aria-disabled='true'],[data-disabled],:focus-visible,
+    [role='tab'],[role='switch'],[role='checkbox'],.tsugi-card-menu *,.tsugi-player-controls *,.tsugi-transport-button,
+    .tsugi-watch-episode,.tsugi-chapter-row,.tsugi-desktop-rail :not(.tsugi-rail-media)>button,
+    :is(.tsugi-watch-text-tabs,.tsugi-anime-nav-tabs,.tsugi-read-subnav,.oto-library-tabs,.tsugi-vault-tabs)>button
+  )) {
+    --tsugi-feedback-scale-duration:var(--tsugi-feedback-press);
+    scale:.96;
+  }
+}
+
+/* Keyboard/pointer discoverability without shifting the queue row or tab. */
+@media (hover:hover) and (pointer:fine) and (forced-colors:none) {
+  :root[data-host='desktop'] .tsugi-home-desk .queue-item[aria-pressed='true']:hover:not(:disabled,[aria-disabled='true']) {
+    border-color:color-mix(in srgb,var(--accent) 64%,var(--rule));
+  }
+  :root[data-host='desktop'] .tsugi-oto .oto-feature-controls>button:hover:not(:disabled,[aria-disabled='true']) {
+    border-color:color-mix(in srgb,var(--tsugi-ink) 24%,transparent);
+  }
+  :root[data-host='desktop'] .tsugi-global-appearance :is(.tsugi-global-palettes,.tsugi-accent-options)>button:hover:not(:disabled,[aria-pressed='true']) {
+    background-color:var(--tsugi-row-hover);
+    border-color:color-mix(in srgb,var(--tsugi-ink) 24%,var(--tsugi-line));
+  }
+}
+:root[data-host='desktop'] :is(.tsugi-world-card,.tsugi-watch-destination,.tsugi-world-choices>button):active:not(:disabled,[aria-disabled='true']) {
+  border-color:var(--tsugi-accent);
+}
+:root[data-host='desktop'] :is(.tsugi-app-settings-index,.tsugi-app-settings-matches)>button:active:not(:disabled,[aria-disabled='true']),
+:root[data-host='desktop'] :is(.tsugi-chapter-row,[data-ui='music-track-row']):active:not(:disabled,[aria-disabled='true']) {
+  background-color:var(--tsugi-row-hover,var(--tsugi-panel));
+}
+:root[data-host='desktop'] :is(.tsugi-world-primary,.tsugi-vault-intake .tsugi-series-primary):active:not(:disabled,[aria-disabled='true']) {
+  filter:brightness(.93);
+}
+@media (hover:hover) and (pointer:fine) {
+  :root[data-host='desktop'] :is(.tsugi-watch-destination,.tsugi-world-choices>button):hover:not(:disabled,[aria-disabled='true'],[aria-pressed='true']) {
+    border-color:var(--tsugi-muted);
+  }
+  :root[data-host='desktop'] .tsugi-vault-quiet:hover:not(:disabled,[aria-disabled='true']) {
+    color:var(--tsugi-accent);
+  }
+}
+:root[data-host='desktop'] .UI-Switch__root:focus-visible,
+:root[data-host='desktop'] .UI-Switch__root:focus-visible .UI-Switch__thumb {
+  transition:none;
+}
+@media (prefers-reduced-motion:reduce) {
+  :root[data-host='desktop'] {
+    --tsugi-feedback-duration:0ms;
+    --tsugi-feedback-release:0ms;
+    --tsugi-feedback-press:0ms;
+  }
+  :root[data-host='desktop'] :is(.UI-Switch__root,.UI-Switch__thumb) {
+    transition:none;
+  }
+}
+
+/* Control geometry and depth: outline stays inside scrollable rails, while
+ * table rows, chapter pages and workspace compositions keep their dimensions. */
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-body button:focus-visible {
+  outline:2px solid var(--tsugi-focus);
+  outline-offset:-2px;
+}
+@media (pointer:coarse) {
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media { padding-inline:0; }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media>button {
+    min-block-size:44px;
+    min-inline-size:44px;
+    justify-self:center;
+  }
+}
+@media (forced-colors:active) {
+  /* Forced colors remove the gradient that supplies the masked wordmark's
+   * paint. Keep the approved silhouette legible in the system foreground. */
+  :root[data-host='desktop'] :is(.tsugi-brand-wordmark,.tsugi-index .tsugi-index-wordmark)::before {
+    background:CanvasText;
+    forced-color-adjust:none;
+  }
+  /* Current is a distinct, readable fill. Focus remains a separate outline. */
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media>button[aria-current='page'] {
+    forced-color-adjust:none;
+    color:HighlightText;
+    background:Highlight;
+  }
+  :root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-media>button[aria-current='page']:focus-visible {
+    outline:2px solid HighlightText!important;
+  }
+}
+:root[data-host='desktop'] {
+  /* All built-in desktop palettes are dark. Keep artwork edges neutral even
+     when the selected accent is vivid. This is not a structural border. */
+  --tsugi-cover-edge:rgb(255 255 255 / .10);
+}
+:root[data-host='desktop'] [data-ui='poster-card-image']:not(.tsugi-home-spotlight *) { --tw-ring-color:transparent; }
+:root[data-host='desktop'] :is(
+  .tsugi-library-workspace .tsugi-manga-card .tsugi-manga-cover,
+  .tsugi-search-source .tsugi-manga-card .tsugi-manga-cover
+) { position:relative; }
+:root[data-host='desktop'] :is(
+  [data-ui='poster-card-image']:not(.tsugi-home-spotlight *),
+  .tsugi-library-workspace .tsugi-manga-card .tsugi-manga-cover,
+  .tsugi-search-source .tsugi-manga-card .tsugi-manga-cover
+)::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  box-shadow:inset 0 0 0 1px var(--tsugi-cover-edge);
+  pointer-events:none;
+}
+/* Match the existing preview transition: once the poster hands off to the
+ * opened layer, leave no extra frame over the play surface. */
+:root[data-host='desktop'] [data-ui='media-row-item']:is([data-open],[data-opening],[data-trailer]) [data-ui='poster-card-image']::after {
+  content:none;
+}
+:root[data-host='desktop'] .tsugi-search-collections button img {
+  outline:1px solid var(--tsugi-cover-edge);
+  outline-offset:-1px;
+}
+
+/* Toasts move and fade without interpolating material or geometry. Sonner
+ * continues to own ordering, swipe and live announcements. */
+:root[data-host='desktop'] .toaster [data-sonner-toast] {
+  transition-property:transform,opacity;
+  transition-duration:180ms;
+  transition-timing-function:var(--tsugi-feedback-ease);
+}
+@media (prefers-reduced-motion:reduce) {
+  :root[data-host='desktop'] .toaster [data-sonner-toast] { transition:none; }
+}

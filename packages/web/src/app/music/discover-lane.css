@@ -1,0 +1,152 @@
+/* One lane grammar for Discover: artwork provides colour, controls stay quiet.
+   Unslop by @heydamir, CC BY 4.0. No external runtime widget. */
+.tsugi-discovery-workspace .oto-discover-lane-header {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px;
+  min-inline-size:0; margin-block-end:6px;
+}
+.tsugi-discovery-workspace .oto-discover-lane-heading {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; min-inline-size:0;
+}
+.tsugi-discovery-workspace .oto-discover-lane-header :is(h3,h4,h5) { margin:0; line-height:1.26; overflow-wrap:anywhere; }
+.tsugi-discovery-workspace .oto-discover-lane-header .oto-shelf-origin { flex-basis:100%; margin:0; }
+.tsugi-discovery-workspace :is(.oto-discover-lane-actions,.oto-discover-lane-controls) {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px;
+}
+.tsugi-discovery-workspace .oto-discover-lane-actions { margin-inline-start:auto; }
+.tsugi-discovery-workspace :is(.oto-discover-lane-arrow,.oto-discover-text-action) {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; min-block-size:32px;
+  border:0; border-radius:var(--tsugi-radius-control,8px); background:transparent;
+  color:var(--tsugi-muted); white-space:normal;
+  transition:background-color 140ms ease,color 140ms ease;
+}
+.tsugi-discovery-workspace .oto-discover-lane-arrow {
+  inline-size:32px; border:1px solid var(--tsugi-line);
+  transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease,transform 120ms var(--tsugi-feedback-ease,ease-out);
+}
+.tsugi-discovery-workspace .oto-discover-lane-arrow > svg { inline-size:16px; block-size:16px; }
+.tsugi-discovery-workspace .oto-discover-lane-arrow:dir(rtl) > svg { transform:scaleX(-1); }
+.tsugi-discovery-workspace .oto-discover-text-action { padding:4px 8px; font-size:12px; font-weight:550; }
+.tsugi-discovery-workspace .oto-discover-text-action > svg { inline-size:14px; block-size:14px; flex:none; }
+.tsugi-discovery-workspace :is(.oto-discover-lane-arrow,.oto-discover-text-action):not([aria-disabled='true']):is(:hover,:focus-visible) {
+  background:var(--tsugi-surface); color:var(--tsugi-ink);
+}
+.tsugi-discovery-workspace .oto-discover-lane-arrow[aria-disabled='true'] { opacity:.4; cursor:default; }
+.tsugi-discovery-workspace .oto-discover-lane-arrow[aria-disabled='false']:is(:hover,:focus-visible) {
+  border-color:color-mix(in srgb,var(--tsugi-ink) 24%,var(--tsugi-line));
+}
+.tsugi-discovery-workspace .oto-discover-lane-arrow[aria-disabled='false']:active { transform:scale(.94); }
+
+.tsugi-discovery-workspace .oto-discover-lane-viewport {
+  position:relative; min-inline-size:0; max-inline-size:100%; overflow-x:auto;
+  overscroll-behavior-inline:contain; scrollbar-width:none; scroll-padding-inline:6px;
+}
+.tsugi-discovery-workspace .oto-discover-lane-viewport::-webkit-scrollbar { display:none; }
+.tsugi-discovery-workspace .oto-discover-lane-viewport[hidden] { display:none; }
+.tsugi-discovery-workspace .oto-discover-lane-viewport[data-lane-after='true']:not(:focus-visible,:has(:focus-visible)) {
+  mask-image:linear-gradient(to left, transparent, black clamp(16px,5%,40px));
+}
+.tsugi-discovery-workspace .oto-discover-lane-viewport[data-lane-after='true']:dir(rtl):not(:focus-visible,:has(:focus-visible)) {
+  mask-image:linear-gradient(to right, transparent, black clamp(16px,5%,40px));
+}
+.tsugi-discovery-workspace .oto-discover-lane-track {
+  box-sizing:border-box; display:flex; align-items:start;
+  inline-size:max-content; min-inline-size:100%; gap:clamp(12px,1.35vw,22px);
+}
+.tsugi-discovery-workspace .oto-discover-lane-viewport[data-discover-scroll='covers'] > .oto-discover-lane-track {
+  padding:10px 6px 14px;
+}
+.tsugi-discovery-workspace .oto-discover-lane-track > :is(.oto-discover-tile,.oto-discover-tile-group) {
+  flex:0 0 clamp(148px,15vw,268px);
+  display:block; min-inline-size:0; padding:0; border:0; border-radius:var(--tsugi-radius-small,6px);
+  text-align:start; background:transparent;
+}
+/* The tile and transport stay distinct tab stops, with matching visual lift.
+   The overlay box does not block the card's artwork or title interactions. */
+.tsugi-discovery-workspace .oto-discover-tile-group { position:relative; }
+.tsugi-discovery-workspace .oto-discover-tile-group > .oto-discover-tile,
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-discover-tile-group > .oto-discover-tile {
+  display:block; inline-size:100%; min-inline-size:0; text-align:start;
+}
+.tsugi-discovery-workspace .oto-discover-collection-overlay {
+  position:absolute; inset-inline:0; inset-block-start:0; aspect-ratio:1; pointer-events:none;
+}
+.tsugi-discovery-workspace .oto-discover-collection-play { border:0; pointer-events:none; }
+.tsugi-discovery-workspace .oto-discover-tile-group:is(:hover,:focus-within) .oto-discover-collection-play,
+.tsugi-discovery-workspace .oto-discover-collection-play[aria-busy='true'] {
+  pointer-events:auto; opacity:1; transform:translateY(-3px);
+}
+.tsugi-discovery-workspace .oto-discover-collection-play[aria-disabled='true']:not([aria-busy='true']) {
+  visibility:hidden;
+}
+.tsugi-discovery-workspace .oto-discover-tile-cover {
+  position:relative; display:block; aspect-ratio:1; overflow:hidden;
+  border-radius:var(--tsugi-radius-small,6px); background:var(--tsugi-panel);
+  transition:transform 180ms cubic-bezier(.2,.8,.2,1),box-shadow 180ms ease;
+}
+.tsugi-discovery-workspace .oto-discover-tile-cover > :is(img,.tsugi-discovery-cover,.tsugi-library-cover) {
+  inline-size:100%; block-size:100%; border:0; border-radius:inherit; object-fit:cover;
+}
+.tsugi-discovery-workspace .oto-discover-tile-play {
+  position:absolute; inset-inline-end:8px; inset-block-end:8px; display:grid; place-items:center;
+  inline-size:34px; block-size:34px; border-radius:50%;
+  color:var(--tsugi-on-accent); background:var(--tsugi-accent);
+  opacity:0; transform:translateY(4px);
+  transition:opacity 150ms ease, transform 180ms cubic-bezier(.2,.8,.2,1);
+}
+.tsugi-discovery-workspace .oto-discover-tile-play > svg { inline-size:14px; block-size:14px; }
+.tsugi-discovery-workspace :is(.oto-discover-tile:is(:hover,:focus-visible),.oto-discover-tile-group:is(:hover,:focus-within)) .oto-discover-tile-cover {
+  transform:translateY(-3px); box-shadow:0 4px 12px color-mix(in srgb,var(--tsugi-accent) 24%,transparent);
+}
+.tsugi-discovery-workspace .oto-discover-tile:is(:hover,:focus-visible) .oto-discover-tile-play { opacity:1; transform:none; }
+.tsugi-discovery-workspace .oto-discover-tile-caption {
+  display:block; overflow:hidden; min-inline-size:0; text-overflow:ellipsis; white-space:nowrap;
+  margin-block-start:9px; font-size:14px; font-weight:600; line-height:1.4; color:var(--tsugi-ink);
+}
+.tsugi-discovery-workspace .oto-discover-tile-caption + .oto-discover-tile-caption {
+  margin-block-start:2px; font-weight:400; font-size:12px; line-height:1.4; color:var(--tsugi-muted);
+}
+.tsugi-discovery-workspace .oto-discover-tile-caption:empty { display:none; }
+.tsugi-discovery-workspace :is(.oto-discover-lane-arrow,.oto-discover-text-action,.oto-discover-lane-viewport,.oto-discover-tile,.oto-discover-collection-play):focus-visible {
+  outline:2px solid var(--tsugi-focus,var(--tsugi-accent)); outline-offset:2px;
+}
+
+.tsugi-discovery-workspace .oto-mood-explorer { min-inline-size:0; display:grid; gap:3px; }
+:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace section.oto-mood-explorer > .oto-discover-lane-header:first-child { margin-block-end:0; }
+.tsugi-discovery-workspace .oto-mood-explorer > p { margin-block-end:4px; }
+.tsugi-discovery-workspace .oto-mood-group { min-inline-size:0; }
+.tsugi-discovery-workspace .oto-mood-group .oto-discover-lane-header { gap:3px 8px; margin-block-end:0; }
+.tsugi-discovery-workspace .oto-mood-group .oto-discover-lane-actions { margin-inline-start:0; }
+.tsugi-discovery-workspace .oto-mood-group h4 { font-size:14px; font-weight:650; color:var(--tsugi-ink); line-height:1.35; }
+.tsugi-discovery-workspace .oto-mood-group + .oto-mood-group { margin-block-start:12px; }
+.oto-category-label-art {
+  display:grid;place-items:center;inline-size:100%;block-size:100%;
+  color:#fff9ed;font:800 clamp(32px,5vw,76px)/1 var(--tsugi-display-font,Inter,sans-serif);
+  letter-spacing:-.08em;
+  background:
+    repeating-radial-gradient(circle at 73% 68%,#fff0 0 7px,#fff1 8px 9px,#fff0 10px 12px),
+    linear-gradient(140deg,hsl(var(--category-hue) 40% 24%),hsl(var(--category-hue) 32% 9%));
+}
+.tsugi-discovery-workspace .oto-mood-topic[aria-pressed='true'] .oto-discover-tile-cover {
+  outline:2px solid var(--tsugi-accent); outline-offset:2px;
+}
+.tsugi-discovery-workspace .oto-mood-results { margin-block-start:10px; min-inline-size:0; }
+.tsugi-discovery-workspace .oto-mood-results > h4 { margin:0 0 10px; font-size:18px; font-weight:650; }
+.tsugi-discovery-workspace .oto-mood-results h5 { font-size:14px; font-weight:600; }
+.tsugi-discovery-workspace .oto-discover-recent .tsugi-recent-music-card[data-playing='true'] > span:not(.tsugi-discovery-cover) > span:first-child {
+  color:var(--tsugi-accent);
+}
+.tsugi-discovery-workspace .oto-discover-recent .tsugi-recent-music-card[data-playing='true'] > svg { color:var(--tsugi-accent); }
+@media (pointer:coarse) {
+  .tsugi-discovery-workspace :is(.oto-discover-lane-arrow,.oto-discover-text-action) { min-block-size:44px; }
+  .tsugi-discovery-workspace .oto-discover-lane-arrow { inline-size:44px; }
+  .tsugi-discovery-workspace .oto-discover-collection-play { inline-size:44px; block-size:44px; }
+}
+@media (hover:none) {
+  .tsugi-discovery-workspace .oto-discover-collection-play { pointer-events:auto; opacity:1; transform:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .tsugi-discovery-workspace :is(.oto-discover-lane-arrow,.oto-discover-text-action,.oto-discover-tile-cover,.oto-discover-tile-play) { transition:none; }
+  .tsugi-discovery-workspace .oto-discover-lane-arrow[aria-disabled='false']:active { transform:none; }
+  .tsugi-discovery-workspace .oto-discover-tile-cover,
+  .tsugi-discovery-workspace .oto-discover-tile-play { transform:none !important; }
+}

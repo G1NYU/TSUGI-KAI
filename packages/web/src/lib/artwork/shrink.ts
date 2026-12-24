@@ -8,6 +8,7 @@ import { maybeSaved, noteSaved, saving, schedulePrune } from '@/lib/cache';
 import { artworkKey, drawnArtwork, keepDrawn, type Drawn } from './drawn';
 import type { ShrinkJob, ShrinkReply, WashJob } from './messages';
 import { imageAccept, noteRead, refused } from './reads';
+import { idleArtworkWorker } from './idle-worker';
 
 export type Shrunk =
   { src: string } | { bitmap: ImageBitmap } | { plain: true };
@@ -80,14 +81,9 @@ function addressHere(blob: Blob): BlobAddress {
   return { src, revoke: () => URL.revokeObjectURL(src) };
 }
 
-/** An address for `blob`, made by a worker: making one waits on the browser, which is slow while the app starts. */
+/** Prefer an idle worker while the app starts; don't queue URL creation behind a decode. */
 export function blobAddress(blob: Blob): Promise<BlobAddress> {
-  const slot = broken
-    ? null
-    : slots.reduce<Slot | null>(
-        (best, s) => (!best || s.busy < best.busy ? s : best),
-        null
-      );
+  const slot = broken ? undefined : idleArtworkWorker(slots, washing.size > 0);
   if (!slot) return Promise.resolve(addressHere(blob));
   const id = nextId++;
   return new Promise((resolve) => {

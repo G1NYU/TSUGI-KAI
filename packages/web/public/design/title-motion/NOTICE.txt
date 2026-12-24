@@ -1,0 +1,4 @@
+TSUGI Title Motion
+welcome.webm: animated crop of design/launch/home-ocean.jpg.
+streaming.webm: animated crop of design/watch/desk-movies.webp.
+Both clips use bundled TSUGI artwork, contain no audio, and play once.

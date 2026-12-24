@@ -1,0 +1,18 @@
+/* One semantic type suite. Display roles carry the editorial hierarchy;
+   interface roles keep dense settings, controls and media metadata legible. */
+:root {
+  --tsugi-type-hero:700 clamp(44px,6.1vw,94px)/1.1 var(--tsugi-display,Outfit,Inter,sans-serif);
+  --tsugi-type-title-1:700 clamp(38px,5vw,68px)/1.1 var(--tsugi-display,Outfit,Inter,sans-serif);
+  --tsugi-type-title-2:650 clamp(30px,3vw,44px)/1.14 var(--tsugi-display,Outfit,Inter,sans-serif);
+  --tsugi-type-header:650 clamp(20px,1.5vw,24px)/1.3 var(--tsugi-font,Onest,Inter,sans-serif);
+  --tsugi-type-subheader:600 16px/1.35 var(--tsugi-font,Onest,Inter,sans-serif);
+  --tsugi-type-main:400 15px/1.5 var(--tsugi-font,Onest,Inter,sans-serif);
+  --tsugi-type-main-compact:500 14px/20px var(--tsugi-font,Onest,Inter,sans-serif);
+  --tsugi-type-control:600 14px/1.4 var(--tsugi-font,Onest,Inter,sans-serif);
+  --tsugi-type-sub-1:500 13px/1.45 var(--tsugi-font,Onest,Inter,sans-serif);
+  --tsugi-type-sub-2:400 12px/1.45 var(--tsugi-font,Onest,Inter,sans-serif);
+  --tsugi-type-micro:500 11px/1.4 var(--tsugi-font,Onest,Inter,sans-serif);
+  --tsugi-tracking-display:-.02em;
+  --tsugi-word-spacing-display:.045em;
+  --tsugi-tracking-header:-.01em;
+}

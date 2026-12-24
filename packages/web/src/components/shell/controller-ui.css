@@ -1,0 +1,56 @@
+/* Controller focus must remain visible after a pointer click, even when the
+   browser does not treat the Gamepad API as native keyboard input. */
+:root[data-host='desktop'][data-gamepad-input] body :is(button,a[href],[tabindex]:not([tabindex='-1'])):focus {
+  outline:2px solid var(--tsugi-accent,var(--tsugi-ink)) !important;
+  outline-offset:-2px !important;
+}
+.tsugi-controller-keyboard { padding:8px 0 16px; }
+.tsugi-controller-keys,.tsugi-controller-keyboard-actions { display:grid; gap:8px; }
+.tsugi-controller-keys { grid-template-columns:repeat(9,minmax(0,1fr)); }
+.tsugi-controller-keyboard-actions { grid-template-columns:repeat(4,minmax(0,1fr)); margin-block-start:12px; }
+.tsugi-controller-keyboard button {
+  display:grid; place-items:center; min-inline-size:0; min-block-size:44px;
+  padding:4px; border:1px solid var(--tsugi-line); border-radius:var(--tsugi-settings-control-radius,9px);
+  background:var(--tsugi-settings-control,var(--tsugi-surface)); color:var(--tsugi-ink);
+  font-size:clamp(.875rem,2.4vw,1.05rem); font-weight:600; overflow-wrap:anywhere;
+}
+.tsugi-controller-keyboard button:hover { background:var(--tsugi-row-hover,var(--tsugi-wash)); }
+.tsugi-controller-keyboard button:focus-visible { outline:2px solid var(--tsugi-accent); outline-offset:-2px; }
+.tsugi-controller-keyboard button[data-primary] {
+  border-color:var(--tsugi-accent); background:var(--tsugi-accent); color:var(--tsugi-on-accent,var(--tsugi-canvas));
+}
+/* The primary action uses a contrasting inset rim instead of disappearing
+   into its identical accent-colored fill when it has controller focus. */
+:root[data-host='desktop'][data-gamepad-input] body .tsugi-controller-keyboard button[data-primary]:focus,
+.tsugi-controller-keyboard button[data-primary]:focus-visible { outline-color:var(--tsugi-on-accent,var(--tsugi-canvas)) !important; }
+.tsugi-controller-keyboard-actions svg { inline-size:18px; block-size:18px; }
+.tsugi-controller-guide { display:grid; gap:12px; }
+.tsugi-controller-guide h3,.tsugi-controller-guide p,.tsugi-controller-guide dl,.tsugi-controller-guide dd { margin:0; }
+.tsugi-controller-guide p { color:var(--tsugi-muted); line-height:1.55; }
+.tsugi-controller-guide dl { display:grid; gap:8px 12px; }
+.tsugi-controller-guide dl > div {
+  display:grid; align-items:center; grid-template-columns:clamp(6.75rem,25vw,8.5rem) minmax(0,1fr); gap:12px;
+}
+@supports (grid-template-columns:subgrid) {
+  .tsugi-controller-guide dl { grid-template-columns:fit-content(42%) minmax(0,1fr); }
+  .tsugi-controller-guide dl > div { grid-column:span 2; grid-template-columns:subgrid; }
+}
+.tsugi-controller-guide kbd {
+  display:inline-block; padding:4px 8px; border-radius:var(--tsugi-settings-control-radius,9px);
+  background:var(--tsugi-wash); color:var(--tsugi-ink); font:inherit; font-size:.86em;
+}
+.tsugi-controller-back,.tsugi-controller-entry { min-block-size:44px; }
+.tsugi-global-settings .tsugi-controller-guide-header { justify-content:flex-start; }
+.tsugi-controller-back { flex:none; white-space:nowrap; }
+.tsugi-controller-figure { inline-size:min(100%,360px); block-size:auto; margin:4px auto; }
+.tsugi-controller-shell,.tsugi-controller-inputs { fill:var(--tsugi-wash); stroke:var(--tsugi-muted); stroke-width:1.5; stroke-linejoin:round; }
+.tsugi-controller-inputs { fill:var(--tsugi-surface); }
+.tsugi-controller-confirm { stroke:var(--tsugi-accent); }
+.tsugi-controller-svg-labels { fill:var(--tsugi-ink); font-size:10px; font-weight:650; }
+@media (max-width:560px) { .tsugi-controller-keys { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+@media (max-width:370px) { .tsugi-controller-keys { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+@media (forced-colors:active) {
+  :root[data-host='desktop'][data-gamepad-input] body :is(button,a[href],[tabindex]:not([tabindex='-1'])):focus,
+  :root[data-host='desktop'][data-gamepad-input] body .tsugi-controller-keyboard button[data-primary]:focus,
+  .tsugi-controller-keyboard button:focus-visible { outline-color:Highlight !important; }
+}

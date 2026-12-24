@@ -1,0 +1,66 @@
+/* These routes share the AIO page's real content inset. Bleed only the
+ * cinematic artwork across that inset, exactly as original Watch does;
+ * tails, navigation and no-art states retain the standard PageBody gutters. */
+:root[data-host='desktop'] .tsugi-video-shell [data-ui='page-body']:has([data-kai-pane]) {
+  --kai-editorial-inset:16px;
+  --kai-editorial-strip:max(40px,var(--tsugi-window-strip,40px));
+}
+@media (min-width:1024px) {
+  :root[data-host='desktop'] .tsugi-video-shell[data-navigation='sidebar'] [data-ui='page-body']:has([data-kai-pane]) {
+    --kai-editorial-inset:var(--tsugi-video-gutter,var(--tsugi-page-gap,32px));
+  }
+}
+:root[data-host='desktop'] .tsugi-video-shell [data-ui='page-body']:has([data-kai-pane] :is(.tsugi-anime-hub[data-anime-overview],.tsugi-discover-hero,.tsugi-drama-premiere):not([hidden],[hidden] *)) {
+  padding-block-start:0;
+}
+:root[data-host='desktop'] .tsugi-video-shell:has([data-kai-pane]:not([inert] *,[hidden] *) :is(.tsugi-anime-hub[data-anime-overview],.tsugi-discover-hero,.tsugi-drama-premiere):not([hidden],[hidden] *)) .tsugi-workspace-titlebar {
+  background:transparent;
+}
+:root[data-host='desktop'] .tsugi-video-shell:has([data-kai-pane]:not([inert] *,[hidden] *) :is(.tsugi-anime-hub[data-anime-overview],.tsugi-discover-hero,.tsugi-drama-premiere):not([hidden],[hidden] *)) .tsugi-workspace-titlebar::before {
+  background:linear-gradient(180deg,#1013197a,transparent);
+}
+:root[data-host='desktop'] [data-kai-pane] > [role='status'] {
+  z-index:12;position:sticky;top:var(--kai-editorial-strip);padding:10px;background:var(--tsugi-canvas);
+}
+:root[data-host='desktop'] [data-kai-pane='anime'] .tsugi-anime-hub[data-anime-overview] {
+  --anime-chrome-height:calc(var(--kai-editorial-strip) + var(--anime-nav-measured-height,66px));
+  position:relative;padding-block-start:var(--kai-editorial-strip);
+}
+:root[data-host='desktop'] [data-kai-pane='anime'] .tsugi-anime-hub[data-anime-overview] > .tsugi-anime-nav {
+  position:relative;top:auto;margin-block:0;background:transparent;backdrop-filter:none;
+}
+:root[data-host='desktop'] [data-kai-pane='anime'] .tsugi-anime-hub[data-anime-overview] > .tsugi-watch-board[data-search-only] {
+  position:absolute;top:0;left:0;width:0;height:0;min-height:0;padding:0;margin:0;
+}
+:root[data-host='desktop'] [data-kai-pane='anime'] .tsugi-anime-hub[data-anime-overview] > .tsugi-anime-hero {
+  margin-inline:calc(-1 * var(--kai-editorial-inset));
+  margin-block-start:calc(-1 * var(--anime-chrome-height));
+  padding-inline:var(--kai-editorial-inset);
+  padding-block-start:calc(var(--anime-chrome-height) + 20px);
+  border-radius:0;box-sizing:border-box;
+  min-height:calc(clamp(420px,42vw,620px) + var(--anime-chrome-height));
+}
+:root[data-host='desktop'] [data-kai-pane='anime'] .tsugi-anime-hub[data-anime-overview] > .tsugi-anime-hero::before {
+  background:linear-gradient(180deg,color-mix(in srgb,var(--tsugi-canvas) 52%,transparent),transparent 35%),linear-gradient(0deg,var(--tsugi-canvas),transparent 60%),linear-gradient(90deg,color-mix(in srgb,var(--tsugi-canvas) 92%,transparent),transparent);
+}
+:root[data-host='desktop'] [data-kai-pane='discover'] .tsugi-discover-hero {
+  margin-inline:calc(-1 * var(--kai-editorial-inset));padding-inline:var(--kai-editorial-inset);
+  padding-block-start:116px;border-radius:0;
+}
+:root[data-host='desktop'] [data-kai-pane='drama'] {
+  --tsugi-watch-side-inset:var(--kai-editorial-inset);
+  --tsugi-hero-strip:var(--kai-editorial-strip);
+  --tsugi-watch-browse-crumb:16px;
+}
+:root[data-host='desktop'] [data-kai-pane='drama'] .tsugi-asian-drama:not([hidden]) {--drama-bleed-start:var(--kai-editorial-inset);}
+:root[data-host='desktop'] [data-kai-pane='drama'] .tsugi-drama-mast {flex-wrap:wrap;}
+.kai-drama-tools {display:flex;flex-wrap:wrap;gap:12px;align-items:center;}
+:root[data-host='desktop'] [data-kai-pane='drama'] .kai-drama-tools button {color:var(--tsugi-ink);text-shadow:0 1px 5px #000;}
+@media(max-width:760px){
+  :root[data-host='desktop'] [data-kai-pane='drama'] .tsugi-drama-jump {flex:0 0 100%;min-width:0;}
+  :root[data-host='desktop'] [data-kai-pane='drama'] .kai-drama-tools {flex:0 0 100%;gap:8px 16px;}
+  :root[data-host='desktop'] [data-kai-pane='anime'] .tsugi-anime-hub[data-anime-overview] > .tsugi-anime-hero {
+    min-height:calc(340px + var(--anime-chrome-height));padding-block-end:28px;
+  }
+  :root[data-host='desktop'] [data-kai-pane='discover'] .tsugi-discover-hero {padding-block-start:110px;}
+}

@@ -1,0 +1,187 @@
+/* Music Player Settings is the visual reference. The same materials can be
+   used in a page column, an inspector or a modal without changing their layout. */
+:root {
+  --tsugi-settings-canvas:var(--tsugi-canvas);
+  --tsugi-settings-panel:linear-gradient(145deg,color-mix(in srgb,var(--tsugi-ink) 8%,transparent),color-mix(in srgb,var(--tsugi-ink) 4%,transparent));
+  --tsugi-settings-rim:color-mix(in srgb,var(--tsugi-ink) 11%,transparent);
+  --tsugi-settings-lip:inset 0 1px 0 color-mix(in srgb,var(--tsugi-ink) 5%,transparent);
+  --tsugi-settings-control:linear-gradient(165deg,color-mix(in srgb,var(--tsugi-ink) 13%,transparent),color-mix(in srgb,var(--tsugi-ink) 6%,transparent));
+  --tsugi-settings-radius:17px;
+  --tsugi-settings-control-radius:9px;
+  --tsugi-settings-inset:clamp(12px,2vw,18px);
+  --tsugi-settings-gap:10px;
+}
+:root[data-host='desktop'] .tsugi-settings-surface {
+  min-inline-size:0;
+  color:var(--tsugi-ink);
+  overflow-wrap:anywhere;
+}
+:root[data-host='desktop'] .tsugi-settings-surface .tsugi-settings-section {
+  min-inline-size:0;
+  border:1px solid var(--tsugi-settings-rim);
+  border-radius:var(--tsugi-settings-radius);
+  background:var(--tsugi-settings-panel);
+  box-shadow:var(--tsugi-settings-lip);
+  padding:var(--tsugi-settings-inset);
+}
+:root[data-host='desktop'] .tsugi-settings-surface .tsugi-settings-section-header {
+  min-inline-size:0;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:var(--tsugi-ink);
+  text-wrap:balance;
+  font:var(--tsugi-type-subheader);
+  letter-spacing:var(--tsugi-tracking-header);
+}
+:root[data-host='desktop'] .tsugi-settings-surface .tsugi-settings-section-header > svg {
+  flex:none;
+  inline-size:18px;
+  block-size:18px;
+}
+.tsugi-settings-row { min-inline-size:0; }
+:root[data-host='desktop'] .tsugi-settings-surface .tsugi-settings-inset {
+  min-inline-size:0;
+  border:1px solid var(--tsugi-settings-rim);
+  border-radius:var(--tsugi-settings-control-radius);
+  background:var(--tsugi-settings-control);
+  box-shadow:var(--tsugi-settings-lip);
+}
+:root[data-host='desktop'] .tsugi-settings-surface :is(button,input,select,textarea,summary,a):focus-visible {
+  outline:2px solid var(--tsugi-focus,var(--tsugi-accent));
+  outline-offset:2px;
+}
+:root[data-host='desktop'] .tsugi-settings-surface [data-tsugi-search='compact']:not([hidden]) {
+  --tsugi-search-compact-height:44px;
+  background:var(--tsugi-settings-control);
+  border-color:var(--tsugi-settings-rim);
+  animation:none;
+}
+:root[data-host='desktop'] .tsugi-settings-surface [data-tsugi-search='compact']:focus-within {
+  border-color:color-mix(in srgb,var(--tsugi-ink) 24%,var(--tsugi-settings-rim));
+}
+/* Keep the OS choice and its typeahead; the shared native-indicator rule
+   paints the settings variant rather than replacing it with a custom menu. */
+:root[data-host='desktop'] .tsugi-settings-surface select.tsugi-menu-select {
+  --tsugi-select-indicator:radial-gradient(circle,currentColor 1.2px,transparent 1.55px),
+    radial-gradient(circle,currentColor 1.2px,transparent 1.55px),
+    radial-gradient(circle,currentColor 1.2px,transparent 1.55px),var(--tsugi-settings-control);
+  --tsugi-select-indicator-size:3px 4px,3px 4px,3px 4px,100% 100%;
+  --tsugi-select-dot-position:right 12px center,right 17px center,right 22px center,center;
+  --tsugi-select-inline-end:35px;
+  min-block-size:44px;
+  padding-inline-start:12px;
+  border-radius:var(--tsugi-settings-control-radius);
+  border:1px solid var(--tsugi-settings-rim);
+}
+/* The CSS compiler lowers :dir(rtl) to locale selectors. Also honor an
+   explicitly directed settings field or application shell in the desktop app. */
+:root[data-host='desktop'] .tsugi-settings-surface select.tsugi-menu-select:is([dir='rtl'],:dir(rtl)):not([dir='ltr']),
+:root[data-host='desktop'][dir='rtl'] .tsugi-settings-surface select.tsugi-menu-select:not([dir='ltr']) {
+  --tsugi-select-dot-position:left 12px center,left 17px center,left 22px center,center;
+}
+:root[data-host='desktop'] .tsugi-settings-surface select option,
+:root[data-host='desktop'] .tsugi-settings-surface select optgroup {
+  background:var(--tsugi-settings-canvas);
+  color:var(--tsugi-ink);
+}
+/* Only semantic binary preferences use the switch treatment; language and
+   multi-select checkboxes stay checkboxes visually as well as semantically. */
+:root[data-host='desktop'] input.tsugi-settings-switch[type='checkbox'] {
+  appearance:none;
+  display:inline-block;
+  position:relative;
+  flex:none;
+  inline-size:36px;
+  block-size:21px;
+  margin:0;
+  border:1px solid var(--tsugi-switch-rim);
+  border-radius:999px;
+  color:var(--tsugi-switch-thumb-off);
+  cursor:pointer;
+}
+:root[data-host='desktop'] input.tsugi-settings-switch[type='checkbox']:checked {
+  color:white;
+  border-color:transparent;
+}
+.tsugi-settings-switch::before {
+  content:'';
+  position:absolute;
+  inline-size:15px;
+  block-size:15px;
+  inset-block:2px;
+  inset-inline-start:2px;
+  border-radius:50%;
+  background:currentColor;
+}
+.tsugi-settings-switch:checked::before {translate:15px 0}
+[dir='rtl'] .tsugi-settings-switch:checked::before {translate:-15px 0}
+.tsugi-settings-switch:disabled {opacity:.55;cursor:default}
+.tsugi-settings-skeleton {display:grid;min-inline-size:0;gap:6px;}
+.tsugi-settings-skeleton > i {
+  display:block;
+  min-block-size:42px;
+  border:1px solid var(--tsugi-settings-rim);
+  border-radius:var(--tsugi-settings-control-radius);
+  background:var(--tsugi-settings-control);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tsugi-settings-switch::before {transition:translate 165ms var(--tsugi-feedback-ease,ease-out);}
+  .tsugi-settings-switch:focus:checked::before {animation:tsugi-switch-on 220ms var(--tsugi-feedback-ease,ease-out);}
+  .tsugi-settings-switch:focus:not(:checked)::before {animation:tsugi-switch-off 220ms var(--tsugi-feedback-ease,ease-out);}
+  .tsugi-settings-search-expand:not(:focus-within) [data-tsugi-search='compact']:not([hidden]) {
+    animation:tsugi-settings-search-open 165ms var(--tsugi-feedback-ease,ease-out);
+  }
+  @keyframes tsugi-settings-search-open {
+    from {opacity:.6;clip-path:inset(0 26% 0 0 round 999px)}
+    to {opacity:1;clip-path:inset(0 0 0 0 round 999px)}
+  }
+  [dir='rtl'] .tsugi-settings-search-expand:not(:focus-within) [data-tsugi-search='compact']:not([hidden]) {
+    animation-name:tsugi-settings-search-open-rtl;
+  }
+  @keyframes tsugi-settings-search-open-rtl {
+    from {opacity:.6;clip-path:inset(0 0 0 26% round 999px)}
+    to {opacity:1;clip-path:inset(0 0 0 0 round 999px)}
+  }
+  .tsugi-settings-skeleton > i {animation:tsugi-settings-skeleton-breathe 1.25s ease-in-out infinite alternate;}
+  @keyframes tsugi-settings-skeleton-breathe {from{opacity:.57}to{opacity:1}}
+  [data-settings-handoff='ready'] {animation:tsugi-settings-content-arrive 175ms var(--tsugi-feedback-ease,ease-out);}
+  @keyframes tsugi-settings-content-arrive {from{opacity:.62}to{opacity:1}}
+}
+@media (forced-colors:active) {
+  :root[data-host='desktop'] .tsugi-settings-surface :is(.tsugi-settings-section,.tsugi-settings-inset) {
+    border-color:CanvasText; background:Canvas; box-shadow:none;
+  }
+  :root[data-host='desktop'] .tsugi-settings-surface select.tsugi-menu-select,
+  :root[data-host='desktop'] input.tsugi-settings-switch[type='checkbox'] {
+    appearance:auto; forced-color-adjust:auto;
+  }
+  .tsugi-settings-switch::before {content:none}
+}
+
+/* A single 44px dismissal target for the equivalent settings headers.
+   Native chrome, search clearing and in-row remove buttons are not headers. */
+:root[data-host='desktop'] :is(.tsugi-settings-surface,.tsugi-settings-sheet.tsugi-settings-surface) :is(
+  .tsugi-intro-masthead,.tsugi-player-settings-head,.tsugi-source-title,
+  .tsugi-reader-preferences-header,.tsugi-reader-settings-title,.tsugi-reader-desk-settings-header,.ph
+) > button[data-focus='own'] {
+  display:grid;
+  place-items:center;
+  flex:none;
+  inline-size:44px;
+  block-size:44px;
+  min-inline-size:44px;
+  min-block-size:44px;
+  padding:0;
+}
+:root[data-host='desktop'] :is(.tsugi-settings-surface,.tsugi-settings-sheet.tsugi-settings-surface) :is(
+  .tsugi-intro-masthead,.tsugi-player-settings-head,.tsugi-source-title,
+  .tsugi-reader-preferences-header,.tsugi-reader-settings-title,.tsugi-reader-desk-settings-header,.ph
+) > button[data-focus='own'] > svg {
+  inline-size:18px;
+  block-size:18px;
+}
+
+:root[data-host='desktop'] .tsugi-settings-surface :is(.tsugi-source-title,.tsugi-player-settings-head) > button[data-focus='own']:focus-visible {
+  outline:2px solid var(--tsugi-field-focus,var(--tsugi-accent));outline-offset:-2px;box-shadow:none;
+}

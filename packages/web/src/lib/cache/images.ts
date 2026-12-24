@@ -94,7 +94,7 @@ export function useSavedSrc(
   src: string | undefined,
   wanted: boolean
 ): string | undefined {
-  const on = useArtworkSaved();
+  const on = useArtworkSaved() && !src?.startsWith('http://tsugi-addon-art.localhost/poster/');
   const known = src && on ? urls.get(src)?.src : undefined;
   const [found, setFound] = React.useState<{ src: string; url: string }>();
   React.useEffect(() => {

@@ -1,5 +1,6 @@
 import { hiddenInputStyles } from '../input';
 import { Popover } from '../popover';
+import * as SwitchPrimitive from '@radix-ui/react-switch';
 import { cva, VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 import {
@@ -22,6 +23,8 @@ export const SwitchAnatomy = defineStyleAnatomy({
     [
       'UI-Switch__root',
       'peer inline-flex shrink-0 cursor-pointer items-center rounded-full border transition-colors',
+      'h-[var(--switch-height)] w-[var(--switch-width)] [padding-inline:calc((var(--switch-height)_-_var(--switch-thumb))_/_2_-_1px)]',
+      '[--switch-travel:calc(var(--switch-width)_-_var(--switch-height))]',
       'disabled:cursor-not-allowed data-[disabled=true]:opacity-50',
       'outline-none focus-visible:outline-none focus-visible:ring-1 ring-offset-1 ring-offset-[--background] focus-visible:ring-white/40',
       'data-[state=unchecked]:bg-gray-200 dark:data-[state=unchecked]:bg-gray-900', // Unchecked
@@ -32,9 +35,9 @@ export const SwitchAnatomy = defineStyleAnatomy({
     {
       variants: {
         size: {
-          sm: 'h-[1.02rem] w-8',
-          md: 'h-[1.3rem] w-9',
-          lg: 'h-7 w-14',
+          sm: '[--switch-height:1rem] [--switch-width:2rem] [--switch-thumb:.75rem]',
+          md: '[--switch-height:1.25rem] [--switch-width:2.25rem] [--switch-thumb:1rem]',
+          lg: '[--switch-height:1.75rem] [--switch-width:3.5rem] [--switch-thumb:1.25rem]',
         },
       },
       defaultVariants: {
@@ -53,26 +56,12 @@ export const SwitchAnatomy = defineStyleAnatomy({
       side: 'left',
     },
   }),
-  thumb: cva(
-    [
-      'UI-Switch__thumb',
-      'pointer-events-none block rounded-full data-[state=checked]:bg-white shadow-lg ring-0 transition-transform',
-      'data-[state=unchecked]:translate-x-[0.15rem] data-[state=unchecked]:bg-white/50',
-      'rtl:data-[state=unchecked]:-translate-x-[0.15rem]',
-    ],
-    {
-      variants: {
-        size: {
-          sm: 'h-3 w-3 data-[state=checked]:translate-x-[1.05rem] rtl:data-[state=checked]:-translate-x-[1.05rem]',
-          md: 'h-4 w-4 data-[state=checked]:translate-x-[1.05rem] rtl:data-[state=checked]:-translate-x-[1.05rem]',
-          lg: 'h-5 w-5 data-[state=checked]:translate-x-[1.9rem] rtl:data-[state=checked]:-translate-x-[1.9rem]',
-        },
-      },
-      defaultVariants: {
-        size: 'md',
-      },
-    }
-  ),
+  thumb: cva([
+    'UI-Switch__thumb',
+    'pointer-events-none block size-[var(--switch-thumb)] shrink-0 rounded-full ring-0 transition-transform',
+    'data-[state=unchecked]:bg-white/50 data-[state=checked]:bg-white',
+    'data-[state=checked]:translate-x-[var(--switch-travel)] rtl:data-[state=checked]:-translate-x-[var(--switch-travel)]',
+  ]),
   label: cva([
     'UI-Switch__label',
     'relative font-normal text-sm',
@@ -89,8 +78,14 @@ export type SwitchProps = BasicFieldOptions &
   VariantProps<typeof SwitchAnatomy.root> &
   VariantProps<typeof SwitchAnatomy.container> &
   Omit<
-    React.ComponentPropsWithoutRef<'button'>,
-    'value' | 'disabled' | 'defaultValue'
+    React.ComponentPropsWithoutRef<typeof SwitchPrimitive.Root>,
+    | 'value'
+    | 'checked'
+    | 'disabled'
+    | 'required'
+    | 'defaultValue'
+    | 'defaultChecked'
+    | 'onCheckedChange'
   > & {
     /**
      * Whether the switch is checked
@@ -125,7 +120,6 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         defaultValue,
         inputRef,
         side,
-        onClick,
         ...rest
       },
       { label, moreHelp, ...basicFieldProps },
@@ -155,7 +149,6 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
     }, [controlledValue]);
 
     const row = side === 'right';
-    const state = _value ? 'checked' : 'unchecked';
     return (
       <BasicField
         {...basicFieldProps}
@@ -170,13 +163,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         fieldHelpTextClass={cn('')}
       >
         <div className={cn(SwitchAnatomy.container({ side }), containerClass)}>
-          {/* A plain button: Radix's switch mounts a form input it then
-              drops, which renders every switch twice. */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={!!_value}
-            data-state={state}
+          <SwitchPrimitive.Root
             ref={mergeRefs([buttonRef, ref])}
             id={basicFieldProps.id}
             data-nav-card={row || undefined}
@@ -191,17 +178,15 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
             data-disabled={basicFieldProps.disabled}
             data-readonly={basicFieldProps.readonly}
             data-error={!!basicFieldProps.error}
+            checked={_value}
+            onCheckedChange={handleOnValueChange}
+            defaultChecked={defaultValue}
             {...rest}
-            onClick={(event) => {
-              onClick?.(event);
-              if (!event.defaultPrevented) handleOnValueChange(!_value);
-            }}
           >
-            <span
-              data-state={state}
-              className={cn(SwitchAnatomy.thumb({ size }), thumbClass)}
+            <SwitchPrimitive.Thumb
+              className={cn(SwitchAnatomy.thumb(), thumbClass)}
             />
-          </button>
+          </SwitchPrimitive.Root>
           <div className="flex flex-1"></div>
           {!!label && (
             <div className="flex items-center gap-1">

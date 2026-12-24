@@ -23,7 +23,6 @@ export type TaskCategory =
   | 'templates'
   | 'analytics'
   | 'usenet'
-  | 'torrent'
   | 'community'
   | 'jellyfin';
 

@@ -14,7 +14,6 @@ import { Switch } from '@aiostreams/ui/switch';
 import { Select } from '@aiostreams/ui/select';
 import { Combobox } from '@aiostreams/ui/combobox';
 import { cn } from '@aiostreams/ui/core/styling';
-import { tvLayout } from '@/lib/device';
 import {
   settings,
   useSetting,
@@ -25,9 +24,10 @@ import {
 } from '@/lib/settings';
 import { canRefract } from '@/components/shell/glass-surface';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
+import { currentHost } from '@/lib/hosts';
+import { GlobalAppearanceSettings } from '@/components/shell/global-settings';
 import { focusOn, keyboardFocus } from '@/lib/input';
-import { SettingsCard } from './_components/settings-card';
-import { CssItems } from './_components/css-items';
+import { SettingsCard, LocalWatchSettings } from './_components/settings-card';
 import { Anchor } from '@/components/anchor';
 import { DOCS_URL } from './_components/common';
 
@@ -50,6 +50,7 @@ const presetName = (name: string) =>
   })[name] ?? name;
 
 export function ThemeSection() {
+  const localWatch = React.useContext(LocalWatchSettings);
   const [colors, setColors] = useSetting(settings.theme.colors);
   const [css, setCss] = useSetting(settings.theme.customCss);
   const [serverCss, setServerCss] = useSetting(settings.theme.serverCss);
@@ -107,9 +108,11 @@ export function ThemeSection() {
     });
     pending.current = { id, previous };
   };
+  if (localWatch) return <GlobalAppearanceSettings />;
   return (
     <>
       <SettingsCard name="colours" title={t`Colours`} holds="profile">
+        {currentHost().name === 'desktop' ? <GlobalAppearanceSettings /> : <>
         <div className="space-y-2">
           <p className="text-sm font-semibold">
             <Trans>Presets</Trans>
@@ -148,7 +151,7 @@ export function ThemeSection() {
           </div>
         </div>
         <ColorInput
-          picker={!tvLayout()}
+          picker={!currentHost().tv}
           swatches={THEME_PRESETS.map((p) => ({
             value: p.accent,
             name: presetName(p.name),
@@ -159,7 +162,7 @@ export function ThemeSection() {
           onValueChange={(value) => pick({ accent: value, background })}
         />
         <ColorInput
-          picker={!tvLayout()}
+          picker={!currentHost().tv}
           swatches={THEME_PRESETS.map((p) => ({
             value: p.background,
             name: presetName(p.name),
@@ -169,6 +172,7 @@ export function ThemeSection() {
           value={background}
           onValueChange={(value) => pick({ accent, background: value })}
         />
+        </>}
         <Combobox
           multiple
           label={t`Background from artwork`}
@@ -218,7 +222,6 @@ export function ThemeSection() {
             onValueChange={setServerCss}
           />
         )}
-        <CssItems />
         <Textarea
           data-ui="custom-css-editor"
           label={t`Custom CSS`}

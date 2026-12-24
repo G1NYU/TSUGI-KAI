@@ -251,8 +251,7 @@ function subtitleIn(
       stream = sorted.find(
         (s) =>
           !flag(s, 'IsExternal') &&
-          (flag(s, 'IsDefault') || flag(s, 'IsForced')) &&
-          matches(s, preferred)
+          (flag(s, 'IsDefault') || flag(s, 'IsForced'))
       );
       break;
     // Audio in any of the user's languages needs no more than forced lines.
@@ -281,14 +280,11 @@ function defaultSubtitle(
 ): number {
   if (prefs.subtitleMode === 'None') return -1;
   const languages = known(prefs.subtitleLanguages.map(canonical));
-  const tries = languages.map((language) => [language]);
-  // Default takes a flagged track in any language once none of the user's has one.
-  if (!tries.length || prefs.subtitleMode === 'Default') tries.push([]);
-  for (const preferred of tries) {
+  for (const language of languages.length ? languages : [undefined]) {
     const index = subtitleIn(
       streams,
       prefs,
-      preferred,
+      language ? [language] : [],
       languages,
       audioLanguage
     );

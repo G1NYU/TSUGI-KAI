@@ -10,7 +10,6 @@ const TRUSTED_EXTERNAL_PRESETS = new Set([
   'stremthruStore',
   'debridio',
   'meteor',
-  'ilCorsaroViola',
 ]);
 
 function originOf(url: string | undefined): string | undefined {

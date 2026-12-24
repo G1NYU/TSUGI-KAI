@@ -1,0 +1,68 @@
+/* Reference: short rolling status capsule, rounded track, real stage labels.
+   Passive media/reading meters retain their density and accent identity. */
+:where(:root[data-host='desktop']) progress {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--tsugi-line);
+}
+:where(:root[data-host='desktop']) progress::-webkit-progress-bar { border-radius: 999px; background:var(--tsugi-line); }
+:where(:root[data-host='desktop']) progress::-webkit-progress-value { border-radius: 999px; background:var(--tsugi-accent); }
+:where(:root[data-host='desktop']) progress::-moz-progress-bar { border-radius: 999px; background:var(--tsugi-accent); }
+.tsugi-task-progress, .tsugi-staged-progress {
+  --job-track: color-mix(in srgb, var(--tsugi-ink, #eeeeee) 15%, transparent);
+  --job-fill: var(--tsugi-ink, #eeeeee);
+  --job-pill-ink: var(--tsugi-canvas, #101014);
+  min-width: 0;
+  width: 100%;
+}
+.tsugi-progress-head { height: 28px; position: relative; margin-bottom: 6px; }
+.tsugi-progress-pill {
+  position: absolute; top: 0; display: inline-flex; align-items: center; gap: 6px;
+  max-width: 100%; min-width: 0; height: 28px; padding: 0 10px;
+  border-radius: 999px; background: var(--job-fill); color: var(--job-pill-ink);
+  font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden;
+  transition: inset-inline-start .32s cubic-bezier(.22,1,.36,1), transform .32s cubic-bezier(.22,1,.36,1);
+}
+.tsugi-progress-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; animation: tsugi-progress-label-in .32s cubic-bezier(.22,1,.36,1); }
+.tsugi-progress-percent { flex-shrink: 0; opacity: .8; font-variant-numeric: tabular-nums; }
+@keyframes tsugi-progress-label-in { from { transform:translateY(100%); opacity:0; } to { transform:translateY(0); opacity:1; } }
+.tsugi-stage-track { block-size: 8px; position: relative; }
+.tsugi-stage-segments { position: absolute; inset: 0; display: flex; gap: 3px; }
+.tsugi-stage-segments > span { flex: 1 1 0; min-width: 0; border-radius: 999px; background: var(--job-track); overflow: hidden; position: relative; }
+.tsugi-stage-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: var(--job-fill); transition: inline-size .32s cubic-bezier(.22,1,.36,1); }
+.tsugi-stage-pulse { position: absolute; inset-block: 0; inset-inline-start: 0; width: 26%; border-radius: 999px; background: var(--job-fill); animation: tsugi-stage-scan 1.4s ease-in-out infinite alternate; }
+@keyframes tsugi-stage-scan { to { transform: translateX(285%); } }
+.tsugi-stage-labels { display: flex; gap: 3px; margin: 7px 0 0; padding: 0; list-style: none; }
+.tsugi-stage-labels > li { flex: 1 1 0; min-width: 0; font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--tsugi-muted); overflow-wrap: anywhere; }
+.tsugi-stage-labels > li[data-stage-state='active'] { color: var(--tsugi-ink); }
+.tsugi-stage-labels > li[data-stage-state='complete'] { color: var(--tsugi-accent); }
+:root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track {
+  display:block; appearance:none; width:100%; max-width:none; height:8px; margin:0;
+  border:0; border-radius:999px; background:var(--job-track); overflow:hidden;
+}
+:root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-webkit-progress-bar { background:var(--job-track); border-radius:999px; }
+:root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-webkit-progress-value { background:var(--job-fill); border-radius:999px; transition:width .32s cubic-bezier(.22,1,.36,1); }
+:root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-moz-progress-bar { background:var(--job-fill); border-radius:999px; }
+:root[data-host='desktop'] .tsugi-task-progress[data-state='running'] progress.tsugi-task-track:indeterminate { background:var(--job-track); }
+:root[data-host='desktop'] .tsugi-task-progress[data-state='running'] progress.tsugi-task-track:indeterminate::-webkit-progress-bar { background:linear-gradient(90deg,transparent 0 38%,var(--job-fill) 38% 62%,transparent 62% 100%) 0 0 / 160% 100%,var(--job-track); animation:tsugi-indeterminate 1.4s ease-in-out infinite alternate; }
+@supports (-webkit-appearance:none) {
+  :root[data-host='desktop'] .tsugi-task-progress:not([data-state='running']) progress.tsugi-task-track:indeterminate::-webkit-progress-bar { background:var(--job-track); }
+}
+@keyframes tsugi-indeterminate { to { background-position:100% 0; } }
+.tsugi-task-progress[data-state='error'], .tsugi-staged-progress[data-state='error'] { --job-fill: #a62838; --job-pill-ink: #fff; }
+.tsugi-task-progress[data-state='paused'],.tsugi-task-progress[data-state='queued'] { --job-fill: var(--tsugi-muted); }
+[data-ui='progress-bar'], [data-ui='progress-bar-fill'], .tsugi-hero-resume-progress, .tsugi-hero-resume-progress > span { border-radius: 999px; }
+@media(prefers-reduced-motion:reduce) {
+  .tsugi-progress-pill,.tsugi-stage-fill,:root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-webkit-progress-value {transition:none}
+  .tsugi-progress-label,.tsugi-stage-pulse, :root[data-host='desktop'] .tsugi-task-progress[data-state='running'] progress.tsugi-task-track:indeterminate::-webkit-progress-bar {animation:none}
+}
+@media(forced-colors:active) {
+  .tsugi-task-progress[data-state],.tsugi-staged-progress[data-state] {--job-fill:Highlight;--job-pill-ink:HighlightText;--job-track:Canvas}
+  .tsugi-progress-pill,.tsugi-stage-fill,.tsugi-stage-pulse {forced-color-adjust:none}
+  .tsugi-stage-segments>span, :root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track {border:1px solid CanvasText}
+  :root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-webkit-progress-value {background:Highlight;forced-color-adjust:none}
+}
+:root:not([data-host='desktop']) .tsugi-task-track { width:100%; height:8px; accent-color:var(--job-fill); }
+.tsugi-novel-batch-progress .tsugi-task-progress {max-width:320px}

@@ -1,0 +1,29 @@
+/* SynthKit: Lamp. Import after synthkit.css. */
+/* A light on the panel, sitting straight on the surface under it. The lens is a fixed size, a tenth of a cell, so a lamp
+   reads the same at any span; a ladder spaces its lenses evenly along its span. */
+.sk-lamp{display:flex;align-items:center;gap:calc(var(--_U) * .08);
+  --_lens:max(5px,calc(var(--_U) * .1))}
+.sk-lamp:not([data-count]):not(:has(.sk-lamp-label)){justify-content:center}
+.sk-lamp-lenses{display:flex;align-items:center;justify-content:center;flex:none}
+.sk-lamp[data-count]{justify-content:center}
+.sk-lamp[data-count] .sk-lamp-lenses{width:var(--_W);height:var(--_H);justify-content:space-evenly}
+.sk-lamp[data-count][data-orientation=vertical] .sk-lamp-lenses{flex-direction:column}
+
+/* the lens: unlit, its tone dark in a socket with a lit lower lip, so it reads on light and dark cases alike; lit, the
+   tone, with a darker ring and a pin of specular, and a soft spill of its tone onto the panel round it, centred on the
+   lens whatever the sun */
+.sk-lamp-lens{display:block;flex:none;width:var(--_lens);aspect-ratio:1;border-radius:50%;
+  background:color-mix(in oklab,color-mix(in oklab,var(--_pc,var(--sk-active)),#000 68%),var(--sk-core) 30%);
+  box-shadow:inset calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 2px rgba(0,0,0,.6),calc(var(--_sx) * .75px) calc(var(--_sy) * .75px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .6 * 100%),transparent)}
+.sk-lamp-lens[data-on]{background:var(--_pc,var(--sk-active));
+  box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--_pc,var(--sk-active)),#000 30%),inset calc(var(--_lx) * 1px) calc(var(--_ly) * 1px) 0 rgba(255,255,255,.55),
+    0 0 calc(var(--_lens) * .8) calc(var(--_lens) * .2) color-mix(in oklab,var(--_pc,var(--sk-active)) 53%,transparent),
+    0 0 calc(var(--_lens) * 3) calc(var(--_lens) * .5) color-mix(in oklab,var(--_pc,var(--sk-active)) 28%,transparent)}
+/* a bar lens, as in a level meter: as wide as the ladder allows across, a fifth of the lens tall along it */
+.sk-lamp[data-shape=bar] .sk-lamp-lens{aspect-ratio:auto;border-radius:max(1.5px,calc(var(--_lens) * .18))}
+.sk-lamp[data-shape=bar][data-orientation=vertical] .sk-lamp-lens{width:min(calc(var(--_W) * .6),calc(var(--_U) * .32));height:calc(var(--_lens) * .6)}
+.sk-lamp[data-shape=bar][data-orientation=horizontal] .sk-lamp-lens{height:min(calc(var(--_H) * .6),calc(var(--_U) * .32));width:calc(var(--_lens) * .6)}
+
+/* the printed name: print on the surface, in its ink */
+.sk-lamp-label{font:500 var(--_fs-lab)/1 var(--sk-font-print);font-stretch:var(--sk-font-print-width);letter-spacing:.06em;text-transform:uppercase;color:var(--sk-ink);opacity:.9;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

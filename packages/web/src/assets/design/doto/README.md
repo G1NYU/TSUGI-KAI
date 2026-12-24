@@ -1,0 +1,1 @@
+Doto is distributed under the enclosed SIL Open Font License. This static Latin subset uses the Google Fonts distribution's Doto at ROND=100 and wght=850 (OFL), with U+0020–024F preserved. Source: https://github.com/google/fonts/tree/main/ofl/doto

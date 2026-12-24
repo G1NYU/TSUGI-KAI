@@ -5,16 +5,14 @@ import {
   ParsedId,
   IdParser,
   BuiltinServiceId,
-  ServiceCapability,
   constants,
   encryptString,
   getSimpleTextHash,
-  usesCapability,
 } from '../../utils/index.js';
 import { config as appConfig } from '../../config/index.js';
 import {
   NZB,
-  Torrent,
+  UnprocessedTorrent,
   DebridFile,
   generatePlaybackUrl,
   FileInfo,
@@ -41,25 +39,13 @@ import { cleanTitle } from '../../parser/utils.js';
 
 const logger = createLogger('library');
 
-const LibrarySource = z.enum(['torrent', 'nzb']);
-type LibrarySource = z.infer<typeof LibrarySource>;
-
-const SOURCE_CAPABILITY: Record<LibrarySource, ServiceCapability> = {
-  torrent: 'torrents',
-  nzb: 'usenet',
-};
-
 export const LibraryAddonConfigSchema = BaseDebridConfigSchema.extend({
-  sources: z.array(LibrarySource).optional(),
+  sources: z.array(z.enum(['torrent', 'nzb'])).optional(),
   skipProcessing: z.boolean().optional(),
   showRefreshActions: z.array(z.enum(['catalog', 'stream'])).optional(),
   hideStreams: z.boolean().default(false).optional(),
 });
 export type LibraryAddonConfig = z.infer<typeof LibraryAddonConfigSchema>;
-
-type LibraryService = LibraryAddonConfig['services'][number] & {
-  sources: LibrarySource[];
-};
 
 export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
   readonly id = 'library';
@@ -67,30 +53,20 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
   readonly version = '1.0.0';
   readonly logger = logger;
 
-  /** Each service with the configured sources it is used for. */
-  private readonly services: LibraryService[];
-
   constructor(userData: LibraryAddonConfig, clientIp?: string) {
     super(userData, LibraryAddonConfigSchema, clientIp);
-    const sources = this.userData.sources?.length
-      ? this.userData.sources
-      : LibrarySource.options;
-    this.services = this.userData.services
-      .map((service) => ({
-        ...service,
-        sources: sources.filter((source) =>
-          usesCapability(service, SOURCE_CAPABILITY[source])
-        ),
-      }))
-      .filter((service) => service.sources.length > 0);
   }
 
   public override getManifest(): Manifest {
     const baseManifest = super.getManifest();
 
     const showRefresh = this.userData.showRefreshActions ?? ['catalog'];
-    const catalogs = buildCatalogs(this.services, showRefresh);
-    const idPrefixes = buildIdPrefixes(this.services);
+    const catalogs = buildCatalogs(
+      this.userData.services,
+      this.userData.sources,
+      showRefresh
+    );
+    const idPrefixes = buildIdPrefixes(this.userData.services);
 
     return {
       ...baseManifest,
@@ -144,7 +120,7 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
       LIBRARY_ID_PREFIX,
       ''
     ) as BuiltinServiceId;
-    const service = this.services.find((s) => s.id === serviceId);
+    const service = this.userData.services.find((s) => s.id === serviceId);
     if (!service) {
       logger.warn(
         `Received catalog request for ${serviceId} but it is not configured`
@@ -157,7 +133,7 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
       serviceId,
       service.credential,
       this.clientIp,
-      service.sources,
+      this.userData.sources ?? [],
       skip,
       sort,
       sortDirection,
@@ -169,7 +145,7 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
   public async getMeta(type: string, id: string): Promise<Meta> {
     const { serviceId, itemType, itemId } = parseLibraryId(id);
 
-    const service = this.services.find((s) => s.id === serviceId);
+    const service = this.userData.services.find((s) => s.id === serviceId);
     if (!service) {
       logger.warn(
         `Received meta request for ${serviceId} but it is not configured`
@@ -194,7 +170,7 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
             serviceId,
             service.credential,
             this.clientIp,
-            service.sources
+            this.userData.sources
           );
           return {
             id,
@@ -271,9 +247,13 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
       // Append refresh stream action if configured
       const showRefresh = this.userData.showRefreshActions ?? ['catalog'];
       if (showRefresh.includes('stream')) {
-        for (const service of this.services) {
+        for (const service of this.userData.services) {
           streams.push(
-            createRefreshStream(service.id, service.credential, service.sources)
+            createRefreshStream(
+              service.id,
+              service.credential,
+              this.userData.sources
+            )
           );
         }
       }
@@ -299,7 +279,7 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
 
     const { serviceId, itemType, itemId } = parseLibraryId(metaId);
 
-    const service = this.services.find((s) => s.id === serviceId);
+    const service = this.userData.services.find((s) => s.id === serviceId);
     if (!service) {
       logger.warn(
         `Received stream request for ${serviceId} but it is not configured`
@@ -432,8 +412,8 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
     for (const torrent of torrents) {
       const serviceId = torrent.indexer as BuiltinServiceId | undefined;
       const service = serviceId
-        ? this.services.find((s) => s.id === serviceId)
-        : this.services[0];
+        ? this.userData.services.find((s) => s.id === serviceId)
+        : this.userData.services[0];
       if (!service) continue;
 
       const serviceMeta = constants.SERVICE_DETAILS[service.id];
@@ -473,8 +453,8 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
     for (const nzb of nzbs) {
       const serviceId = nzb.indexer as BuiltinServiceId | undefined;
       const service = serviceId
-        ? this.services.find((s) => s.id === serviceId)
-        : this.services[0];
+        ? this.userData.services.find((s) => s.id === serviceId)
+        : this.userData.services[0];
       if (!service) continue;
 
       const serviceMeta = constants.SERVICE_DETAILS[service.id];
@@ -516,9 +496,13 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
     // Add refresh stream action if configured
     const showRefresh = this.userData.showRefreshActions ?? ['catalog'];
     if (showRefresh.includes('stream')) {
-      for (const service of this.services) {
+      for (const service of this.userData.services) {
         streams.push(
-          createRefreshStream(service.id, service.credential, service.sources)
+          createRefreshStream(
+            service.id,
+            service.credential,
+            this.userData.sources
+          )
         );
         streamServiceIds.push(undefined);
       }
@@ -529,27 +513,32 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
     return [...proxied.streams, ...proxied.errorStreams];
   }
 
-  public preWarmCaches(): void {
-    preWarmLibraryCaches(this.services, this.clientIp);
-  }
-
-  private servicesFor(source: LibrarySource): LibraryService[] {
-    return this.services.filter((service) => service.sources.includes(source));
-  }
-
-  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
-    const services = this.servicesFor('torrent');
-    if (services.length === 0) return [];
+  protected async _searchTorrents(
+    parsedId: ParsedId
+  ): Promise<UnprocessedTorrent[]> {
+    const sources = this.userData.sources;
+    if (sources && sources.length > 0 && !sources.includes('torrent'))
+      return [];
     const metadata = await this.getSearchMetadata();
     if (!metadata.primaryTitle) return [];
-    return searchTorrents(services, metadata, parsedId, this.clientIp);
+    return searchTorrents(
+      this.userData.services,
+      metadata,
+      parsedId,
+      this.clientIp
+    );
   }
 
   protected async _searchNzbs(parsedId: ParsedId): Promise<NZB[]> {
-    const services = this.servicesFor('nzb');
-    if (services.length === 0) return [];
+    const sources = this.userData.sources;
+    if (sources && sources.length > 0 && !sources.includes('nzb')) return [];
     const metadata = await this.getSearchMetadata();
     if (!metadata.primaryTitle) return [];
-    return searchNzbs(services, metadata, parsedId, this.clientIp);
+    return searchNzbs(
+      this.userData.services,
+      metadata,
+      parsedId,
+      this.clientIp
+    );
   }
 }

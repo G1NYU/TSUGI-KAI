@@ -2,22 +2,21 @@ import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { BiCheck, BiPlay } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
-import { onScreenSoon, useNear } from '@/hooks/use-in-view';
+import { onScreen, useNear } from '@/hooks/use-in-view';
 import {
   artworkKey,
   drawnArtwork,
   holdArtwork,
-  markShown,
   onDrawn,
-  wasShown,
 } from '@/lib/artwork/drawn';
 import { canShrink, shrinkArtwork } from '@/lib/artwork/shrink';
+import { currentHost } from '@/lib/hosts';
 import { drawnRatio } from '@/lib/artwork/urls';
-import { tvLayout } from '@/lib/device';
 import { settings, useSetting } from '@/lib/settings';
 import { CachedImage } from '@/components/cached-image';
 import { Anchor } from '@/components/anchor';
-import { useLatest } from '@/hooks/use-latest';
+import { CardContextMenu,type CardContextAction,type CardContextActions } from './card-context-menu';
+import { CachedPosterArtwork } from './cached-poster-artwork';
 
 type Sources = string | string[] | null;
 
@@ -32,7 +31,7 @@ interface Box {
 
 function deviceSize(entry: ResizeObserverEntry) {
   // The device-pixel box leaves out a TV's fit to its screen.
-  const box = !tvLayout() && entry.devicePixelContentBoxSize?.[0];
+  const box = !currentHost().tv && entry.devicePixelContentBoxSize?.[0];
   const ratio = drawnRatio();
   return box
     ? { width: box.inlineSize, height: box.blockSize }
@@ -89,6 +88,9 @@ function decoded(src: string): Promise<void> {
 const firstOf = (sources: Sources) =>
   (Array.isArray(sources) ? sources[0] : sources) ?? undefined;
 
+// Only the latest Continue Watching lead needs its successful fallback on remount.
+let resumeImage:{key:string;url:string}|undefined;
+
 /** A list is tried in order, moving on when an image fails to load. */
 export function Artwork({
   src,
@@ -96,7 +98,11 @@ export function Artwork({
   className,
   own,
   standIn,
-  onShown,
+  eager = false,
+  highPriority = false,
+  cataloguePoster = false,
+  nativeImage = false,
+  resumeKey,
 }: {
   src: ArtworkSource;
   alt: string;
@@ -104,24 +110,30 @@ export function Artwork({
   /** How many leading sources are the item's own, `standIn` covering the rest. */
   own?: number;
   standIn?: React.ReactNode;
-  /** Once its picture shows, or it knows it has none. */
-  onShown?: () => void;
+  /** Large, immediately visible artwork must not wait for a lazy card measurement. */
+  eager?: boolean;
+  highPriority?: boolean;
+  cataloguePoster?: boolean;
+  /** Use browser-native lazy decode for a fixed URL, without measuring/shrinking it. */
+  nativeImage?: boolean;
+  resumeKey?: string;
 }) {
   const [box, measure] = useBox();
   const resolved =
     typeof src === 'function' ? (box ? src(box.width) : undefined) : src;
-  const sources = Array.isArray(resolved)
+  const candidates = Array.isArray(resolved)
     ? resolved
     : resolved
       ? [resolved]
       : [];
+  const [previous]=React.useState(()=>resumeKey && resumeImage?.key===resumeKey ? resumeImage.url : undefined);
+  const restored=previous !== undefined && candidates.includes(previous);
+  const sources=restored ? [previous,...candidates.filter(url=>url!==previous)] : candidates;
   const key = sources.join('|');
-  const [first] = React.useState(() =>
-    firstOf(typeof src === 'function' ? src(1) : src)
-  );
   // What an earlier card drew of the image, shown before this one is measured,
   // so a page built again shows its artwork at once.
   const [early] = React.useState(() => {
+    const first = firstOf(typeof src === 'function' ? src(1) : src);
     const kept = first ? drawnArtwork(first) : undefined;
     return kept && first ? { key: artworkKey(first), src: kept.src } : null;
   });
@@ -129,42 +141,32 @@ export function Artwork({
   // cached image can finish loading before.
   const [failed, setFailed] = React.useState({ key: '', count: 0 });
   const attempt = failed.key === key ? failed.count : 0;
-  const [loadedKey, setLoadedKey] = React.useState(
-    () => early?.key ?? (first && wasShown(first) ? artworkKey(first) : null)
-  );
-  // Drawn here, rather than shown before at another size.
-  const [readyKey, setReadyKey] = React.useState(() => early?.key ?? null);
+  const [loadedKey, setLoadedKey] = React.useState(early?.key ?? null);
   // Loaded out of sight, it shows at once: a fade nobody sees still costs frames.
   const [unseen, setUnseen] = React.useState(false);
   const [plain, setPlain] = React.useState<string | null>(null);
   const current = sources[attempt];
   const currentKey = current && artworkKey(current);
   const loaded = currentKey ? loadedKey === currentKey : !!early;
-  const settled =
-    (currentKey ? readyKey === currentKey : !!early) ||
-    (resolved !== undefined && !current);
-  const shown = useLatest(onShown);
-  React.useEffect(() => {
-    if (settled) shown.current?.();
-  }, [settled, shown]);
   const onLoad = (el: Element | null) => {
-    if (!current || !currentKey) return;
-    markShown(current);
-    const show = (seen: boolean) => {
-      setUnseen(!seen);
-      setLoadedKey(currentKey);
-      setReadyKey(currentKey);
-    };
-    if (el) onScreenSoon(el, show);
-    else show(true);
+    if (!currentKey) return;
+    if(resumeKey && current)resumeImage={key:resumeKey,url:current};
+    setUnseen(!!el && !onScreen(el));
+    setLoadedKey(currentKey);
   };
+  // Fixed images already know their box. Reveal their decoded pixels without
+  // a synchronous geometry read and another React update for every image.
+  const nativeFixed = nativeImage && typeof src !== 'function';
+  const direct = nativeFixed || (cataloguePoster && !eager && typeof src !== 'function' &&
+    current?.startsWith('http://tsugi-addon-art.localhost/poster/'));
   const imageClass = cn(
     // A focus's scale keeps up with focus; a loaded image fades in slower.
     'absolute inset-0 h-full w-full object-cover [transition-duration:250ms,300ms]',
-    unseen ? 'transition-[transform]' : 'transition-[transform,opacity]',
-    // Scaled at rest too: gaining or losing a transform costs a layout, changing one doesn't.
-    'scale-100',
-    loaded ? 'opacity-100' : 'opacity-0',
+    direct || unseen || restored ? 'transition-[transform]' : 'transition-[transform,opacity]',
+    // Shrunk art can keep its focus scale ready. A fixed, flat image does
+    // not need its own transform/stacking context at rest.
+    !nativeFixed && 'scale-100',
+    !direct && (loaded ? 'opacity-100' : 'opacity-0'),
     className
   );
   // Laid out empty first when the URL waits on the drawn width.
@@ -187,7 +189,7 @@ export function Artwork({
   }
   return (
     <>
-      {canShrink && plain !== current ? (
+      {!nativeFixed && !eager && canShrink && plain !== current && !current?.startsWith('http://tsugi-addon-art.localhost/poster/') ? (
         <ShrunkImage
           src={current}
           early={early?.src}
@@ -200,14 +202,23 @@ export function Artwork({
         />
       ) : (
         <CachedImage
-          ref={measure}
+          key={direct ? current : undefined}
+          style={direct ? { opacity: 0 } : undefined}
+          // Protected fixed-URL catalogue posters never use the shrink worker.
+          // Preserve the established measurement lifecycle for all other artwork,
+          // including the eager spotlight leads and width-dependent sources.
+          ref={nativeFixed || (!eager && typeof src !== 'function' && current?.startsWith('http://tsugi-addon-art.localhost/poster/')) ? undefined : measure}
           data-ui="artwork"
           src={current}
           alt={alt}
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={highPriority ? "high" : undefined}
           decoding="async"
           draggable={false}
-          onLoad={(e) => onLoad(e.currentTarget)}
+          onLoad={(e) => {
+            if (direct) e.currentTarget.style.opacity = '1';
+            else onLoad(e.currentTarget);
+          }}
           onError={() =>
             setFailed((f) => ({
               key,
@@ -375,7 +386,7 @@ export function WatchedMark() {
   return (
     <span
       data-ui="watched-badge"
-      className="absolute end-2 top-2 z-[2] flex size-6 items-center justify-center rounded-full bg-brand-500 text-white shadow"
+      className="absolute end-2 top-2 z-[2] flex size-6 items-center justify-center rounded-full bg-brand-500 text-white shadow tsugi-watched-badge"
     >
       <BiCheck className="text-lg" />
     </span>
@@ -391,16 +402,36 @@ const SHAPE_CLASS: Record<CardShape, string> = {
 };
 
 export interface PosterCardProps {
-  href: string;
+  /** Keep deferred art empty so a far shelf doesn't construct image work. */
+  hideArtwork?: boolean;
+  cataloguePoster?: boolean;
+  nativeArtwork?: boolean;
+  contextActions?: CardContextActions;
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
   shape?: CardShape;
   image: ArtworkSource;
+  /** A lead card can load before the shelf's near-screen artwork check. */
+  priorityArtwork?: boolean;
   title: string;
+  /** Optional disambiguation when several cards display the same title. */
+  accessibleTitle?: string;
+  /** Only look up images already available locally; never fetch these URLs. */
+  cachedArtwork?: string[];
   subtitle?: string;
   itemType?: string;
   watched?: boolean;
   favourite?: boolean;
   /** Episodes left to watch, for a show. */
   unwatched?: number;
+  badge?: React.ReactNode;
+  /** A group of artwork badges that can wrap within the poster. */
+  artworkBadges?: React.ReactNode;
+  /** Landscape shelves can keep the caption and score together on the artwork. */
+  captionOnArtwork?: boolean;
+  /** Watch can opt into a TV overlay or reveal one on keyboard focus. */
+  widePresentation?: { backdrop: string[] };
   progress?: number | null;
   className?: string;
   /** Played over the poster while the card is hovered or focused. */
@@ -425,10 +456,25 @@ function AnimatedPoster({ src }: { src: string }) {
   );
 }
 
+/** The proven MAL pill and 8px bottom/inline-end inset, shared by every artwork score. */
+export function PosterBadgePill({ children }: { children: React.ReactNode }) {
+  return <span className="inline-flex shrink-0 items-center rounded-md bg-black/80 px-1.5 py-0.5 text-xs font-semibold text-white">{children}</span>;
+}
+
+export function PosterArtworkOverlay({ caption, badges }: { caption?: React.ReactNode; badges?: React.ReactNode }) {
+  if (!caption && !badges) return null;
+  return <div data-ui="poster-artwork-overlay" className="pointer-events-none absolute bottom-2 inset-x-2 z-[2] flex min-w-0 flex-col gap-1">
+    {caption}
+    {badges}
+  </div>;
+}
+
 export function PosterCard(props: PosterCardProps) {
   const { href, image, title, subtitle, itemType, watched } = props;
   const { favourite, unwatched, progress } = props;
   const shape = props.shape ?? 'poster';
+  const [expanded,setExpanded] = React.useState(false);
+  const wide = !props.hideArtwork && (shape==='landscape'||expanded) ? props.widePresentation : undefined;
   // Mounted only while active, so a row of them decodes nothing at rest.
   const [active, setActive] = React.useState(false);
   const still = useReducedMotion();
@@ -436,6 +482,63 @@ export function PosterCard(props: PosterCardProps) {
   const [lines] = useSetting(settings.interface.posterLines);
   const showTitle = lines.includes('title');
   const showSubtitle = !!subtitle && lines.includes('year');
+  const caption = (showTitle || showSubtitle) && (
+    <div data-ui="poster-card-text" className="min-w-0 px-0.5">
+      {showTitle && (
+        <p data-ui="poster-card-title" className="truncate text-sm font-medium" title={title}>{title}</p>
+      )}
+      {showSubtitle && (
+        <p data-ui="poster-card-subtitle" className="truncate text-xs text-[--muted]">{subtitle}</p>
+      )}
+    </div>
+  );
+  // Only native Watch opt-ins use the score dock. Keep the shared/server
+  // poster's existing single-badge DOM, layout and clipping unchanged.
+  const usesArtworkOverlay = !!wide || props.captionOnArtwork || !!props.artworkBadges;
+  const badges = props.artworkBadges ?? (props.badge && (
+    <span data-ui="poster-card-badge" className="flex self-end"><PosterBadgePill>{props.badge}</PosterBadgePill></span>
+  ));
+  const body=(<>
+      <div
+        data-ui="poster-card-image"
+        data-focus-frame
+        className={cn(
+          'relative w-full overflow-hidden rounded-lg bg-gray-900 ring-1 ring-white/5',
+          SHAPE_CLASS[shape]
+        )}
+      >
+        {props.hideArtwork ? null : props.cachedArtwork ? <CachedPosterArtwork urls={props.cachedArtwork} fallbackTitle={showTitle ? undefined : title}/> : <Artwork
+          src={image}
+          alt={title}
+          cataloguePoster={props.cataloguePoster}
+          nativeImage={props.nativeArtwork}
+          eager={props.priorityArtwork}
+          highPriority={props.priorityArtwork}
+          className="motion-safe:group-hover/poster:scale-[1.04] motion-reduce:transition-none"
+        />}
+        {wide&&shape==='poster'&&wide.backdrop.length>0&&<Artwork src={wide.backdrop} alt="" standIn={<span/>}/>}
+        {animated && active && <AnimatedPoster src={animated} />}
+        <div
+          data-ui="poster-card-shade"
+          className="absolute inset-0 bg-black/20 opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover/poster:opacity-100 group-focus-visible/poster:opacity-100"
+        />
+        {watched && <WatchedMark />}
+        {usesArtworkOverlay
+          ? <PosterArtworkOverlay caption={props.captionOnArtwork ? caption : undefined} badges={badges}/>
+          : props.badge&&<span data-ui="poster-card-badge" className="pointer-events-none absolute bottom-2 end-2 z-[2] rounded-md bg-black/80 px-1.5 py-0.5 text-xs font-semibold text-white">{props.badge}</span>}
+        {!watched && !!unwatched && (
+          <span
+            data-ui="unwatched-count"
+            className="absolute end-2 top-2 z-[2] rounded-full bg-brand-500 px-2 py-0.5 text-xs font-semibold text-white shadow tsugi-unwatched-badge"
+          >
+            {unwatched}
+          </span>
+        )}
+        {progress != null && progress > 0 && <ProgressBar percent={progress} />}
+      </div>
+      {!props.captionOnArtwork && caption}
+  </>);
+  if(props.onClick)return <CardContextMenu title={title} actions={props.contextActions} disabled={props.disabled}><button type="button" data-ui="poster-card" onFocus={props.widePresentation&&shape==='poster'?e=>setExpanded(e.currentTarget.matches(':focus-visible')):undefined} onBlur={props.widePresentation?()=>setExpanded(false):undefined} data-shape={shape} data-type={itemType} data-focus="own" aria-label={props.accessibleTitle??title} disabled={props.disabled} onClick={props.onClick} className={cn('group/poster block w-full space-y-2 text-start',props.className)}>{body}</button></CardContextMenu>;
   return (
     <Anchor
       data-ui="poster-card"
@@ -456,67 +559,26 @@ export function PosterCard(props: PosterCardProps) {
         onBlur: () => setActive(false),
       })}
     >
-      <div
-        data-ui="poster-card-image"
-        data-focus-frame
-        className={cn(
-          'relative w-full overflow-hidden rounded-lg bg-gray-900 ring-1 ring-white/5',
-          SHAPE_CLASS[shape]
-        )}
-      >
-        <Artwork
-          src={image}
-          alt={title}
-          className="group-hover/poster:scale-[1.04] group-focus-visible/poster:scale-[1.04]"
-        />
-        {animated && active && <AnimatedPoster src={animated} />}
-        <div
-          data-ui="poster-card-shade"
-          className="absolute inset-0 bg-black/20 opacity-0 transition-opacity [transition-duration:250ms] group-hover/poster:opacity-100 group-focus-visible/poster:opacity-100"
-        />
-        {watched && <WatchedMark />}
-        {!watched && !!unwatched && (
-          <span
-            data-ui="unwatched-count"
-            className="absolute end-2 top-2 z-[2] rounded-full bg-brand-500 px-2 py-0.5 text-xs font-semibold text-white shadow"
-          >
-            {unwatched}
-          </span>
-        )}
-        {progress != null && progress > 0 && <ProgressBar percent={progress} />}
-      </div>
-      {(showTitle || showSubtitle) && (
-        <div data-ui="poster-card-text" className="min-w-0 px-0.5">
-          {showTitle && (
-            <p
-              data-ui="poster-card-title"
-              className="truncate text-sm font-medium"
-              title={title}
-            >
-              <bdi>{title}</bdi>
-            </p>
-          )}
-          {showSubtitle && (
-            <p
-              data-ui="poster-card-subtitle"
-              className="truncate text-xs text-[--muted]"
-            >
-              {subtitle}
-            </p>
-          )}
-        </div>
-      )}
+      {body}
     </Anchor>
   );
 }
 
 export interface WideCardProps {
+  resumeKey?: string;
+  contextActions?: CardContextAction[];
+  /** An episode's actions may need a more specific label than its series title. */
+  contextTitle?: string;
   href?: string;
   onClick?: () => void;
   image: ArtworkSource;
+  /** A single lead card may load without waiting for the shelf's near-screen gate. */
+  priorityArtwork?: boolean;
   title: string;
   subtitle?: string;
   meta?: React.ReactNode;
+  /** Show genuine remaining-time metadata over the image instead of beside the title. */
+  metaOnArtwork?: boolean;
   watched?: boolean;
   progress?: number | null;
   /** Rings the card, for the item a page was opened on. */
@@ -541,6 +603,7 @@ export function WideCard(props: WideCardProps) {
     title,
     subtitle,
     meta,
+    metaOnArtwork,
     watched,
     progress,
     highlighted,
@@ -562,6 +625,9 @@ export function WideCard(props: WideCardProps) {
         <Artwork
           src={image}
           alt={title}
+          eager={props.priorityArtwork}
+          highPriority={props.priorityArtwork}
+          resumeKey={props.resumeKey}
           standIn={standIn}
           className={cn(
             'group-hover/wide:scale-[1.03] group-focus-visible/wide-link:scale-[1.03]',
@@ -586,6 +652,7 @@ export function WideCard(props: WideCardProps) {
         )}
         {watched && <WatchedMark />}
         {progress != null && progress > 0 && <ProgressBar percent={progress} />}
+        {metaOnArtwork && meta && <span data-ui="wide-card-time" className="tsugi-card-time">{meta}</span>}
       </div>
       <div
         data-ui="wide-card-text"
@@ -597,7 +664,7 @@ export function WideCard(props: WideCardProps) {
             className="truncate font-semibold"
             title={title}
           >
-            <bdi>{title}</bdi>
+            {title}
           </p>
           {subtitle && (
             <p
@@ -609,7 +676,7 @@ export function WideCard(props: WideCardProps) {
             </p>
           )}
         </div>
-        {meta && (
+        {!metaOnArtwork && meta && (
           <div
             data-ui="wide-card-meta"
             className="flex-none pt-0.5 text-xs text-[--muted]"
@@ -639,14 +706,16 @@ export function WideCard(props: WideCardProps) {
           {body}
         </Anchor>
       ) : onClick ? (
-        <button
-          type="button"
-          onClick={onClick}
-          data-focus="own"
-          className="group/wide-link block w-full space-y-2 text-start"
-        >
-          {body}
-        </button>
+        <CardContextMenu title={props.contextTitle ?? title} actions={props.contextActions}>
+          <button
+            type="button"
+            onClick={onClick}
+            data-focus="own"
+            className="group/wide-link block w-full space-y-2 text-start"
+          >
+            {body}
+          </button>
+        </CardContextMenu>
       ) : (
         <div className="space-y-2">{body}</div>
       )}

@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
+import { setMediaPresence } from './rich-presence';
 import { useItem } from './jellyfin/queries';
 import { itemTitle } from './format';
 import { settings, useSetting, type DiscordEvent } from './settings';
-import { currentHost, type DiscordPresence } from './hosts';
+import { appBridge } from './hosts/shell/bridge';
 
 /** How long a page stays open before Discord is told, so passing through one does not show. */
 const DWELL_MS = 2000;
@@ -30,11 +31,8 @@ const pageStatus = (event: Exclude<BrowsingEvent, 'titles'>) =>
     activity: t`In Activity`,
   })[event];
 
-const browsing = (
-  title: string,
-  subtitle?: string,
-  imdb?: string | null
-): DiscordPresence => ({
+const browsing = (title: string, subtitle?: string, imdb?: string | null) => ({
+  media: 'video' as const,
   title,
   subtitle: subtitle ?? null,
   imdb: imdb ?? null,
@@ -46,12 +44,13 @@ const browsing = (
 
 /** The last browsing presence sent, so an unchanged page is not sent again. */
 let shown: string | null = null;
+const owner = Symbol('video-browsing');
 
-function showBrowsing(presence: DiscordPresence | null) {
+function showBrowsing(presence: ReturnType<typeof browsing> | null) {
   const key = presence && JSON.stringify(presence);
   if (key === shown) return;
   shown = key;
-  currentHost().discord?.show(presence);
+  setMediaPresence(owner, presence);
 }
 
 export function useDiscordBrowsing(pathname: string) {
@@ -61,7 +60,7 @@ export function useDiscordBrowsing(pathname: string) {
   const event = itemId ? 'titles' : page?.[1];
   const [enabled] = useSetting(settings.app.discord[event ?? 'titles']);
   // Undefined while a title loads, which leaves the last status up meanwhile.
-  let presence: DiscordPresence | null | undefined = null;
+  let presence: ReturnType<typeof browsing> | null | undefined = null;
   if (event && enabled) {
     if (!itemId)
       presence = browsing(
@@ -74,8 +73,8 @@ export function useDiscordBrowsing(pathname: string) {
   const key = presence === undefined ? undefined : JSON.stringify(presence);
 
   React.useEffect(() => {
-    if (key === undefined || !currentHost().discord) return;
-    const next = JSON.parse(key) as DiscordPresence | null;
+    if (key === undefined || !appBridge()) return;
+    const next = JSON.parse(key) as ReturnType<typeof browsing> | null;
     const timer = setTimeout(() => showBrowsing(next), next ? DWELL_MS : 0);
     return () => clearTimeout(timer);
   }, [key]);

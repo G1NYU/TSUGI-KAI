@@ -17,10 +17,9 @@ import {
 import { useInView } from '@/hooks/use-in-view';
 import { useSearchParam } from '@/hooks/use-search-param';
 import { PageBody, PageHeader } from '@/components/shell/page';
-import { BarButton } from '@/components/filter-bar';
 import { PillTabs } from '@/components/pill-tabs';
 import { MixedGrid } from '@/components/media/mixed-grid';
-import { CardGrid } from '@/components/media/card-grid';
+import { CardGrid } from '@/components/media/media-row';
 import { ChannelCard } from '@/features/live-tv/channel-card';
 import { BATCH } from '@/features/live-tv/channel-list';
 import { openRandom } from '@/components/media/random-pick';
@@ -90,34 +89,36 @@ export function FavouritesPage({ kind }: { kind?: string }) {
       <div className="space-y-6">
         <PageHeader
           title={<Trans>Favourites</Trans>}
-          bar={
-            <>
-              <PillTabs
-                pick="press"
-                name="kind"
-                options={kinds}
-                value={types}
-                onChange={(next) =>
-                  setKind(next === KINDS[0].value ? undefined : next)
-                }
-              />
-              {!channels && (
+          actions={
+            !channels && (
+              <>
                 <SortPicker
                   keys={FAVOURITE_SORTS}
                   value={sort}
                   onChange={setSort}
                 />
-              )}
-              {!channels && !!items.length && (
-                <BarButton
-                  data-name="random-pick"
-                  icon={<BiShuffle />}
-                  onClick={() => openRandom({ kind: 'favourite', types })}
-                >
-                  <Trans>Random pick</Trans>
-                </BarButton>
-              )}
-            </>
+                {!!items.length && (
+                  <Button
+                    data-ui="random-pick"
+                    size="sm"
+                    intent="gray-subtle"
+                    className="rounded-full"
+                    leftIcon={<BiShuffle />}
+                    onClick={() => openRandom({ kind: 'favourite', types })}
+                  >
+                    <Trans>Random pick</Trans>
+                  </Button>
+                )}
+              </>
+            )
+          }
+        />
+        <PillTabs
+          name="kind"
+          options={kinds}
+          value={types}
+          onChange={(next) =>
+            setKind(next === KINDS[0].value ? undefined : next)
           }
         />
         {channels ? (

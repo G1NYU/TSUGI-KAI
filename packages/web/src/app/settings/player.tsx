@@ -27,7 +27,7 @@ import {
   removeMpvShader,
   saveMpvConfig,
 } from '@/lib/hosts/shell/android';
-import type { VideoOutput } from '@/lib/hosts/shell/bridge';
+import { appBridge, type VideoOutput } from '@/lib/hosts/shell/bridge';
 import {
   CUSTOM_LINK,
   LAUNCHED_PLAYERS,
@@ -50,13 +50,11 @@ import {
   type PlayerEngine,
   type PipWindow,
 } from '@/lib/settings';
-import { useSession } from '@/lib/jellyfin/session';
+import { useOptionalSession } from '@/lib/jellyfin/session';
 import { mayConvert, qualityOptions } from '@/lib/playback/quality';
 import { canMinimise } from '@/lib/playback/session';
-import { SettingsCard, SettingsRow } from './_components/settings-card';
+import { LocalWatchSettings, SettingsCard, SettingsRow } from './_components/settings-card';
 import { GestureSettings } from './_components/gesture-settings';
-import { StreamingCard } from './streaming';
-import { StartingCard } from './starting';
 import { seconds, ShaderFilesRow } from './_components/common';
 
 const builtIn = (player: string) =>
@@ -66,17 +64,15 @@ const builtIn = (player: string) =>
 
 export function PlayerSection() {
   const host = currentHost();
-  const options = host.playerOptions ?? [];
+  const android = host.name === 'android-app';
   const [engine] = useSetting(settings.player.engine);
   return (
     <>
       {!host.play && <PlayerCard />}
-      {!host.play && <StartingCard />}
-      {!host.play && <StreamingCard />}
-      {options.includes('background-play') && <LeavingCard />}
+      {android && <LeavingCard />}
       <ControlsCard />
       <VideoCard />
-      {options.includes('mpv-folder') && (
+      {host.name === 'desktop' && (
         <SettingsCard name="mpv" title="mpv">
           <SettingsRow
             label={t`mpv configuration`}
@@ -92,9 +88,7 @@ export function PlayerSection() {
           </SettingsRow>
         </SettingsCard>
       )}
-      {options.includes('mpv-config') && engine !== 'exoplayer' && (
-        <MpvConfigCard />
-      )}
+      {android && engine !== 'exoplayer' && <MpvConfigCard />}
     </>
   );
 }
@@ -148,7 +142,6 @@ const LINK_TOKENS = {
   scheme: '{scheme}',
   filename: '{filename}',
   subtitles: '{subtitles}',
-  srt: '{srt}',
   title: '{title}',
   position: '{position}',
   positionMs: '{positionMs}',
@@ -166,13 +159,12 @@ function PlayerCard() {
     settings.player.pictureInPicture
   );
   const [quality, setQuality] = useSetting(settings.player.quality);
-  const { user } = useSession();
-  const host = currentHost();
-  const options = host.playerOptions ?? [];
+  const localWatch=React.useContext(LocalWatchSettings);
+  const user = useOptionalSession()?.user;
   const found = useExternalPlayers();
   const launched = LAUNCHED_PLAYERS.find((p) => p.id === player);
   const preset = linkPreset(player);
-  const own = builtIn(player);
+  const own = localWatch || builtIn(player);
   const program = found?.find((p) => p.id === player)?.path;
   const name = launched?.name ?? '';
   const target = preset ? (preset.target ?? preset.name) : '';
@@ -199,22 +191,23 @@ function PlayerCard() {
   else if (preset)
     help =
       preset.template.includes('{returnUrl}') &&
-      (!preset.template.startsWith('intent:') || host.app?.system === 'android')
+      (!preset.template.startsWith('intent:') ||
+        currentHost().name === 'android-app')
         ? t`Opens versions in ${target}, which brings you back here with your place saved.`
         : t`Opens versions in ${target}. It can't tell this app where you stopped, so you mark what you watched yourself.`;
   else if (player !== CUSTOM_LINK)
-    help = options.includes('mpv-folder')
-      ? t`mpv inside this window, with this app's controls and playback settings. Your own mpv.conf, scripts and shaders work here too: put them in its mpv folder, under mpv below.`
-      : host.player
-        ? t`Versions play in the app, with its controls and playback settings. Choose another player to open them in it instead.`
-        : t`Versions play in this browser. Choose another player to open them in it instead.`;
+    help =
+      currentHost().name === 'desktop'
+        ? t`mpv inside this window, with this app's controls and playback settings. Your own mpv.conf, scripts and shaders work here too: put them in its mpv folder, under mpv below.`
+        : currentHost().name === 'android-app'
+          ? t`Versions play in the app, with its controls and playback settings. Choose another player to open them in it instead.`
+          : t`Versions play in this browser. Choose another player to open them in it instead.`;
   const {
     url,
     encodedUrl,
     scheme,
     filename,
     subtitles,
-    srt,
     title,
     position,
     positionMs,
@@ -222,6 +215,7 @@ function PlayerCard() {
   } = LINK_TOKENS;
   return (
     <SettingsCard name="player" title={t`Player`} holds="device">
+      {localWatch?<p className="text-sm"><Trans>Standalone playback uses the built-in native player.</Trans></p>:<>
       <Select
         label={t`Play versions in`}
         help={help}
@@ -256,11 +250,11 @@ function PlayerCard() {
           onValueChange={setLink}
           help={t({
             comment: 'Each {name} is written in the player link as it is here.',
-            message: `${url} is the stream address, ${encodedUrl} the same address URL-encoded, ${scheme} its scheme, ${filename} the file's name, ${subtitles} each external subtitle (its parameter repeats per file), ${srt} the one your settings start with, as SRT, ${title} the title with the episode, ${position} the second to start at (${positionMs} in milliseconds), and ${returnUrl} a link back here for a player that reports where it stopped. Values other than ${url} are URL-encoded. After intent://, ${url} goes without its scheme.`,
+            message: `${url} is the stream address, ${encodedUrl} the same address URL-encoded, ${scheme} its scheme, ${filename} the file's name, ${subtitles} each external subtitle (its parameter repeats per file), ${title} the title with the episode, ${position} the second to start at (${positionMs} in milliseconds), and ${returnUrl} a link back here for a player that reports where it stopped. Values other than ${url} are URL-encoded. After intent://, ${url} goes without its scheme.`,
           })}
         />
       )}
-      {!host.player && canPlayWithWebGpu() && own && (
+      {!currentHost().player && canPlayWithWebGpu() && own && (
         <Select
           label={t`Engine`}
           help={engineHelp(browserEngine)}
@@ -269,7 +263,7 @@ function PlayerCard() {
           onValueChange={(v) => setEngine(v as PlayerEngine)}
         />
       )}
-      {options.includes('engine-choice') && own && (
+      {currentHost().name === 'android-app' && own && (
         <Select
           label={t`Engine`}
           help={engineHelp(engine)}
@@ -278,7 +272,7 @@ function PlayerCard() {
           onValueChange={(v) => setEngine(v as PlayerEngine)}
         />
       )}
-      {mayConvert(user) && own && (
+      {user && mayConvert(user) && own && (
         <Select
           label={t`Quality`}
           help={t`The most a version may stream at. Above it, the server converts it down, which helps on a slow connection. Original plays every version as it is. The player's own quality menu changes this too.`}
@@ -290,7 +284,8 @@ function PlayerCard() {
           onValueChange={(v) => setQuality(Number(v))}
         />
       )}
-      {options.includes('cache-size') && own && (
+      </>}
+      {shellHost() && own && (
         <Select
           label={t`Cache size`}
           help={t`How much of the video the player holds in memory: ahead, to ride out a slow connection, and behind, to seek back at once. Automatic sizes it from this device's memory.`}
@@ -299,7 +294,7 @@ function PlayerCard() {
           onValueChange={(v) => setCacheSize(v as CacheSize)}
         />
       )}
-      {canMinimise() && own && (
+      {!localWatch && canMinimise() && own && (
         <Select
           label={t`Back in the player`}
           help={t`The mini player keeps the video going over the pages while you look around. Tap it to open the player again, or close it with its cross.`}
@@ -308,15 +303,18 @@ function PlayerCard() {
           onValueChange={(v) => setBack(v as PlayerBack)}
         />
       )}
-      {!host.player && !host.tv && canPickPipWindow() && own && (
-        <Select
-          label={t`Picture-in-picture`}
-          help={pipHelp(pipWindow)}
-          options={pipOptions()}
-          value={pipWindow}
-          onValueChange={(v) => setPipWindow(v as PipWindow)}
-        />
-      )}
+      {!currentHost().player &&
+        !currentHost().tv &&
+        canPickPipWindow() &&
+        own && (
+          <Select
+            label={t`Picture-in-picture`}
+            help={pipHelp(pipWindow)}
+            options={pipOptions()}
+            value={pipWindow}
+            onValueChange={(v) => setPipWindow(v as PipWindow)}
+          />
+        )}
     </SettingsCard>
   );
 }
@@ -324,7 +322,7 @@ function PlayerCard() {
 function LeavingCard() {
   const [pip, setPip] = useSetting(settings.app.pip);
   const [background, setBackground] = useSetting(settings.app.background);
-  const canPip = !!currentHost().playerFeatures?.includes('pictureInPicture');
+  const canPip = appBridge()?.pip !== false;
   return (
     <SettingsCard
       name="leaving-the-app"
@@ -356,11 +354,13 @@ function LeavingCard() {
 }
 
 function ControlsCard() {
+  const localWatch=React.useContext(LocalWatchSettings);
   const [seekStep, setSeekStep] = useSetting(settings.controls.seekStep);
   const [volumeStep, setVolumeStep] = useSetting(settings.controls.volumeStep);
   const [holdRate, setHoldRate] = useSetting(settings.controls.holdRate);
   const [thumbnails, setThumbnails] = useSetting(settings.controls.thumbnails);
   const [clock, setClock] = useSetting(settings.controls.clock);
+  const [pauseSynopsis, setPauseSynopsis] = useSetting(settings.controls.pauseSynopsis);
   return (
     <SettingsCard name="controls" title={t`Controls`} holds="device">
       <Select
@@ -405,11 +405,18 @@ function ControlsCard() {
       />
       <Switch
         side="right"
+        label={t`Show synopsis while paused`}
+        help={t`Shows the title and synopsis on a black screen when playback stays paused. Move the pointer or press a control to return to the picture.`}
+        value={pauseSynopsis}
+        onValueChange={setPauseSynopsis}
+      />
+      {!localWatch&&<Switch
+        side="right"
         label={t`Seek bar previews`}
         help={t`Shows a picture of the video where you point, drag or skip to on the seek bar. Each one loads a little data, so turn them off to save it.`}
         value={thumbnails}
         onValueChange={setThumbnails}
-      />
+      />}
     </SettingsCard>
   );
 }
@@ -417,10 +424,10 @@ function ControlsCard() {
 function VideoCard() {
   const host = currentHost();
   const shell = !!shellHost();
-  const options = host.playerOptions ?? [];
+  const android = host.name === 'android-app';
+  const androidTv = android && !!host.tv;
   const [player] = useSetting(settings.player.choice);
   const [engine] = useSetting(settings.player.engine);
-  const picked = options.includes('engine-choice') ? engine : undefined;
   const [hardwareDecoding, setHardwareDecoding] = useSetting(
     settings.video.hardwareDecoding
   );
@@ -437,13 +444,13 @@ function VideoCard() {
     settings.video.gpuSubtitles
   );
   // ExoPlayer decodes with the hardware it picks itself; `auto` may still use mpv.
-  const decoding =
-    options.includes('hardware-decoding') && picked !== 'exoplayer';
+  const decoding = shell && !(android && engine === 'exoplayer');
   const webGpu =
     !host.player &&
     canPlayWithWebGpu() &&
     builtIn(player) &&
     engine !== 'browser';
+  if (!shell && !webGpu) return null;
   return (
     <SettingsCard name="video" title={t`Video`} holds="device">
       {decoding && (
@@ -455,7 +462,7 @@ function VideoCard() {
           onValueChange={setHardwareDecoding}
         />
       )}
-      {options.includes('dolby-vision') && (
+      {shell && (
         <Switch
           side="right"
           label={t`Dolby Vision`}
@@ -500,7 +507,7 @@ function VideoCard() {
           remove={removeShader}
         />
       )}
-      {options.includes('frame-rate') && (
+      {androidTv && (
         <Switch
           side="right"
           label={t`Match the video's frame rate`}
@@ -509,12 +516,12 @@ function VideoCard() {
           onValueChange={setFrameRate}
         />
       )}
-      {options.includes('tunneling') && picked !== 'mpv' && (
+      {androidTv && engine !== 'mpv' && (
         <Switch
           side="right"
           label={t`Tunneled playback`}
           help={
-            picked === 'auto'
+            engine === 'auto'
               ? t`Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Only for videos ExoPlayer plays. Turn it off if video stutters or stays black.`
               : t`Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black.`
           }
@@ -522,12 +529,12 @@ function VideoCard() {
           onValueChange={setTunneling}
         />
       )}
-      {options.includes('gpu-subtitles') && picked !== 'mpv' && (
+      {android && engine !== 'mpv' && (
         <Switch
           side="right"
           label={t`Draw subtitles on the graphics card`}
           help={
-            picked === 'auto'
+            engine === 'auto'
               ? t`Blends subtitles on the graphics card instead of the processor, which takes less processor time. Only for videos ExoPlayer plays. Turn it off if subtitles look wrong.`
               : t`Blends subtitles on the graphics card instead of the processor, which takes less processor time. Turn it off if subtitles look wrong.`
           }
@@ -535,7 +542,7 @@ function VideoCard() {
           onValueChange={setGpuSubtitles}
         />
       )}
-      {options.includes('video-output') && <VideoOutputRows />}
+      {host.name === 'desktop' && <VideoOutputRows />}
     </SettingsCard>
   );
 }

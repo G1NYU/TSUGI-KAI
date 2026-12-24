@@ -1,0 +1,128 @@
+:root[data-host='desktop'] .yomi-workspace[data-read-view='book-detail'] .tsugi-books-header-tools .tsugi-reading-global {
+  width:clamp(150px,22vw,220px);
+  max-width:100%;
+}
+:root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-books-header-tools {
+  display:flex;
+  flex:0 1 auto;
+  flex-wrap:nowrap;
+  max-inline-size:100%;
+}
+:root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-books-header-tools .tsugi-reading-global {
+  flex:0 1 350px;
+  inline-size:350px;
+  max-inline-size:100%;
+  min-inline-size:0;
+  min-block-size:48px;
+}
+:root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-books-header-tools > .tsugi-read-action {
+  flex:none;
+  min-block-size:48px;
+}
+@media (width <= 760px) {
+  :root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-books-header-tools {
+    flex:1 1 100%;
+    flex-wrap:wrap;
+    inline-size:100%;
+    justify-content:flex-start;
+  }
+  :root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-books-header-tools .tsugi-reading-global {
+    flex:1 1 100%;
+  }
+}
+:root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-spotlight-source-cover[data-book-cover-ready='false'] {
+  visibility:hidden;
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  [data-read-hero='books'] .tsugi-spotlight-backdrop > img { display:none; }
+}
+
+.book-detail-page {
+  --book-detail-inset:clamp(16px,3vw,54px);
+  --book-cover-width:clamp(150px,17vw,282px);
+  min-inline-size:0;
+}
+.book-detail-scene {
+  display:grid;
+  align-items:end;
+  isolation:isolate;
+  position:relative;
+  overflow:hidden;
+  padding:clamp(20px,4vw,64px) var(--book-detail-inset) 40px;
+  min-block-size:clamp(320px,29vw,420px);
+  background:radial-gradient(ellipse at 82% 18%,color-mix(in srgb,var(--tsugi-accent) 9%,transparent),transparent 54%);
+}
+.book-detail-scene::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(0deg,var(--tsugi-canvas) 0%,transparent 68%),linear-gradient(90deg,var(--tsugi-canvas) 4%,transparent 83%);
+}
+.book-detail-ambience {
+  position:absolute;
+  z-index:-2;
+  inset:0 0 0 auto;
+  inline-size:76%;
+  block-size:100%;
+  object-fit:cover;
+  filter:blur(20px);
+  mask-image:linear-gradient(to bottom,transparent,#000 22%),linear-gradient(to right,transparent,#000 24%,#000 90%,transparent);
+  mask-composite:intersect;
+  opacity:.64;
+  pointer-events:none;
+}
+.book-detail-lead { min-inline-size:0; max-inline-size:min(100%,870px); }
+.book-detail-back {position:absolute;inset-block-start:12px;inset-inline-start:calc(var(--book-detail-inset) - 12px);z-index:2;}
+.book-detail-kind {
+  color:var(--tsugi-accent);
+  font-weight:650;
+  letter-spacing:.025em;
+  font-size:13px;
+  margin:0 0 8px;
+}
+.book-detail-lead h2 {
+  margin:0;
+  font:700 clamp(32px,4.8vw,78px)/1.10 var(--tsugi-display);
+  letter-spacing:var(--tsugi-tracking-display);word-spacing:var(--tsugi-word-spacing-display);
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+.book-detail-authors { margin-block-start:12px; color:var(--tsugi-muted); font-size:clamp(14px,1.4vw,19px); }
+.book-detail-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+:root[data-host='desktop'] .yomi-workspace .book-detail-actions .tsugi-read-action { min-height:44px; margin:0; }
+.book-detail-page .yomi-book-progress { color:var(--tsugi-muted); }
+.book-detail-edition { display:grid; align-content:start; gap:26px; min-inline-size:0; }
+.book-detail-plate { inline-size:min(100%,var(--book-cover-width)); }
+.book-detail-plate .tsugi-book-cover { inline-size:100%; border-radius:8px; box-shadow:0 14px 36px #0005; }
+.book-detail-body {
+  display:grid;
+  grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);
+  gap:clamp(22px,6vw,106px);
+  padding:clamp(18px,3vw,44px) var(--book-detail-inset) 42px;
+}
+.book-detail-body .yomi-book-metadata { margin:0; max-inline-size:74ch; gap:12px; align-content:start; }
+.book-detail-body h3 { font:700 clamp(19px,2.1vw,27px)/1.15 var(--tsugi-font); margin:0; letter-spacing:-.025em; }
+.book-detail-body .yomi-book-description { color:var(--tsugi-ink); font-size:15px; line-height:1.75; overflow-wrap:anywhere; }
+.book-detail-body .book-detail-source { font-size:13px; color:var(--tsugi-muted); }
+.book-detail-copy { min-inline-size:0; }
+.book-detail-facts { margin-block:15px 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; }
+.book-detail-facts dt,.book-detail-muted { color:var(--tsugi-muted); font-size:13px; }
+.book-detail-facts dd { margin:2px 0 0; font-size:15px; overflow-wrap:anywhere; }
+.book-detail-body details { margin:12px 0 0; }
+.book-detail-body summary { cursor:pointer; padding:12px 0; color:var(--tsugi-ink); font-weight:650; }
+.book-detail-body summary:focus-visible { outline:2px solid var(--tsugi-accent); outline-offset:3px; border-radius:4px; }
+.book-detail-lookup[open]>*:not(summary) { margin-block-start:12px; }
+.book-detail-filename p { color:var(--tsugi-muted); font-size:13px; overflow-wrap:anywhere; }
+@media (width <= 760px) {
+  .book-detail-page { --book-cover-width:clamp(112px,28vw,172px); --book-detail-inset:8px; }
+  .book-detail-scene { min-block-size:0; padding-block:16px 26px; }
+  .book-detail-body { grid-template-columns:minmax(0,1fr); }
+  .book-detail-edition { grid-template-columns:var(--book-cover-width) minmax(0,1fr); gap:18px; }
+  .book-detail-facts { grid-template-columns:minmax(0,1fr); }
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) { .book-detail-ambience { display:none; } }
+:root[data-host='desktop'] .yomi-workspace[data-read-view='books'] .tsugi-spotlight-copy > .tsugi-read-action {
+  min-height:44px;
+}

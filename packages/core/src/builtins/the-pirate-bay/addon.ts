@@ -2,7 +2,7 @@ import { BaseDebridAddon, BaseDebridConfigSchema } from '../base/debrid.js';
 import { z } from 'zod';
 import { createLogger, ParsedId } from '../../utils/index.js';
 import ThePirateBayAPI, { getThePirateBayUrl } from './api.js';
-import { NZB, Torrent } from '../../debrid/utils.js';
+import { NZB, UnprocessedTorrent } from '../../debrid/utils.js';
 import { validateInfoHash } from '../utils/debrid.js';
 import { createQueryLimit, getTitleLanguagesForUrl } from '../utils/general.js';
 
@@ -30,7 +30,9 @@ export class ThePirateBayAddon extends BaseDebridAddon<ThePirateBayAddonConfig> 
     return [];
   }
 
-  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
+  protected async _searchTorrents(
+    parsedId: ParsedId
+  ): Promise<UnprocessedTorrent[]> {
     const queryLimit = createQueryLimit();
     const metadata = await this.getSearchMetadata();
     if (!metadata.primaryTitle) {
@@ -63,7 +65,7 @@ export class ThePirateBayAddon extends BaseDebridAddon<ThePirateBayAddonConfig> 
       );
 
     const seenTorrents = new Set<string>();
-    const torrents: Torrent[] = [];
+    const torrents: UnprocessedTorrent[] = [];
     for (const result of allResults) {
       const hash = validateInfoHash(result.hash);
       if (!hash) {

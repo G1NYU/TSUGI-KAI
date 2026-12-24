@@ -163,7 +163,6 @@ export type SettingsChangeListener<TSections extends SectionSchemas> = (
 
 export class SettingsStore<TSections extends SectionSchemas> {
   private snapshot: Snapshot<TSections>;
-  private configured: Map<string, ConfigValue> = new Map();
   private version = 0;
   private reloadSeq = 0;
   private initialisedFlag = false;
@@ -289,9 +288,7 @@ export class SettingsStore<TSections extends SectionSchemas> {
     }
     if (seq !== this.reloadSeq) return new Set();
     this.storedKeys = new Set(stored.keys());
-    const { snapshot, configured } = this.buildSnapshot(stored);
-    this.snapshot = snapshot;
-    this.configured = configured;
+    this.snapshot = this.buildSnapshot(stored);
     this.initialisedFlag = true;
     this.version = version;
     if (!emit) return new Set();
@@ -384,23 +381,23 @@ export class SettingsStore<TSections extends SectionSchemas> {
     await this.reload();
   }
 
-  /** The value before the field's `transform`. */
-  getConfiguredValue(key: string): ConfigValue {
-    this.requireField(key);
-    const value = this.configured.get(key);
-    if (value === undefined) throw new Error(`Unknown setting: ${key}`);
-    return value;
+  getEffectiveValue(key: string): ConfigValue {
+    const entry = this.requireField(key);
+    let cursor: any = this.snapshot;
+    for (const seg of entry.path) {
+      if (cursor == null || typeof cursor !== 'object' || !(seg in cursor)) {
+        throw new Error(`Unknown setting: ${key}`);
+      }
+      cursor = cursor[seg];
+    }
+    return cursor as ConfigValue;
   }
 
-  private buildSnapshot(stored: Map<string, unknown>): {
-    snapshot: Snapshot<TSections>;
-    configured: Map<string, ConfigValue>;
-  } {
+  private buildSnapshot(stored: Map<string, unknown>): Snapshot<TSections> {
     const snapshot: Record<string, any> = {};
     for (const sectionName of Object.keys(this.schemas)) {
       snapshot[sectionName] = {};
     }
-    const configured = new Map<string, ConfigValue>();
 
     type ConfigError = {
       source: 'env' | 'default';
@@ -412,19 +409,15 @@ export class SettingsStore<TSections extends SectionSchemas> {
     };
     const fatalErrors: ConfigError[] = [];
 
-    type Resolved = { configured: ConfigValue; value: ConfigValue };
     const applyTransform = (
       field: RuntimeConfigField,
-      parsed: ConfigValue
-    ): Resolved => ({
-      configured: parsed,
-      value: field.transform ? field.transform(parsed) : parsed,
-    });
+      value: ConfigValue
+    ): ConfigValue => (field.transform ? field.transform(value) : value);
 
     const parseDefault = (
       field: RuntimeConfigField,
       key: string
-    ): Resolved | undefined => {
+    ): ConfigValue | undefined => {
       try {
         const parsed = field.schema.parse(field.default) as ConfigValue;
         return applyTransform(field, parsed);
@@ -461,10 +454,10 @@ export class SettingsStore<TSections extends SectionSchemas> {
         );
       }
 
-      let resolved: Resolved | undefined;
+      let value: ConfigValue | undefined;
       if (rawEnv !== undefined) {
         try {
-          resolved = applyTransform(field, parseEnvValue(rawEnv, field));
+          value = applyTransform(field, parseEnvValue(rawEnv, field));
         } catch (err) {
           fatalErrors.push({
             source: 'env',
@@ -480,7 +473,7 @@ export class SettingsStore<TSections extends SectionSchemas> {
         }
       } else if (stored.has(key)) {
         try {
-          resolved = applyTransform(
+          value = applyTransform(
             field,
             field.schema.parse(stored.get(key)) as ConfigValue
           );
@@ -493,16 +486,15 @@ export class SettingsStore<TSections extends SectionSchemas> {
             },
             'Stored setting failed validation; falling back to default'
           );
-          resolved = parseDefault(field, key);
+          value = parseDefault(field, key);
         }
       } else {
-        resolved = parseDefault(field, key);
+        value = parseDefault(field, key);
       }
 
-      if (resolved === undefined) continue;
-      configured.set(key, resolved.configured);
+      if (value === undefined) continue;
       // path[0] is the section name; nest under that
-      setAtPath(snapshot[path[0]], path.slice(1), resolved.value);
+      setAtPath(snapshot[path[0]], path.slice(1), value as ConfigValue);
     }
 
     if (fatalErrors.length > 0) {
@@ -534,7 +526,7 @@ export class SettingsStore<TSections extends SectionSchemas> {
       throw new ConfigStartupError(lines.join('\n'));
     }
 
-    return { snapshot: snapshot as Snapshot<TSections>, configured };
+    return snapshot as Snapshot<TSections>;
   }
 
   /**

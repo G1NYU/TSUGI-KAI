@@ -61,7 +61,7 @@ export function CommandPaletteShell({
         if (!v) onClose();
       }}
       hideCloseButton
-      contentClass="mt-[12vh] max-w-2xl self-start p-0"
+      contentClass="max-w-2xl p-0"
       commandProps={{ shouldFilter: false, label }}
     >
       <CommandInput
@@ -70,7 +70,7 @@ export function CommandPaletteShell({
         value={query}
         onValueChange={onQueryChange}
       />
-      <CommandList className="h-[var(--cmdk-list-height)] max-h-[min(24rem,50vh)] transition-[height] duration-200 ease-out motion-reduce:transition-none">
+      <CommandList className="max-h-[60vh]">
         <CommandEmpty>{isIdle ? emptyHint : 'No matches.'}</CommandEmpty>
 
         {isIdle

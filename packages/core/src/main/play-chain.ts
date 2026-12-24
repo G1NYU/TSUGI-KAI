@@ -329,7 +329,6 @@ export async function getPlayChain(
     return undefined;
   }
   const passesFilter = (it: PlayChainItem): boolean =>
-    it.serviceId !== constants.QBITTORRENT_SERVICE &&
     record.contentTypes.includes(it.type) &&
     (record.allowCrossType || it.type === clickedType);
 

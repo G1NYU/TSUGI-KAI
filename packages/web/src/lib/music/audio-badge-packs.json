@@ -1,0 +1,545 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "original",
+    "name": "TSUGI Original",
+    "description": "Original glyphs with individual color keys for formats and technical details.",
+    "author": "G1NYU",
+    "style": "original",
+    "colors": {
+      "codec": {
+        "accent": "#a4cfeb",
+        "dark": "#20303b",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9bdbc2",
+        "dark": "#20392f",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e4c47d",
+        "dark": "#3b3321",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#d4b8e4",
+        "dark": "#372b42",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#edb282",
+        "dark": "#402e24",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#c5ccce",
+        "dark": "#2c3034",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "reference",
+    "name": "Reference",
+    "description": "Bare marks and readable type; no capsules.",
+    "author": "G1NYU",
+    "style": "reference",
+    "colors": {
+      "codec": {
+        "accent": "#a4cfeb",
+        "dark": "#20303b",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9bdbc2",
+        "dark": "#20392f",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e4c47d",
+        "dark": "#3b3321",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#d4b8e4",
+        "dark": "#372b42",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#edb282",
+        "dark": "#402e24",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#c5ccce",
+        "dark": "#2c3034",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "alloy",
+    "name": "Alloy",
+    "description": "Rimmed enamel plates, warm instrument lettering.",
+    "author": "G1NYU",
+    "style": "alloy",
+    "colors": {
+      "codec": {
+        "accent": "#a4cfeb",
+        "dark": "#20303b",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9bdbc2",
+        "dark": "#20392f",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e4c47d",
+        "dark": "#3b3321",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#d4b8e4",
+        "dark": "#372b42",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#edb282",
+        "dark": "#402e24",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#c5ccce",
+        "dark": "#2c3034",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "split",
+    "name": "Split",
+    "description": "Colored icon tiles attached to a neutral label.",
+    "author": "G1NYU",
+    "style": "split",
+    "colors": {
+      "codec": {
+        "accent": "#a4cfeb",
+        "dark": "#20303b",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9bdbc2",
+        "dark": "#20392f",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e4c47d",
+        "dark": "#3b3321",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#d4b8e4",
+        "dark": "#372b42",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#edb282",
+        "dark": "#402e24",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#c5ccce",
+        "dark": "#2c3034",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "vfd",
+    "name": "VFD",
+    "description": "Green-phosphor instrument readout, no glow.",
+    "author": "G1NYU",
+    "style": "vfd",
+    "colors": {
+      "codec": {
+        "accent": "#9ae3b6",
+        "dark": "#172b23",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9ae3b6",
+        "dark": "#172b23",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e5ca82",
+        "dark": "#2c2a1b",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#bbdacf",
+        "dark": "#172b23",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#bbdacf",
+        "dark": "#172b23",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#a6c0b1",
+        "dark": "#172b23",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "tape",
+    "name": "Tape",
+    "description": "Printed tape labels with a narrow leader stripe.",
+    "author": "G1NYU",
+    "style": "tape",
+    "colors": {
+      "codec": {
+        "accent": "#a4cfeb",
+        "dark": "#20303b",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9bdbc2",
+        "dark": "#20392f",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e4c47d",
+        "dark": "#3b3321",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#d4b8e4",
+        "dark": "#372b42",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#edb282",
+        "dark": "#402e24",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#c5ccce",
+        "dark": "#2c3034",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "capsule",
+    "name": "Capsule",
+    "description": "Solid pastel pills with dark, high-contrast ink.",
+    "author": "G1NYU",
+    "style": "capsule",
+    "colors": {
+      "codec": {
+        "accent": "#a4cfeb",
+        "dark": "#20303b",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9bdbc2",
+        "dark": "#20392f",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e4c47d",
+        "dark": "#3b3321",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#d4b8e4",
+        "dark": "#372b42",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#edb282",
+        "dark": "#402e24",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#c5ccce",
+        "dark": "#2c3034",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "cutline",
+    "name": "Cutline",
+    "description": "Clipped corners and a single signal-color edge.",
+    "author": "G1NYU",
+    "style": "cutline",
+    "colors": {
+      "codec": {
+        "accent": "#a4cfeb",
+        "dark": "#20303b",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9bdbc2",
+        "dark": "#20392f",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e4c47d",
+        "dark": "#3b3321",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#d4b8e4",
+        "dark": "#372b42",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#edb282",
+        "dark": "#402e24",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#c5ccce",
+        "dark": "#2c3034",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "paper",
+    "name": "Paper",
+    "description": "Soft printed colors, designed for light surfaces.",
+    "author": "G1NYU",
+    "style": "paper",
+    "colors": {
+      "codec": {
+        "accent": "#a4cfeb",
+        "dark": "#20303b",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9bdbc2",
+        "dark": "#20392f",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e4c47d",
+        "dark": "#3b3321",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#d4b8e4",
+        "dark": "#372b42",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#edb282",
+        "dark": "#402e24",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#c5ccce",
+        "dark": "#2c3034",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "nocturne",
+    "name": "Nocturne",
+    "description": "Smoked housings with small inset icon tiles.",
+    "author": "G1NYU",
+    "style": "nocturne",
+    "colors": {
+      "codec": {
+        "accent": "#a4cfeb",
+        "dark": "#20303b",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9bdbc2",
+        "dark": "#20392f",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e4c47d",
+        "dark": "#3b3321",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#d4b8e4",
+        "dark": "#372b42",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#edb282",
+        "dark": "#402e24",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#c5ccce",
+        "dark": "#2c3034",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "color-press",
+    "name": "Color Press",
+    "description": "Matte enamel plates in steel, bronze, copper and oxblood, with a different color for each badge.",
+    "author": "G1NYU",
+    "style": "color-press",
+    "colors": {
+      "codec": {
+        "accent": "#a4cfeb",
+        "dark": "#20303b",
+        "light": "#dbe8f0",
+        "ink": "#183f59"
+      },
+      "lossless": {
+        "accent": "#9bdbc2",
+        "dark": "#20392f",
+        "light": "#d6e9de",
+        "ink": "#28523e"
+      },
+      "resolution": {
+        "accent": "#e4c47d",
+        "dark": "#3b3321",
+        "light": "#f4e3ba",
+        "ink": "#704815"
+      },
+      "dolby": {
+        "accent": "#d4b8e4",
+        "dark": "#372b42",
+        "light": "#e9ddf2",
+        "ink": "#623876"
+      },
+      "dts": {
+        "accent": "#edb282",
+        "dark": "#402e24",
+        "light": "#f2dac8",
+        "ink": "#713c1e"
+      },
+      "detail": {
+        "accent": "#c5ccce",
+        "dark": "#2c3034",
+        "light": "#e4e6e5",
+        "ink": "#424847"
+      }
+    },
+    "badgeColors": {
+      "FLAC": "#22655f",
+      "Opus": "#4f2a8b",
+      "Dolby Atmos": "#804625",
+      "Hi-Res": "#8c701e",
+      "AAC": "#2853b8",
+      "ALAC": "#248184",
+      "DTS": "#b85928",
+      "Dolby TrueHD": "#702d6b",
+      "24-bit": "#1d494b",
+      "96 kHz": "#2d68a5",
+      "320 kbps": "#a53f3b",
+      "Stereo": "#534b6c",
+      "MP3": "#72193a",
+      "Vorbis": "#774b95",
+      "PCM": "#5d648a",
+      "WAV": "#33928c",
+      "AIFF": "#8d6554",
+      "DSD": "#4a1c3a",
+      "Lossless": "#72644d",
+      "Dolby Digital": "#523532",
+      "Dolby Digital Plus": "#713f4a",
+      "16-bit": "#505858",
+      "32-bit": "#2a627d",
+      "44.1 kHz": "#213f77",
+      "48 kHz": "#365287",
+      "88.2 kHz": "#477072",
+      "176.4 kHz": "#4a7796",
+      "192 kHz": "#594d94",
+      "384 kHz": "#1a1a5a",
+      "128 kbps": "#4e4a20",
+      "256 kbps": "#8b2623",
+      "1411 kbps": "#be892d",
+      "Mono": "#91506b",
+      "6 ch": "#45355d",
+      "8 ch": "#685769"
+    }
+  }
+]

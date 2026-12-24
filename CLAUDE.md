@@ -1,5 +1,27 @@
 # CLAUDE.md
 
+**Current checkpoint (2026-12-18).** The [post-installer roadmap](docs/tsugi-post-installer-roadmap.md) is the source of truth for controller support, eligible offline saves, Komikku sync, Nuvio-inspired improvements, and performance work. The verified build #209 is frozen; its installer is not a public release. Earlier dated checkpoints below are historical.
+
+**December 17 — Watch priority.** The [approved roadmap](ROADMAP.md) makes Movies Home API-driven by default, with optional Stremio catalogue rows. AIO Home keeps addon browsing. Preserve Stremio playback in both hubs. Implementation and [Windows comparison](docs/watch-live-acceptance.md) are pending. Keep Restore, caption controls and black edges in scope. Defer the AIO Live TV row issue.
+
+**Current TSUGI checkpoint (2026-12-14).** Beta 1 is published; stable remains v0.1.22. Follow the [Beta 2 scope and acceptance](docs/tsugi-0.9-beta-2.md) before packaging. The tray must keep normal window controls intact, and Discord OAuth2 must stay separate from local Rich Presence and release announcements. Never embed a Discord client secret, token, or webhook URL in the application, repository, or test evidence.
+
+**Beta 1 Discord artwork checkpoint (2026-12-14).** Keep the [small TSUGI mark](docs/discord-rich-presence.md#the-small-tsugi-mark) distinct from large cover artwork, window icons and release webhooks. The maintainer authorized a combined test installer, not a public release; distinguish native IPC tests from actual Discord rendering.
+
+**Historical TSUGI checkpoint (2026-12-13).** The Windows v0.1.27 combined test installer [passed exact-source QA and installer validation](https://github.com/G1NYU/TSUGI/actions/runs/49143114619). It is not a public release. The [installed-build feedback and acceptance checklist](docs/design/2026-12-13-installed-feedback.md) applies to the next source pass. Do not queue another setup until the maintainer reviews the fixes.
+
+**Historical TSUGI checkpoint (2026-12-06).** Stable [v0.1.13](https://github.com/G1NYU/TSUGI/releases/tag/v0.1.13) was published at `ce9f2b4` with verified Windows setup and checksum. Music seam fix `f150c46` passed [Windows evaluation](https://github.com/G1NYU/TSUGI/actions/runs/47618394043) and [integrated browser evaluation](https://github.com/G1NYU/TSUGI/actions/runs/47618393954); it is not included in v0.1.13. Discord release-announcement infrastructure `2e54537` passed ten isolated and CI tests ([run 47621454858](https://github.com/G1NYU/TSUGI/actions/runs/47621454858)); actual channel delivery and personal app webhooks are not yet enabled. Development branch at that time: `research/app-wide-polish`. See [PROGRESS.md](PROGRESS.md), [ROADMAP.md](ROADMAP.md) and [Discord webhook documentation](docs/discord-webhooks.md). This entry is historical, not the current release status.
+
+Keep the official channel webhook in the GitHub Actions secret `TSUGI_DISCORD_RELEASE_WEBHOOK` only; rotate any URL shared outside its intended secret store. Never put webhook URLs or tokens into source, Markdown, screenshots, support summaries, backups or installed defaults. Personal media sharing is a separate, opt-in per-profile integration; the official endpoint must never enter the application. Do not bypass the release, native, browser or visual-acceptance gates; do not change a published tag or assets.
+
+## Mandatory TSUGI desktop visual acceptance
+
+**Mandatory visual standard (2026-11-28):** [TSUGI's non-negotiable visual standard](docs/tsugi-visual-standard.md) governs every user-facing surface and equivalent control, including Harbor-style Watch presentation and cohesive cross-section settings, fonts, colors, sidebars and UI. Read it before implementation, review or packaging. Latest explicit maintainer direction supersedes conflicting historical design notes; passing CI is not visual acceptance.
+
+**Mandatory professional design gate.** Follow the [professional design requirements](docs/tsugi-visual-standard.md#professional-design-is-a-release-gate-not-optional-polish) on every UI change, including approved references and one-line edits. Preserve the intended design, but proactively correct obvious spacing, alignment, hierarchy, redundant framing, legibility, interaction and accessibility defects. Verify the actual rendered result at the reported and compact widths before sign-off or packaging.
+
+See also [AGENTS.md](AGENTS.md). The upstream architecture guidance below remains applicable where relevant.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project
@@ -40,8 +62,6 @@ The frontend uses rsbuild (not Vite/webpack directly) — `pnpm -F frontend dev`
 - `packages/desktop` — the desktop app (Windows, Linux and macOS): a Cargo workspace, outside the pnpm build, that serves `web`'s standalone build in a transparent web view (WebView2 via tao/wry on Windows, WebKitGTK 6 via GTK 4 on Linux, WKWebView via tao/wry on macOS) over libmpv and exposes a checked JSON bridge to mpv as `window.aiostreamsApp`. See its README.
 - `packages/android` — the Android app: a Gradle project, outside the pnpm build, that serves `web`'s standalone build from its APK in a WebView over libmpv and speaks the desktop app's bridge as `window.aiostreamsApp`. See its README.
 - `packages/smart-tv` — packages `web`'s standalone build (relative asset paths) as an LG webOS `.ipk` and a Samsung Tizen `.wgt`; manifests and icons only, outside the root `pnpm build`. The web app detects the TVs at runtime (`src/lib/hosts/webos/`, `tizen/`). See its README.
-- `packages/tizen` — the Samsung TV app: a .NET Tizen app for Tizen 4 and later, outside the pnpm build, in which AIOStreams/renderer draws `web`'s standalone build over the TV's player, speaking the apps' protocol as the platform `tizen`. See its README.
-- `packages/webos` — the LG TV app: a native webOS app, outside the pnpm build, in which AIOStreams/renderer draws `web`'s standalone build over the TV's media pipeline, while its `app/start.js` speaks the apps' protocol as the platform `webos` over Luna. See its README.
 - `packages/docs` — the docs site (separate build).
 
 ### Request flow

@@ -30,32 +30,35 @@ const rgb = (color: ReturnType<typeof colord>) => {
 };
 
 /**
- * The theme's CSS variables for a dark background and an accent colour, each
+ * The theme's CSS variables for a background and an accent colour, each
  * left out when not given so the stylesheet's own values stay.
  */
 export function themeVariables(opts: {
   background?: string;
   accent?: string;
+  /** Optional ink for a light background; gray steps then run from light to dark. */
+  foreground?: string;
 }): Record<string, string> {
   const vars: Record<string, string> = {};
   const bg = opts.background ? colord(opts.background) : null;
   if (bg?.isValid()) {
-    const light = colord('#f8fafc').mix(bg, 0.15);
-    const tint = colord('#f8fafc').mix(bg, 0.7);
+    const ink = colord(opts.foreground ?? '#f8fafc');
+    const strong = ink.mix(bg, 0.15);
+    const tint = ink.mix(bg, 0.7);
     vars['--background'] = bg.toHex();
     vars['--paper'] = bg.mix(tint, 0.03).toHex();
-    const grays: [number, number, typeof light][] = [
+    const grays: [number, number, typeof strong][] = [
       [950, 0.02, tint],
       [900, 0.05, tint],
       [800, 0.1, tint],
-      [700, 0.18, light],
-      [600, 0.32, light],
-      [500, 0.48, light],
-      [400, 0.64, light],
-      [300, 0.78, light],
-      [200, 0.88, light],
-      [100, 0.94, light],
-      [50, 0.98, light],
+      [700, 0.18, strong],
+      [600, 0.32, strong],
+      [500, 0.48, strong],
+      [400, 0.64, strong],
+      [300, 0.78, strong],
+      [200, 0.88, strong],
+      [100, 0.94, strong],
+      [50, 0.98, strong],
     ];
     for (const [step, amount, towards] of grays)
       vars[`--color-gray-${step}`] = rgb(bg.mix(towards, amount));

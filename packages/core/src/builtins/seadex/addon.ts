@@ -11,7 +11,7 @@ import {
   AnimeDatabase,
 } from '../../utils/index.js';
 import { SeaDexDataset } from './dataset.js';
-import { NZB, Torrent } from '../../debrid/utils.js';
+import { NZB, UnprocessedTorrent } from '../../debrid/utils.js';
 import { validateInfoHash } from '../utils/debrid.js';
 
 const logger = createLogger('seadex');
@@ -36,7 +36,9 @@ export class SeaDexAddon extends BaseDebridAddon<SeaDexAddonConfig> {
     return [];
   }
 
-  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
+  protected async _searchTorrents(
+    parsedId: ParsedId
+  ): Promise<UnprocessedTorrent[]> {
     // SeaDex only works with anime
     const metadata = await this.getSearchMetadata();
     if (!metadata.isAnime) {
@@ -86,7 +88,7 @@ export class SeaDexAddon extends BaseDebridAddon<SeaDexAddonConfig> {
       }
 
       const seenTorrents = new Set<string>();
-      const torrents: Torrent[] = [];
+      const torrents: UnprocessedTorrent[] = [];
       let redactedCount = 0;
 
       for (const torrent of torrentsList) {

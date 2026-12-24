@@ -6,8 +6,6 @@ import { matchOverride, type FetchContext } from './overrides.js';
 
 const logger = createLogger('http');
 
-export const KEEP_ALIVE_MS = 30_000;
-
 const proxyAgents = new Map<string, Dispatcher>();
 export function getProxyAgent(proxyUrl: string): Dispatcher | undefined {
   if (!proxyUrl) {
@@ -30,13 +28,12 @@ export function getProxyAgent(proxyUrl: string): Dispatcher | undefined {
           userId: proxyUrlObj.username || undefined,
           password: proxyUrlObj.password || undefined,
         },
-        { connect: { allowH2: false }, keepAliveTimeout: KEEP_ALIVE_MS }
+        { connect: { allowH2: false } }
       );
     } else {
       proxyAgent = new ProxyAgent({
         uri: proxyUrl,
         requestTls: { allowH2: false },
-        keepAliveTimeout: KEEP_ALIVE_MS,
       });
     }
     proxyAgents.set(proxyUrl, proxyAgent);

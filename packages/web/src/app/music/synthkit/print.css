@@ -1,0 +1,41 @@
+/* SynthKit: Print. Import after synthkit.css. */
+/* ---------- the line: along one edge of the span, or a box round it ---------- */
+.sk-pr i{position:absolute;inset:calc(var(--_U) * .06);border:0 solid var(--_ink,var(--sk-ink));opacity:.6;border-radius:calc(var(--_r) * .5);corner-shape:superellipse(var(--sk-k,1))}
+.sk-pr[data-line=box] i{border-width:1px}
+.sk-pr[data-line=top] i{border-top-width:1px;border-radius:0}
+.sk-pr[data-line=bottom] i{border-bottom-width:1px;border-radius:0}
+.sk-pr[data-line=left] i{border-left-width:1px;border-radius:0}
+.sk-pr[data-line=right] i{border-right-width:1px;border-radius:0}
+/* ticks: the line keeps its edge, and the box's two neighbouring sides draw a short tick at each end, pointing in */
+.sk-pr[data-ticks][data-line=left] i{right:auto;width:calc(var(--_U) * .12);border-top-width:1px;border-bottom-width:1px}
+.sk-pr[data-ticks][data-line=right] i{left:auto;width:calc(var(--_U) * .12);border-top-width:1px;border-bottom-width:1px}
+.sk-pr[data-ticks][data-line=top] i{bottom:auto;height:calc(var(--_U) * .12);border-left-width:1px;border-right-width:1px}
+.sk-pr[data-ticks][data-line=bottom] i{top:auto;height:calc(var(--_U) * .12);border-left-width:1px;border-right-width:1px}
+
+/* ---------- the text: a label, a name or a plain line, placed by align, centred in the span's height ---------- */
+.sk-pr{display:flex;align-items:center;justify-content:flex-start;padding:0 calc(var(--_U) * .1)}
+.sk-pr[data-align=center]{justify-content:center}
+.sk-pr[data-align=end]{justify-content:flex-end}
+.sk-print-text{display:inline-flex;align-items:baseline;gap:.35em;min-width:0;max-width:100%;color:var(--_ink,var(--sk-ink));white-space:nowrap}
+.sk-print-text>b{font-weight:inherit;overflow:hidden;text-overflow:ellipsis}
+.sk-print-text svg{flex:none;width:1.25em;height:1.25em;align-self:center;fill:currentColor;stroke:currentColor}
+.sk-print-text[data-size=label]{font:500 var(--_fs-lab)/1 var(--sk-font-print);font-stretch:var(--sk-font-print-width);letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.sk-print-text[data-size=name]{font:300 var(--_fs-name)/1 var(--sk-font);letter-spacing:-.03em}
+.sk-print-text[data-size=body]{font:400 var(--_fs-ctl)/1.2 var(--sk-font)}
+.sk-print-sub{font:400 var(--_fs-word)/1 var(--sk-font);letter-spacing:.04em;text-transform:uppercase;align-self:flex-start;padding-top:.2em}
+
+/* ---------- text on a top or box line sits in a break in it: the line is masked out behind it ---------- */
+/* the line is drawn inset from the span (--_e is the text's inset, measured in the line's own box). The text sits at the start, centre or end of the line, as align says, and the break follows it. Text longer than
+   the span is cut off with an ellipsis, so it never runs into the parts beside it, and it warns. */
+/* the break starts a sixth of a cell in, or a quarter of a narrow span in, so a short word still fits a small box */
+.sk-pr[data-broken]{--_in:min(var(--_U) * .16,var(--_pw,1000px) * .25)}
+.sk-pr[data-broken] .sk-print-text{position:absolute;top:calc(var(--_U) * .06);left:var(--_in);translate:0 -50%;padding:0 .35em;
+  box-sizing:border-box;max-width:calc(100% - var(--_in) * 2)}
+.sk-pr[data-broken][data-size=label] .sk-print-text,.sk-pr[data-broken] .sk-print-text[data-size=label]{padding:0 .25em}
+.sk-pr[data-broken][data-align=center] .sk-print-text{left:50%;translate:-50% -50%}
+.sk-pr[data-broken][data-align=end] .sk-print-text{left:auto;right:var(--_in)}
+.sk-pr[data-broken] i{--_e:max(0px,var(--_in) - var(--_U) * .06);--_a:var(--_e);--_b:calc(100% - var(--_e) - var(--_lw,0px));
+  -webkit-mask:linear-gradient(#000,#000) top left / var(--_a) 2px no-repeat,linear-gradient(#000,#000) top right / var(--_b) 2px no-repeat,linear-gradient(#000,#000) 0 2px / 100% calc(100% - 2px) no-repeat;
+  mask:linear-gradient(#000,#000) top left / var(--_a) 2px no-repeat,linear-gradient(#000,#000) top right / var(--_b) 2px no-repeat,linear-gradient(#000,#000) 0 2px / 100% calc(100% - 2px) no-repeat}
+.sk-pr[data-broken][data-align=center] i{--_a:calc((100% - var(--_lw,0px)) / 2);--_b:calc((100% - var(--_lw,0px)) / 2)}
+.sk-pr[data-broken][data-align=end] i{--_a:calc(100% - var(--_e) - var(--_lw,0px));--_b:var(--_e)}

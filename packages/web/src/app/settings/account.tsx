@@ -12,19 +12,27 @@ import {
   useConfirmationDialog,
 } from '@aiostreams/ui/shared/confirmation-dialog';
 import { useSession } from '@/lib/jellyfin/session';
-import { useOwnAvatar } from '@/lib/jellyfin/history';
+import { usePickableUsers } from '@/lib/jellyfin/history';
 import { useCanSwitch } from '@/lib/profiles';
 import { configureUrl } from '@/lib/paths';
-import { serverAddress } from '@/lib/jellyfin/servers';
+import { serverDisplayHost } from '@/lib/jellyfin/servers';
 import { settings, useSetting } from '@/lib/settings';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { UserAvatar } from '@/components/user-avatar';
+import { AccountAvatarCircles } from '@/components/account-avatar-circles';
 import { SettingsCard, SettingsRow } from './_components/settings-card';
+import { RefractServerSettings } from './_components/refract-server-settings';
 
 export function AccountSection() {
   const { client, user, switchUser, signOut, changeServer } = useSession();
   const info = useServerInfo();
-  const avatar = useOwnAvatar();
+  const profiles = usePickableUsers().data ?? [];
+  const avatar = profiles.find((profile) => profile.user.Id === user.Id)?.avatar ?? null;
+  const otherProfiles = profiles.flatMap((profile) => {
+    const { Id: id, Name: name } = profile.user;
+    if (!id || id === user.Id) return [];
+    return [{id,name:name ?? '',avatar:<UserAvatar name={name} src={profile.avatar}/>}];
+  });
   const several = useCanSwitch();
   const [askWho, setAskWho] = useSetting(settings.account.askWho);
   const configure = configureUrl(client.base, info);
@@ -51,11 +59,14 @@ export function AccountSection() {
         <SettingsRow
           label={
             <span className="flex items-center gap-3">
-              <UserAvatar name={user.Name} src={avatar} className="size-10" />
+              {user.Id && otherProfiles.length ? <AccountAvatarCircles entries={[
+                {id:user.Id,name:user.Name ?? '',avatar:<UserAvatar name={user.Name} src={avatar}/>},
+                ...otherProfiles,
+              ]}/> : <UserAvatar name={user.Name} src={avatar} className="size-10" />}
               <span>
                 <span className="block text-base">{user.Name}</span>
                 <span className="block font-normal text-[--muted]">
-                  {info.name ?? serverAddress(client.base)}
+                  {info.name ?? serverDisplayHost(client.base)}
                 </span>
               </span>
             </span>
@@ -84,7 +95,7 @@ export function AccountSection() {
           </SettingsRow>
         )}
         {changeServer && (
-          <SettingsRow label={t`Server`} help={serverAddress(client.base)}>
+          <SettingsRow label={t`Server`} help={serverDisplayHost(client.base)}>
             <Button
               intent="gray-outline"
               className={button}
@@ -138,6 +149,7 @@ export function AccountSection() {
           />
         </SettingsCard>
       )}
+      <RefractServerSettings />
       <ConfirmationDialog {...confirmSignOut} />
       <QuickConnectDialog
         open={approving}

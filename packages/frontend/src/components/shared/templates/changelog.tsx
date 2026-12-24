@@ -8,13 +8,6 @@ import {
 } from '@/lib/templates/changelog';
 import { compareVersions } from '@/lib/templates/storage';
 import type { AppliedTemplateUpdate } from '@/hooks/templates/loader';
-import { useStatus } from '@/context/status';
-import {
-  communityItemId,
-  communityOf,
-  isCommunityUrl,
-  type Community,
-} from '@/lib/community';
 
 export function ChangelogEntryRow({ entry }: { entry: ChangelogEntry }) {
   return (
@@ -23,11 +16,9 @@ export function ChangelogEntryRow({ entry }: { entry: ChangelogEntry }) {
         <span className="text-sm font-bold text-[--brand]">
           v{entry.version}
         </span>
-        {entry.date && (
-          <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-gray-700/60 text-gray-400 border border-gray-600/40 flex-shrink-0">
-            {entry.date}
-          </span>
-        )}
+        <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-gray-700/60 text-gray-400 border border-gray-600/40 flex-shrink-0">
+          {entry.date}
+        </span>
       </div>
       <div className="prose prose-invert prose-sm max-w-none min-w-0 text-gray-300 [&_p]:leading-relaxed [&_ul]:space-y-0.5 [&_li]:text-sm [&_p]:text-sm [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_strong]:text-gray-100 [&_a]:text-[--brand] [&_a:hover]:underline [&_code]:bg-gray-800 [&_code]:px-1 [&_code]:rounded [&_code]:text-[--brand] [&_code]:text-xs [&_*]:break-words [&_pre]:overflow-x-auto [&_pre]:max-w-full">
         <ReactMarkdown>{entry.content}</ReactMarkdown>
@@ -139,29 +130,10 @@ export function TemplateChangelogModal({
   );
 }
 
-/** A community item's own version notes, for a template that ships none. */
-async function communityChangelog(
-  community: Community,
-  id: string
-): Promise<ChangelogEntry[]> {
-  const response = await fetch(`${community.base}/v1/items/${id}`);
-  if (!response.ok) throw new Error(`${response.status}`);
-  const { versions } = (await response.json()) as {
-    versions: { version: string; changelog: string; createdAt: string }[];
-  };
-  return versions
-    .filter((v) => v.changelog)
-    .map((v) => ({
-      version: v.version,
-      date: v.createdAt.slice(0, 10),
-      content: v.changelog,
-    }));
-}
-
 /**
- * Fetches a template's changelog from `changelogUrl`, or from the community
- * site it came from, filters to entries newer than `update.appliedVersion`,
- * and renders them. Used inside the "Template Updates Available" modal.
+ * Fetches a template's changelog from `changelogUrl`, filters to entries
+ * newer than `update.appliedVersion`, and renders them.
+ * Used inside the "Template Updates Available" modal on the Home page.
  */
 export function TemplateUpdateChangelogSection({
   update,
@@ -171,22 +143,12 @@ export function TemplateUpdateChangelogSection({
   const [entries, setEntries] = useState<ChangelogEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const community = communityOf(useStatus().status);
-  const { changelogUrl, sourceUrl } = update.template.metadata;
-  const communityId =
-    !changelogUrl && sourceUrl && isCommunityUrl(sourceUrl, community)
-      ? communityItemId(sourceUrl)
-      : null;
+  const changelogUrl = update.template.metadata.changelogUrl;
 
   useEffect(() => {
-    const load = changelogUrl
-      ? fetchAndParseChangelog(changelogUrl)
-      : community && communityId
-        ? communityChangelog(community, communityId)
-        : null;
-    if (!load) return;
+    if (!changelogUrl) return;
     setLoading(true);
-    load
+    fetchAndParseChangelog(changelogUrl)
       .then((all) => {
         const newer = all.filter(
           (e) => compareVersions(e.version, update.appliedVersion) > 0
@@ -199,7 +161,7 @@ export function TemplateUpdateChangelogSection({
         setEntries([]);
       })
       .finally(() => setLoading(false));
-  }, [changelogUrl, communityId, update.appliedVersion]);
+  }, [changelogUrl, update.appliedVersion]);
 
   if (loading) return <ChangelogLoadingSkeleton />;
   if (error) return <p className="text-xs text-red-300 italic">{error}</p>;

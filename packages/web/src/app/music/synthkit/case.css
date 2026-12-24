@@ -1,0 +1,63 @@
+/* SynthKit: Case and Pocket. Import after synthkit.css. */
+/* ---------- Case: the body of an instrument, holding parts on the grid ---------- */
+.sk-case{--sk-lip:color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * 70%),transparent);display:inline-block;vertical-align:top;--_U:var(--sk-u);--_G:var(--sk-seam);--_pad:var(--sk-frame, calc(var(--sk-radius) * 2));position:relative;
+  --_r-bed:calc(var(--sk-radius) + var(--_G));--_r-case:calc(var(--_r-bed) + var(--_pad));
+  padding:var(--_pad);border-radius:calc(var(--_r-case) * var(--sk-sf));
+  --_lx:sin(var(--sk-sun));--_ly:calc(cos(var(--sk-sun)) * -1);--_sx:calc(var(--_lx) * -1);--_sy:calc(var(--_ly) * -1);
+  background:linear-gradient(var(--sk-sun),color-mix(in oklab,var(--sk-core),#000 calc(var(--sk-dn) * .9)),color-mix(in oklab,var(--sk-core),var(--sk-lc) calc(var(--sk-up) * .4)));
+  box-shadow:inset calc(var(--_sx) * 1.2px) calc(var(--_sy) * 1.2px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .9 * 100%),transparent),inset calc(var(--_lx) * 1px) calc(var(--_ly) * 1px) 1px rgba(0,0,0,.2),
+    calc(var(--_sx) * 1.4px) calc(var(--_sy) * 1.4px) 0 color-mix(in oklab,var(--sk-core),#000 calc(var(--sk-dn) * 1.8)),
+    calc(var(--_sx) * 12px) calc(var(--_sy) * 12px) 30px -12px rgba(0,0,0,var(--sk-stage-cast,.55))}
+.sk-case::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--sk-tb);opacity:calc(var(--sk-gt) * var(--sk-gk) * 1.2);mix-blend-mode:var(--sk-blend);pointer-events:none}
+.sk-bed{--sk-canvas:color-mix(in oklab,var(--_bedc,var(--sk-carbon)),#000 16%);position:relative;display:grid;grid-template-columns:repeat(var(--_cols,4),calc(var(--_U) + var(--_G)));grid-auto-rows:calc((var(--_U) + var(--_G)) / 8);align-items:start;justify-items:start;
+  background:var(--sk-bed);padding:calc(var(--_G) / 2);border-radius:calc(var(--_r-bed) * var(--sk-sf));box-shadow:inset calc(var(--_sx) * 2px) calc(var(--_sy) * 2px) 5px rgba(0,0,0,.85),calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .7 * 100%),transparent)}
+/* Pockets: the bed cut into separate pockets; the case surface shows between them. Drawn as one SVG
+   outline per connected group, each covering the cells it holds; the parts' half-seam padding is its dark rim. */
+.sk-case[data-bed=pockets] .sk-bed{background:transparent;box-shadow:none}
+/* a recess cut beside a part draws its lit lip in the colour of the surface round it (--sk-lip): the Case or Stage
+   hands its own down; in a full bed, or straight on the page, it is a faint lift of the canvas */
+.sk-case[data-bed=full] .sk-bed{--sk-lip:initial}
+/* The outline is out of the grid's flow, laid over its cells, so parts with no `at` still flow from the first cell. */
+.sk-pockets{position:absolute;left:calc(var(--_G) / 2);top:calc(var(--_G) / 2);z-index:1;pointer-events:none;overflow:visible;fill:var(--sk-bed)}
+/* A Pocket holds its parts on the same quarter-cell tracks as the Case, counted from its own corner. */
+.sk-pocket{display:grid;grid-template-columns:subgrid;grid-template-rows:subgrid;align-items:start;justify-items:start;position:relative;z-index:1;pointer-events:none}
+/* perRow: the pocket's own rows of that many parts, with the room its span leaves over shared evenly between and round
+   them on each axis. The pocket fills its cells; the parts keep their own size from their span. */
+.sk-pocket[data-per-row]{grid-template-columns:repeat(var(--_pr),auto);grid-template-rows:none;grid-auto-rows:auto;justify-content:space-evenly;align-content:space-evenly;align-items:center;justify-items:center;justify-self:stretch;align-self:stretch}
+:where(.sk-pocket)>*{pointer-events:auto}
+.sk-bed>.sk,.sk-pocket>.sk{position:relative;z-index:1}
+/* Stickers: one layer the size of the case, clipped to its outline as a sticker wraps round the edge. Over Rules (in
+   their layer, written after them), under pockets, which cut through it, and under parts and their print. A Lamp is
+   print but a part, so it sits over stickers. */
+.sk-stickers{position:absolute;inset:calc(var(--_pad) * -1);z-index:0;overflow:hidden;pointer-events:none;border-radius:calc(var(--_r-case) * var(--sk-sf))}
+@supports (corner-shape:superellipse(2)){.sk-stickers{corner-shape:superellipse(var(--sk-k))}}
+/* print on the case lies under the pockets: a pocket is cut through the case, so a line printed across one stops at its edge */
+.sk-bed>.sk-print{z-index:0}
+/* a Print in a material of its own is printed on a part, such as a Blank, so it lies in the parts' layer, over it */
+.sk-bed>.sk-print[data-on=part]{z-index:1}
+.sk-bed>.sk-lamp{z-index:1}
+.sk-case[data-grid] .sk-bed{background-image:linear-gradient(90deg,rgba(255,90,31,.5) 1px,transparent 1px),linear-gradient(rgba(255,90,31,.5) 1px,transparent 1px);background-size:calc(var(--_U) + var(--_G)) calc(var(--_U) + var(--_G));background-position:calc(var(--_G) / 2) calc(var(--_G) / 2)}
+/* bedColor: the bed in a dark tone of a palette colour, mixed with black as the default Carbon bed is, so the keys still
+   sit in a recess. The case, or a Keybed, hands --_bedc down to every bed in it. */
+[data-bed-color] :is(.sk-bed,.sk-pockets),.sk-keybed[data-bed-color]{--sk-bed:color-mix(in oklab,var(--_bedc),#000 32%)}
+
+/* mat: the bed as a rubber mat in place of a recess, its edge a fine cut, like the edge round a trackpad. No inner
+   shadow; a slot-dark seam round its outline, then by the sun: a soft lit lip on the side away from it, the wall that
+   faces it (--_chl), and a shade on the side toward it (--_chd). Its colour is only 12% toward black, so a mat under
+   keys of its colour reads as their own rubber. The edge follows the sun; the mat itself takes no shade. */
+[data-mat]{--_mat:color-mix(in oklab,var(--_bedc,var(--sk-carbon)),#000 12%);
+  --_chl:color-mix(in oklab,var(--sk-glint) calc(max(var(--sk-rim), .6) * 45%),transparent);--_chd:rgba(0,0,0,.4)}
+:is([data-mat] .sk-bed,[data-mat] .sk-kb-bed,.sk-keybed[data-mat] .sk-kb-bed){--sk-bed:var(--_mat);--sk-canvas:var(--sk-bed)}
+/* the outline cast a pixel toward the sun in shade, then a pixel away from it in light */
+:is([data-mat] .sk-pockets,.sk-keybed[data-mat] .sk-pockets){--sk-bed:var(--_mat);
+  stroke:color-mix(in oklab,var(--sk-bed),#000 45%);stroke-width:1.25px;
+  filter:drop-shadow(calc(var(--_lx) * 1px) calc(var(--_ly) * 1px) 0 var(--_chd)) drop-shadow(calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 0 var(--_chl))}
+:is([data-mat] .sk-pockets,.sk-keybed[data-mat] .sk-pockets) path{filter:none;vector-effect:non-scaling-stroke}
+.sk-case[data-mat][data-bed=full] .sk-bed,[data-mat] .sk-kb-bed,.sk-keybed[data-mat] .sk-kb-bed{box-shadow:0 0 0 1.25px color-mix(in oklab,var(--sk-bed),#000 45%),
+  calc(var(--_sx) * 1px) calc(var(--_sy) * 1px) 0 1.25px var(--_chl),calc(var(--_lx) * 1px) calc(var(--_ly) * 1px) 0 1.25px var(--_chd)}
+:is([data-mat] .sk-keybed[data-profile=rubber],.sk-keybed[data-mat][data-profile=rubber]) .sk-kb-pockets{--sk-bed:var(--_mat);--sk-canvas:var(--sk-bed)}
+/* rubber on a mat: a rubber key or pad is moulded up out of the mat, not dropped into a hole, so there is no dark well
+   round it. The ring round the rubber is the mat itself, with only the shadow the raised rubber casts on it, on the side
+   away from the sun. */
+[data-mat] :is(.sk-pad,.sk-key[data-profile=rubber]) .sk-well::before{background:var(--_mat);
+  box-shadow:inset calc(var(--_sx) * -1.5px * var(--_dp)) calc(var(--_sy) * -1.5px * var(--_dp)) 2px -1px color-mix(in oklab,var(--_mat),#000 35%)}

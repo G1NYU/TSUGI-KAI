@@ -1,0 +1,117 @@
+.tsugi-library-search {
+  inline-size: min(42rem, calc(100vw - 2rem));
+  max-block-size: min(40rem, calc(100vh - 2rem));
+  padding: clamp(1rem, 3vw, 1.65rem);
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  background: var(--tsugi-panel);
+  color: var(--tsugi-ink);
+}
+.tsugi-library-search-heading,.tsugi-library-search-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-block-end: 1rem;
+}
+.tsugi-library-search-heading h2 { font-size: clamp(1.45rem, 3vw, 2rem); font-weight: 720; }
+.tsugi-library-search-heading p { color: var(--tsugi-muted); }
+.tsugi-library-search-controls > label { min-inline-size: 0; flex: 1 1 12rem; }
+.tsugi-library-search-results { margin: 0; padding: 0; list-style: none; }
+.tsugi-library-search-result {
+  display: flex;
+  inline-size: 100%;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: .75rem;
+  gap: .65rem;
+  text-align: start;
+}
+.tsugi-library-search-result > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.tsugi-library-search-result small { color: var(--tsugi-muted); display: block; }
+.tsugi-library-search-result:focus-visible { outline: 2px solid var(--tsugi-accent); outline-offset: -2px; }
+
+/* These are the saved-library and music-library consumers of the same
+ * floating Spotlight. Full-page provider search and filters aren't dialogs. */
+:root dialog.tsugi-library-search[data-spotlight][open] {
+  display:flex;
+  flex-direction:column;
+  background:var(--spotlight-material);
+  border-radius:var(--spotlight-radius);
+  padding:12px 16px 0;
+  overflow:hidden;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-spotlight-library-head{
+  flex:none;min-inline-size:0;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-heading {
+  margin:2px 6px 8px;display:block;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-heading h2 {
+  font-size:14px;font-weight:650;line-height:1.35;color:var(--tsugi-ink);
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-heading p {
+  font-size:12px;color:var(--tsugi-muted);line-height:1.35;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-controls {
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;
+  align-items:center;gap:8px;margin:0;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-spotlight-library-options {
+  display:flex;gap:8px;align-items:center;margin:8px 0 0;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-spotlight-library-options select {
+  max-inline-size:100%;min-block-size:44px;color:var(--tsugi-ink);
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-spotlight-results {
+  flex:0 1 auto;margin:4px 0 8px;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-result {
+  align-items:center;justify-content:flex-start;gap:12px;
+  min-height:52px;padding:8px 10px;
+  color:var(--tsugi-ink);background:transparent;
+  border-radius:12px;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-result > span {flex:1}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-result > span strong {font-size:14px;line-height:1.4;font-weight:600}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-result > svg {inline-size:23px;block-size:23px;flex:none;color:var(--tsugi-muted)}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-result:is(:hover,:focus-visible) {background:var(--tsugi-row-hover)}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-palette-command {flex:none}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-spotlight-library-actions {
+  display:flex;gap:8px;flex-wrap:wrap;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-spotlight-library-actions [data-spotlight-shortcut]{
+  font-size:13px;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-spotlight-result-cue {
+  opacity:0;transition:opacity 150ms ease;width:16px;height:16px;
+}
+:root dialog.tsugi-library-search[data-spotlight] button:is(:hover,:focus-visible) .tsugi-spotlight-result-cue{opacity:1}
+@media(max-width:600px){
+  :root dialog.tsugi-library-search[data-spotlight][open]{padding:10px 10px 0}
+  :root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-result{gap:8px;padding:8px 6px}
+  :root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-result > small{max-inline-size:30%}
+}
+@media(forced-colors:active){
+  :root dialog.tsugi-library-search[data-spotlight][open]{background:Canvas;border:1px solid ButtonText;box-shadow:none}
+}
+
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-heading {
+  border:0;padding:0;
+}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-spotlight-library-actions [data-spotlight-shortcut]{
+  inline-size:auto;max-inline-size:100%;
+}
+
+:root dialog.tsugi-library-search[data-spotlight] [role='status'] {color:var(--tsugi-muted);font-size:13px;padding:8px 0}
+:root dialog.tsugi-library-search[data-spotlight] [role='alert'] {padding:8px 0}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-search-palette-keys{flex:none;padding-block:10px 14px}
+:root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-result:focus-visible{
+  outline:2px solid var(--tsugi-focus);outline-offset:-2px;
+}
+@media(prefers-reduced-motion:reduce){
+  :root dialog.tsugi-library-search[data-spotlight] .tsugi-spotlight-result-cue{transition:none}
+}
+@media(forced-colors:active){
+  :root dialog.tsugi-library-search[data-spotlight] .tsugi-library-search-result:focus-visible{outline:2px solid Highlight}
+}

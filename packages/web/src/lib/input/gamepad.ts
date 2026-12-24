@@ -1,5 +1,5 @@
-import { currentHost, type Host } from '@/lib/hosts';
-import { dispatch, holdable, pressAndHold } from './dispatch';
+import { appBridge, type ShellMessage } from '@/lib/hosts/shell/bridge';
+import { dispatch, holdable, noteGamepadInput, pressAndHold } from './dispatch';
 import { sendKey } from './focus';
 
 /** The standard mapping's buttons in order; the d-pad sends the arrow keys. */
@@ -22,15 +22,15 @@ const BUTTONS = [
   'ArrowRight',
 ];
 
-const STICK_ON = 0.55;
-const STICK_OFF = 0.35;
-/** How much larger the other axis must be to take over from a held one; near the diagonal they would swap every poll. */
-const AXIS_SWITCH = 1.5;
+const STICK = 0.6;
 const REPEAT_AFTER_MS = 400;
 const REPEAT_MS = 110;
 
 function press(input: string, repeat: boolean): void {
-  if (input.startsWith('Arrow')) sendKey(input, { repeat });
+  if (input.startsWith('Arrow')) {
+    noteGamepadInput();
+    sendKey(input, { repeat });
+  }
   else dispatch(input, repeat);
 }
 
@@ -75,47 +75,35 @@ function presses() {
   };
 }
 
-// Older engines return a GamepadList, which has no array methods. Outside the
-// standard mapping an axis can rest at -1.
-const gamepads = () =>
-  Array.from(navigator.getGamepads()).filter(
-    (pad): pad is Gamepad => pad?.mapping === 'standard'
-  );
+// Older engines return a GamepadList, which has no array methods.
+const gamepads = () => {
+  try { return Array.from(navigator.getGamepads()); }
+  catch { return []; } // An embedded host can disable the API by policy.
+};
 
-type Arrow = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
-
-/** The larger axis alone, as both would move a slanted push twice; held until the stick is nearly back. */
-function stickArrow(x: number, y: number, held?: Arrow): Arrow | undefined {
-  if (Math.hypot(x, y) < (held ? STICK_OFF : STICK_ON)) return undefined;
-  const bias = held ? AXIS_SWITCH : 1;
-  const across =
-    held === 'ArrowUp' || held === 'ArrowDown'
-      ? Math.abs(x) > Math.abs(y) * bias
-      : Math.abs(x) * bias >= Math.abs(y);
-  if (across) return x < 0 ? 'ArrowLeft' : 'ArrowRight';
-  return y < 0 ? 'ArrowUp' : 'ArrowDown';
-}
-
-function pressed(sticks: Map<number, Arrow>): Set<string> {
+function pressed(): Set<string> {
   const down = new Set<string>();
   for (const pad of gamepads()) {
+    if (!pad) continue;
     pad.buttons.forEach((button, i) => {
       if (button.pressed && BUTTONS[i]) down.add(BUTTONS[i]);
     });
     const [x = 0, y = 0] = pad.axes;
-    const arrow = stickArrow(x, y, sticks.get(pad.index));
-    if (arrow) {
-      sticks.set(pad.index, arrow);
-      down.add(arrow);
-    } else sticks.delete(pad.index);
+    if (y < -STICK) down.add('ArrowUp');
+    if (y > STICK) down.add('ArrowDown');
+    if (x < -STICK) down.add('ArrowLeft');
+    if (x > STICK) down.add('ArrowRight');
   }
   return down;
 }
 
 export function startGamepads(): () => void {
-  const { gamepad } = currentHost();
-  if (gamepad) return hearButtons(gamepad.listen);
-  if (!navigator.getGamepads || currentHost().console) return () => {};
+  const bridge = appBridge();
+  if (bridge?.gamepadButtons)
+    return hearButtons((listener) => bridge.subscribe(listener));
+  // The Xbox web view turns its controller into keys itself.
+  if (!navigator.getGamepads || /Xbox/.test(navigator.userAgent))
+    return () => {};
   return pollGamepads();
 }
 
@@ -125,62 +113,74 @@ export function startGamepads(): () => void {
  * Sticks and d-pads come as keys.
  */
 function hearButtons(
-  listen: NonNullable<Host['gamepad']>['listen']
+  subscribe: (listener: (message: ShellMessage) => void) => () => void
 ): () => void {
   const state = presses();
   const down = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const dropHeld = () => {
+    clearTimeout(timer);
+    down.clear();
+    state.letGo(true);
+  };
   const tick = () => {
     clearTimeout(timer);
-    if (!document.hasFocus()) {
-      down.clear();
-      return state.letGo(true);
-    }
+    if (!document.hasFocus()) return dropHeld();
     state.update(down, performance.now());
     if (state.repeating()) timer = setTimeout(tick, REPEAT_MS);
   };
-  const stop = listen((input, pressed) => {
-    if (pressed) down.add(input);
-    else down.delete(input);
+  const stop = subscribe((m) => {
+    if (m.type !== 'gamepad') return;
+    if (m.down) down.add(m.input);
+    else down.delete(m.input);
     tick();
   });
+  window.addEventListener('blur',dropHeld);
   return () => {
     stop();
-    clearTimeout(timer);
-    state.letGo(true);
+    window.removeEventListener('blur',dropHeld);
+    dropHeld();
   };
 }
 
 /** Polls connected gamepads while the window has focus. */
 function pollGamepads(): () => void {
   const state = presses();
-  const sticks = new Map<number, Arrow>();
   let frame = 0;
+  let neutral = false;
+  const dropHeld = () => {
+    neutral = true;
+    state.letGo(true);
+  };
   const poll = (now: number) => {
     frame = requestAnimationFrame(poll);
-    if (!document.hasFocus()) {
-      sticks.clear();
-      return state.letGo(true);
+    if (!document.hasFocus()) return dropHeld();
+    const down = pressed();
+    if (neutral) {
+      if (!down.size) neutral = false;
+      return;
     }
-    state.update(pressed(sticks), now);
+    state.update(down, now);
   };
-  const connected = () => gamepads().length > 0;
+  const connected = () => gamepads().some(Boolean);
   const start = () => {
-    if (!frame && connected()) frame = requestAnimationFrame(poll);
+    if (!frame) frame = requestAnimationFrame(poll);
   };
   const stop = () => {
+    // Losing a held A is not a tap, even if a second pad stays connected.
+    dropHeld();
     if (connected()) return;
     cancelAnimationFrame(frame);
     frame = 0;
-    sticks.clear();
-    state.letGo(true);
   };
   window.addEventListener('gamepadconnected', start);
   window.addEventListener('gamepaddisconnected', stop);
-  start();
+  window.addEventListener('blur',dropHeld);
+  if (connected()) start();
   return () => {
     window.removeEventListener('gamepadconnected', start);
     window.removeEventListener('gamepaddisconnected', stop);
+    window.removeEventListener('blur',dropHeld);
     cancelAnimationFrame(frame);
     state.letGo(true);
   };

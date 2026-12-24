@@ -26,19 +26,7 @@ import { Resources } from './_components/resources';
 import { WhatsNew } from './_components/whats-new';
 import { InstanceUpdatedModal } from './_components/instance-updated-modal';
 import { CustomizeModal } from './_components/customize-modal';
-import { UpdatesModal, type UpdateRow } from './_components/updates-modal';
-import {
-  ChangelogEntryRow,
-  TemplateUpdateChangelogSection,
-} from '@/components/shared/templates/changelog';
-import {
-  useFormatterUpdates,
-  type AppliedFormatter,
-  type FormatterUpdate,
-} from '@/hooks/formatter-updates';
-import { communityOf, communityPayload } from '@/lib/community';
-import type { FormatterDefinition } from '../../../../../core/src/utils/formatter-definitions';
-import { toast } from 'sonner';
+import { TemplateUpdatesModal } from './_components/template-updates-modal';
 
 export function AboutContent() {
   const { status } = useStatus();
@@ -50,17 +38,13 @@ export function AboutContent() {
   const donationModal = useDisclosure(false);
   const customizeModal = useDisclosure(false);
   const templatesModal = useDisclosure(false);
-  const updateModal = useDisclosure(false);
-  const formatterUpdates = useFormatterUpdates(userData.appliedFormatters);
+  const templateUpdateModal = useDisclosure(false);
 
   const [startAtWelcome, setStartAtWelcome] = React.useState(false);
   const [featuredTemplateToOpen, setFeaturedTemplateToOpen] =
     React.useState<Template | null>(null);
   const [updateTargets, setUpdateTargets] = React.useState<
     AppliedTemplateUpdate[]
-  >([]);
-  const [formatterTargets, setFormatterTargets] = React.useState<
-    FormatterUpdate[]
   >([]);
   const [deepLinkUrl, setDeepLinkUrl] = React.useState<string | undefined>();
   const [deepLinkTemplateId, setDeepLinkTemplateId] = React.useState<
@@ -136,27 +120,20 @@ export function AboutContent() {
   React.useEffect(() => {
     if (!uuid) return;
     if (hasOpenedUpdateModalRef.current) return;
-    if (formatterUpdates.isFetching) return;
-    const formatters = formatterUpdates.data ?? [];
-    if (loader.appliedTemplateUpdates.length === 0 && formatters.length === 0)
-      return;
+    if (loader.appliedTemplateUpdates.length === 0) return;
     hasOpenedUpdateModalRef.current = true;
     setUpdateTargets(loader.appliedTemplateUpdates);
-    setFormatterTargets(formatters);
-    updateModal.open();
-  }, [
-    loader.appliedTemplateUpdates,
-    formatterUpdates.data,
-    formatterUpdates.isFetching,
-    uuid,
-    password,
-  ]);
+    templateUpdateModal.open();
+  }, [loader.appliedTemplateUpdates, uuid, password]);
 
-  // The modal closes once every update in it is handled.
-  React.useEffect(() => {
-    if (updateTargets.length === 0 && formatterTargets.length === 0)
-      updateModal.close();
-  }, [updateTargets, formatterTargets]);
+  // Remove a template from the in-modal list and close the modal if it empties.
+  const consumeUpdateTarget = (templateId: string) => {
+    setUpdateTargets((prev) => {
+      const next = prev.filter((u) => u.template.metadata.id !== templateId);
+      if (next.length === 0) templateUpdateModal.close();
+      return next;
+    });
+  };
 
   const dismissUpdate = (templateId: string, toVersion: string) => {
     setUserData((prev) => ({
@@ -165,9 +142,7 @@ export function AboutContent() {
         t.id === templateId ? { ...t, dismissedVersion: toVersion } : t
       ),
     }));
-    setUpdateTargets((prev) =>
-      prev.filter((u) => u.template.metadata.id !== templateId)
-    );
+    consumeUpdateTarget(templateId);
   };
 
   // Drop the applied-template entry entirely so future updates are never
@@ -180,116 +155,11 @@ export function AboutContent() {
         (t) => t.id !== templateId
       ),
     }));
-    setUpdateTargets((prev) =>
-      prev.filter((u) => u.template.metadata.id !== templateId)
-    );
+    consumeUpdateTarget(templateId);
   };
-
-  const changeFormatterEntry = (
-    saved: string,
-    change: (entry: AppliedFormatter) => AppliedFormatter | null
-  ) => {
-    setUserData((prev) => ({
-      ...prev,
-      appliedFormatters: (prev.appliedFormatters ?? []).flatMap((entry) =>
-        entry.saved === saved ? (change(entry) ?? []) : [entry]
-      ),
-    }));
-    setFormatterTargets((prev) => prev.filter((u) => u.entry.saved !== saved));
-  };
-
-  const applyFormatterUpdate = async ({ entry, latest }: FormatterUpdate) => {
-    const community = communityOf(status);
-    if (!community) return;
-    try {
-      const definition = await communityPayload<FormatterDefinition>(
-        community,
-        latest.payload
-      );
-      setUserData((prev) => ({
-        ...prev,
-        formatter: {
-          ...prev.formatter,
-          definitions: {
-            ...prev.formatter.definitions,
-            saved: {
-              ...prev.formatter.definitions?.saved,
-              [entry.saved]: {
-                name: definition.name,
-                description: definition.description,
-              },
-            },
-          },
-        },
-      }));
-      changeFormatterEntry(entry.saved, (e) => ({
-        ...e,
-        version: latest.version,
-        dismissedVersion: undefined,
-      }));
-      toast.success(`Updated "${entry.saved}" to v${latest.version}`);
-    } catch {
-      toast.error('Could not fetch the update. Try again in a moment.');
-    }
-  };
-
-  const updateRows: UpdateRow[] = [
-    ...updateTargets.map((u): UpdateRow => ({
-      key: `template:${u.template.metadata.id}`,
-      kind: 'template',
-      name: u.template.metadata.name,
-      from: u.appliedVersion,
-      to: u.template.metadata.version,
-      changelog:
-        u.newChangelog.length > 0 ? (
-          <div className="space-y-3">
-            {u.newChangelog.map((entry) => (
-              <ChangelogEntryRow key={entry.version} entry={entry} />
-            ))}
-          </div>
-        ) : (
-          <TemplateUpdateChangelogSection update={u} />
-        ),
-      apply: () => {
-        updateModal.close();
-        openSetup({ template: u.template });
-      },
-      skip: () =>
-        dismissUpdate(u.template.metadata.id, u.template.metadata.version),
-      ignore: () => forgetAppliedTemplate(u.template.metadata.id),
-    })),
-    ...formatterTargets.map((u): UpdateRow => ({
-      key: `formatter:${u.entry.saved}`,
-      kind: 'formatter',
-      name: u.entry.saved,
-      from: u.entry.version,
-      to: u.latest.version,
-      changelog: u.latest.changelog ? (
-        <ChangelogEntryRow
-          entry={{
-            version: u.latest.version,
-            date: '',
-            content: u.latest.changelog,
-          }}
-        />
-      ) : (
-        <p className="text-xs text-gray-500 italic">
-          No changelog provided for this update.
-        </p>
-      ),
-      apply: () => void applyFormatterUpdate(u),
-      skip: () =>
-        changeFormatterEntry(u.entry.saved, (e) => ({
-          ...e,
-          dismissedVersion: u.latest.version,
-        })),
-      ignore: () => changeFormatterEntry(u.entry.saved, () => null),
-    })),
-  ];
 
   const dismissAllCurrentUpdates = () => {
     const targets = updateTargets;
-    const formatters = formatterTargets;
     setUserData((prev) => ({
       ...prev,
       appliedTemplates: (prev.appliedTemplates ?? []).map((t) => {
@@ -298,14 +168,8 @@ export function AboutContent() {
           ? { ...t, dismissedVersion: match.template.metadata.version }
           : t;
       }),
-      appliedFormatters: (prev.appliedFormatters ?? []).map((entry) => {
-        const match = formatters.find((u) => u.entry.saved === entry.saved);
-        return match
-          ? { ...entry, dismissedVersion: match.latest.version }
-          : entry;
-      }),
     }));
-    updateModal.close();
+    templateUpdateModal.close();
   };
 
   const openSetup = (options?: { welcome?: boolean; template?: Template }) => {
@@ -422,10 +286,16 @@ export function AboutContent() {
         onSignIn={() => openSignIn()}
       />
 
-      <UpdatesModal
-        open={updateModal.isOpen}
-        onOpenChange={updateModal.toggle}
-        rows={updateRows}
+      <TemplateUpdatesModal
+        open={templateUpdateModal.isOpen}
+        onOpenChange={templateUpdateModal.toggle}
+        updates={updateTargets}
+        onApply={(update) => {
+          templateUpdateModal.close();
+          openSetup({ template: update.template });
+        }}
+        onDismiss={dismissUpdate}
+        onForget={forgetAppliedTemplate}
         onDismissAll={dismissAllCurrentUpdates}
       />
 

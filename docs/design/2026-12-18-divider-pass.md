@@ -1,0 +1,14 @@
+# Divider cleanup for the Windows test candidate
+
+Use an existing heading, a spacing change, or a single edge to identify a group. Keep only rules that separate adjacent comparable rows, visually divide distinct work areas, or convey an interactive state. Never remove an input edge, selection indicator, keyboard focus cue, or progress track as part of this pass.
+
+- **Vault:** remove the six marked lines around the last transfer, around the folder controls, below Link capture, and above Bandwidth and Connected services. Keep the one boundary above New download and the rules between actual transfer rows.
+- **App Settings:** put spacing around search matches instead of sandwiching a result between two rules. Keep the hit targets and search-result keyboard jump.
+- **Music:** remove the unpaired rule below the Search source toolbar and the second rule below the already outlined Anime Music search field.
+- **Watch and AIO:** remove the extra lines around the revealed collection, under already outlined subtitle tabs, and through the Rating badges legend. Keep the subtitle source boundary only between rows, and keep selected tabs and preview frames readable.
+- **Light Novel reader:** remove the lines inside already bounded Page theme and Typography cards, not the card borders or reader controls.
+- **Installer #205 regression:** preserve the existing 20px minimum in the Kotatsu repository-settings check. The shared settings layout had replaced the wide column gutter with the mobile row gap. Restore the wide column gutter and leave compact stacking unchanged. This check is part of the production installer workflow; do not lower or bypass it.
+- **Installer #206 regression:** use the approved Torii gate for Anime Hub in both the Watch chooser and the rail. The chooser now uses the shared navigation icon mapping; the first-launch test verifies the approved glyph and compares both rendered paths.
+- **Installer #207 regression:** the browser can sample the rail width after its collapsed state is announced but before the width transition ends. Measure after the actual transition settles; keep the exact 72px/58px rail, 32px toggle and 15px icon assertions, as well as keyboard and alignment checks. No visible rail or workflow change.
+- **Installer #208, Reader focus:** keep the specific Languages button as the return target even when loading the source list temporarily disables it. Escape closes the panel immediately; once the button is available, restore it without moving focus away from a control the user already chose. Test a held inventory reply in addition to the ordinary populated dialog at desktop and compact widths.
+- **Installer #208, Vault completion:** draw the 240ms check only for a newly completed transfer. React may replay the effect on the same path; keep that draw rather than starting another. An archive remount, restored history and reduced motion stay static, and the accessible completion label is unchanged.

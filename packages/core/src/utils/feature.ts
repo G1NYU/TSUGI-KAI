@@ -1,5 +1,5 @@
 import { config } from '../config/index.js';
-import { QBITTORRENT_SERVICE, StreamType } from './constants.js';
+import { StreamType } from './constants.js';
 
 const DEFAULT_REASON = 'Disabled by owner of the instance';
 
@@ -35,17 +35,7 @@ export class FeatureControl {
   }
 
   public static get disabledServices(): Map<string, string> {
-    const disabled = parseReasonMap(config.userLimits.disabled.services);
-    if (
-      config.services.qbittorrent.allowedRoots.length === 0 &&
-      !disabled.has(QBITTORRENT_SERVICE)
-    ) {
-      disabled.set(
-        QBITTORRENT_SERVICE,
-        "Needs an AIOStreams instance you host yourself, set up to read qBittorrent's download folders. [Set it up](https://aiostreams.org/guides/qbittorrent)"
-      );
-    }
-    return disabled;
+    return parseReasonMap(config.userLimits.disabled.services);
   }
 
   public static get disabledStreamTypes(): Set<StreamType> {

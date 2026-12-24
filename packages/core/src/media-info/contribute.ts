@@ -1,8 +1,6 @@
 import { createLogger } from '../utils/index.js';
 import { remuxDbTarget } from '../remuxdb/submit.js';
-import { communityTarget } from './community.js';
 import type { MediaInfoRecord } from './record.js';
-import type { Probed } from './probe.js';
 
 const logger = createLogger('media-info');
 
@@ -19,12 +17,11 @@ export interface ContributionIds {
   episode?: number;
 }
 
-/** A file this instance probed. */
+/** A file this instance probed and stored. */
 export interface Contribution extends ContributionIds {
   source: ContributedSource;
   file: string;
   record: MediaInfoRecord;
-  probed: Probed;
 }
 
 export interface ContributionTarget {
@@ -33,7 +30,7 @@ export interface ContributionTarget {
   send(contribution: Contribution): Promise<void>;
 }
 
-const TARGETS: ContributionTarget[] = [remuxDbTarget, communityTarget];
+const TARGETS: ContributionTarget[] = [remuxDbTarget];
 
 export function contribute(contribution: Contribution): void {
   for (const target of TARGETS) {

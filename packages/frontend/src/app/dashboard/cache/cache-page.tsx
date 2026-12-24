@@ -2,7 +2,7 @@ import React from 'react';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BiSearchAlt, BiTrash, BiRefresh } from 'react-icons/bi';
-import { DashboardPage } from '@/app/dashboard/dashboard-page';
+import { PageWrapper } from '@/components/shared/page-wrapper';
 import { Card } from '@aiostreams/ui/card';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
@@ -105,16 +105,21 @@ export function CachePage() {
   const t = data?.totals;
 
   return (
-    <DashboardPage
-      className="space-y-4"
-      description={
-        t &&
-        `${t.instances} instances · ${t.items ?? '—'} items${
-          t.redisDbSize != null ? ` · Redis DBSIZE ${t.redisDbSize}` : ''
-        }`
-      }
-      actions={
-        <>
+    <PageWrapper className="p-4 sm:p-8 space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h2>Cache</h2>
+          <p className="text-[--muted]">
+            {t
+              ? `${t.instances} instances · ${t.items ?? '—'} items${
+                  t.redisDbSize != null
+                    ? ` · Redis DBSIZE ${t.redisDbSize}`
+                    : ''
+                }`
+              : 'Cache backends & prefixes'}
+          </p>
+        </div>
+        <div className="flex gap-2">
           <Button
             size="sm"
             intent="gray-outline"
@@ -135,9 +140,9 @@ export function CachePage() {
           >
             Clear all
           </Button>
-        </>
-      }
-    >
+        </div>
+      </div>
+
       <DashboardQueryBoundary query={query} errorTitle="Failed to load cache">
         {(d) => (
           <Card className="p-0 overflow-hidden">
@@ -235,6 +240,6 @@ export function CachePage() {
       </p>
 
       <ConfirmationDialog {...confirmClear} />
-    </DashboardPage>
+    </PageWrapper>
   );
 }

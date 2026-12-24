@@ -61,6 +61,17 @@ export function serverAddress(base: string): string {
   return base.replace(/^https?:\/\//, '');
 }
 
+/** Display only the host. A server may embed a capability in its path or query. */
+export function serverDisplayHost(base: string): string {
+  try {
+    const url = new URL(base);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.host;
+  } catch {
+    // Invalid legacy addresses must not surface their raw contents either.
+  }
+  return '';
+}
+
 /** Whether two addresses name one server, whatever their case or trailing slash. */
 export function sameServer(a: string, b: string): boolean {
   const plain = (address: string) => {

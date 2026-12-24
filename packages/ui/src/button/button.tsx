@@ -143,6 +143,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         type="button"
+        data-intent={intent ?? 'primary'}
         className={cn(
           ButtonAnatomy.root({
             size,

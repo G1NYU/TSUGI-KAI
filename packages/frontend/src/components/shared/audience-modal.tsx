@@ -91,7 +91,7 @@ function AudienceRow({
         >
           <span
             data-state={on ? 'checked' : 'unchecked'}
-            className={SwitchAnatomy.thumb({ size: 'md' })}
+            className={SwitchAnatomy.thumb()}
           />
         </span>
       </button>

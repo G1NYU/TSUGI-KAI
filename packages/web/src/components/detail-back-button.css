@@ -1,0 +1,16 @@
+/* Invisible 44px target; only the stemless chevron is drawn. */
+:root body button.tsugi-detail-back {
+  display:inline-grid;place-items:center;align-self:start;justify-self:start;flex:none;
+  inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px;
+  padding:0!important;background:transparent!important;border:0!important;
+  box-shadow:none!important;backdrop-filter:none!important;border-radius:8px;
+  color:var(--tsugi-ink,currentColor);line-height:1;
+}
+:root body button.tsugi-detail-back:hover:not(:disabled) {color:var(--tsugi-accent);}
+:root body button.tsugi-detail-back:focus-visible {outline:2px solid var(--tsugi-focus,var(--tsugi-accent));outline-offset:1px;}
+:root body button.tsugi-detail-back svg {inline-size:24px;block-size:24px;flex:none;}
+@media (forced-colors:active) {
+  :root body button.tsugi-detail-back:focus-visible {outline-color:Highlight;}
+}
+
+:root body button.tsugi-detail-back:dir(rtl) svg {transform:scaleX(-1);}

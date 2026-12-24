@@ -1,3 +1,4 @@
+import { magneticAction } from '@/components/interaction-motion';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
@@ -8,7 +9,6 @@ import { Button, IconButton } from '@aiostreams/ui/button';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
-import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { settings, useSetting } from '@/lib/settings';
 import { currentHost } from '@/lib/hosts';
@@ -17,7 +17,7 @@ import { useFetchNextUp, useItem } from '@/lib/jellyfin/queries';
 import { focusOn, keyboardFocus, useAction } from '@/lib/input';
 import { ScrollRoot, watch } from '@/hooks/use-in-view';
 import { backdropUrl, landscapeUrl, logoUrl } from '@/lib/artwork/urls';
-import { itemSubtitle, itemTitle, ticksToMs } from '@/lib/format';
+import { itemSubtitle, itemTitle, progressOf, ticksToMs } from '@/lib/format';
 import { itemPath, navigate } from '@/lib/paths';
 import { useVersionPicker } from '@/features/versions/version-picker';
 import { Scores, scoresOf } from './scores';
@@ -57,12 +57,12 @@ function Shade() {
       <div
         data-ui="hero-shade"
         data-name="side"
-        className="over-art absolute inset-0 bg-[--background] [mask-image:linear-gradient(to_right,black,rgb(0_0_0/0.7)_35%,transparent)] max-sm:hidden rtl:[mask-image:linear-gradient(to_left,black,rgb(0_0_0/0.7)_35%,transparent)]"
+        className="absolute inset-0 bg-[--background] [mask-image:linear-gradient(to_right,black,rgb(0_0_0/0.7)_35%,transparent)] max-sm:hidden rtl:[mask-image:linear-gradient(to_left,black,rgb(0_0_0/0.7)_35%,transparent)]"
       />
       <div
         data-ui="hero-shade"
         data-name="bottom"
-        className="over-art absolute inset-x-0 bottom-0 h-2/3 bg-[--background] [mask-image:linear-gradient(to_top,black,rgb(0_0_0/0.6),transparent)] max-sm:h-1/2"
+        className="absolute inset-x-0 bottom-0 h-2/3 bg-[--background] [mask-image:linear-gradient(to_top,black,rgb(0_0_0/0.6),transparent)] max-sm:h-1/2"
       />
     </>
   );
@@ -110,15 +110,10 @@ function HeroTextSkeleton() {
 /** The hero's own box and shading, with its text and buttons blocked out. */
 function HeroSkeleton() {
   return (
-    <section
-      aria-hidden
-      data-ui="hero"
-      data-loading
-      className={cn('over-art', HERO_BOX)}
-    >
+    <section aria-hidden data-ui="hero" data-loading className={HERO_BOX}>
       <div className="absolute inset-0 animate-pulse bg-[--subtle]" />
       <Shade />
-      <div className={HERO_CONTENT}>
+      <div data-ui="hero-content" className={HERO_CONTENT}>
         <HeroTextSkeleton />
       </div>
     </section>
@@ -276,6 +271,9 @@ function HeroDetails({
           held,
         });
   const holdPlay = useHold(() => play(true));
+  const desktop = currentHost().name === 'desktop';
+  const progress = progressOf(item);
+  const resuming = desktop && item.Type !== 'Series' && playable && progress != null && progress > 0 && progress < 100 && ticksToMs(item.UserData?.PlaybackPositionTicks) > 0;
   const phone = useMediaQuery('(max-width: 639px)');
   const open = () => navigate(itemPath(item), { fromHero: phone });
   const parts: [string, React.ReactNode][] = [
@@ -330,6 +328,7 @@ function HeroDetails({
           {item.Overview}
         </p>
       )}
+      {resuming && actions && <div className="tsugi-hero-resume-progress" aria-hidden="true"><span style={{ width: Math.min(100, Math.max(0, progress ?? 0)) + '%' }} /></div>}
       {actions && (
         <div
           data-ui="hero-actions"
@@ -343,9 +342,12 @@ function HeroDetails({
               className="rounded-full max-sm:min-w-40"
               leftIcon={<IoPlay className="text-xl" />}
               onClick={() => play()}
+              {...magneticAction}
               {...holdPlay}
+              onPointerLeave={event=>{holdPlay.onPointerLeave?.();magneticAction.onPointerLeave(event);}}
+              onPointerCancel={event=>{holdPlay.onPointerCancel?.();magneticAction.onPointerCancel(event);}}
             >
-              <Trans>Play</Trans>
+              {resuming ? <Trans>Resume</Trans> : <Trans>Play</Trans>}
             </Button>
           )}
           {playable && phone ? (
@@ -592,7 +594,7 @@ function useHeroTrailer(item: BaseItemDto | null, fades: boolean) {
   React.useEffect(() => {
     if (!playing) setShown(false);
   }, [playing]);
-  const box = playing && (
+  const box = on && playing && (
     <HeroTrailer
       key={playing.Id}
       item={playing}
@@ -601,7 +603,7 @@ function useHeroTrailer(item: BaseItemDto | null, fades: boolean) {
       onEnded={() => setPlaying(null)}
     />
   );
-  return { box, shown: !!playing && shown };
+  return { box, shown: on && !!playing && shown };
 }
 
 /**
@@ -627,7 +629,7 @@ function HeroTrailer({
       ref={setSpot}
       data-ui="hero-trailer"
       // Wide, so a trailer's own bars are cropped away, even where that runs past the hero's start.
-      className="over-art pointer-events-none absolute end-0 top-0 aspect-[2.39/1] h-full"
+      className="pointer-events-none absolute end-0 top-0 aspect-[2.39/1] h-full"
     >
       <div className="absolute -inset-px">
         {fades && (
@@ -784,7 +786,7 @@ export function Hero({
       ref={section}
       data-ui="hero"
       data-nav-top
-      className={cn('over-art', HERO_BOX, 'touch-pan-y touch-pinch-zoom')}
+      className={cn(HERO_BOX, 'touch-pan-y touch-pinch-zoom')}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => {
         setPaused(false);
@@ -810,7 +812,7 @@ export function Hero({
         data-ui="hero-art"
         // Fades out at its edge, where some GPUs draw the art's last row past
         // the shade. Not on the art's own box, which moves as the page scrolls.
-        className="over-art absolute inset-0 [mask-image:linear-gradient(to_top,transparent,black_2px)]"
+        className="absolute inset-0 [mask-image:linear-gradient(to_top,transparent,black_2px)]"
       >
         <div
           data-ui="hero-backdrops"
@@ -841,7 +843,7 @@ export function Hero({
           inert={!!role}
           className={slideClass(role)}
         >
-          <div data-ui="hero-content" data-nav-start className={HERO_CONTENT}>
+          <div data-ui="hero-content" className={HERO_CONTENT}>
             <HeroDetails
               item={item}
               overviewClass="line-clamp-2 sm:line-clamp-3 sm:text-base"
@@ -950,7 +952,7 @@ function FollowBackdrop({
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
     >
       {box}
-      <div data-ui="hero-art" className="over-art absolute inset-0">
+      <div data-ui="hero-art" className="absolute inset-0">
         <BackdropFrame className={cn('max-w-[calc(100vh*2.6)]', fade)}>
           <Backdrops current={src} />
         </BackdropFrame>
@@ -969,7 +971,7 @@ function FollowDetails({ item }: { item: BaseItemDto }) {
       // Three lines kept, so the title does not jump as details arrive.
       overviewClass="line-clamp-3 h-[3lh] sm:text-base"
       // On a TV it shows the card with focus, which Select already opens.
-      actions={!tvLayout()}
+      actions={!currentHost().tv}
     />
   );
 }
@@ -1071,7 +1073,7 @@ export function FollowHero({
         <section
           data-ui="hero"
           data-follow
-          className="over-art flex h-[var(--hero-h)] flex-none flex-col justify-end"
+          className="flex h-[var(--hero-h)] flex-none flex-col justify-end"
         >
           <div
             data-ui="hero-content"

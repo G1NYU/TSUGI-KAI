@@ -1,315 +1,198 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/selfhst/icons/png/aiostreams-light.png">
-    <img alt="AIOStreams" src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/aiostreams.png" width="160" height="160">
-  </picture>
-</p>
-
-<h1 align="center">AIOStreams</h1>
+<p align="center"><img src="branding/readme/hero.svg" width="100%" alt="TSUGI Kai — What comes next. Your media, your sources, one workspace."></p>
 
 <p align="center">
-  <strong>One addon for all your sources, and the apps to watch them in.</strong>
+  <a href="https://github.com/G1NYU/TSUGI-KAI/releases/latest"><strong>Download Windows x64</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/G1NYU/TSUGI-KAI/tree/research/kai-v1.0.0-candidate">Source</a> &nbsp;·&nbsp;
+  <a href="https://github.com/G1NYU/TSUGI-KAI/issues">Issues</a> &nbsp;·&nbsp;
+  <a href="LICENSE">AGPL-3.0</a>
 </p>
 
-<p align="center">
-  AIOStreams brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted
-  and formatted your way, and plays it in Stremio or in its own apps for every screen.
-</p>
+<p align="center"><sub>INDEPENDENT OPEN SOURCE · WINDOWS x64 · BY GIINYU</sub></p>
 
-<p align="center">
-  <a href="https://github.com/Viren070/AIOStreams/releases/latest"><img src="https://img.shields.io/github/v/release/viren070/aiostreams?style=for-the-badge&logo=github" alt="Latest release"></a>
-  <a href="https://hub.docker.com/r/viren070/aiostreams"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry-stats.viren070.me%2Fapi%2Fdh%3Aviren070%2Faiostreams%2Cghcr%3Aviren070%2Faiostreams%2Faiostreams&query=%24.total_downloads_formatted&logo=docker&label=pulls&style=for-the-badge" alt="Docker pulls"></a>
-  <a href="https://github.com/Viren070/AIOStreams/stargazers"><img src="https://img.shields.io/github/stars/Viren070/AIOStreams?style=for-the-badge&logo=github" alt="GitHub stars"></a>
-  <a href="https://discord.viren070.me"><img src="https://img.shields.io/discord/1225024298490662974?style=for-the-badge&logo=discord&color=7289DA" alt="Discord"></a>
-  <a href="https://github.com/sponsors/Viren070"><img src="https://img.shields.io/github/sponsors/viren070?style=for-the-badge&logo=githubsponsors" alt="GitHub Sponsors"></a>
-</p>
+**Get TSUGI Kai:** [Latest Windows x64 release](https://github.com/G1NYU/TSUGI-KAI/releases/latest). Development test builds are separate from public releases.
 
-<p align="center">
-  <a href="https://aiostreams.org"><strong>Docs</strong></a> ·
-  <a href="https://aiostreams.org/getting-started/public-instances">Public instances</a> ·
-  <a href="https://aiostreams.org/download">Download the app</a> ·
-  <a href="https://aiostreams.org/changelog">Changelog</a> ·
-  <a href="https://discord.viren070.me">Discord</a>
-</p>
+## 次 / 継ぎ — what comes next
 
-<p align="center">
-  <img src="packages/docs/public/apps/hero.webp" alt="The AIOStreams app on a TV, a computer and a phone" width="900">
-</p>
+**Tsugi** (つぎ) means *next* when written 次; 継ぎ, another spelling, evokes a join or continuation. The name joins two ideas: the next film, the next song, the next chapter — and a continuous experience across them.
 
----
+**TSUGI Kai** is a separate desktop edition of TSUGI that uses AIOStreams as its sole online video workspace. The separate Direct Watch/Stremio client is not available in Kai. Music, Reader, Vault, Your Taste, anime, Discover, Asian Drama and the release calendar retain the established TSUGI design and native integrations.
 
-## What it does
+Four independent media engines. One visual identity. Your own sources.
 
-Instead of juggling a dozen addons, each with its own settings and its own way of listing results, you
-configure AIOStreams once. It asks every source you've added, removes the duplicates, filters, sorts and
-names what comes back by your rules, and hands you one clean list, wherever you watch.
+## Identity / design language
 
-```mermaid
-flowchart LR
-  subgraph Sources
-    A["Stremio addons<br/>80+ in the marketplace, or any by URL"]
-    B["Built-in addons<br/>torrent and Usenet indexers, SeaDex…"]
-    C["Debrid and Usenet services<br/>Real-Debrid, TorBox, Easynews…"]
-  end
-  P{{"AIOStreams<br/>dedupe · filter · sort · format"}}
-  subgraph Watch["Where you watch"]
-    E["Stremio<br/>as an addon"]
-    F["The AIOStreams app<br/>browser, desktop, Android, TVs"]
-    G["Jellyfin apps<br/>Infuse, Swiftfin, Findroid, Kodi…"]
-  end
-  A & B & C --> P --> E & F & G
+<img src="branding/readme/identity.svg" width="100%" alt="Tsugi brush mark, display and body typography, six palette families and five accents.">
+
+The original brush-stroke **つ** mark references the first sound of Tsugi, contrasted with a confident, tightly tracked sans-serif wordmark. The desktop uses locally bundled **Outfit** for display headlines and **Onest** for everyday interface copy, with suitable multilingual system fallbacks. The bundled fonts use their included OFL licenses.
+
+Three complementary design influences describe the direction:
+
+- **Japanese minimalism and ma (間):** purposeful intervals, restraint, asymmetric balance and an organic ink gesture. Space gives the media room to breathe.
+- **[Swiss / International Typographic Style](https://www.nb.admin.ch/en/the-international-style-1950-1970):** structured grids, strong sans-serif hierarchy, aligned information and disciplined composition.
+- **Functional modernism / Bauhaus-inspired reduction:** geometry follows the control's purpose; unnecessary ornament is removed rather than added.
+
+The result is a media-led interface: wide cinematic heroes, full-window listening stages, a compact shared rail, consistent outline iconography and restrained 6 / 8 / 10 / 14 px corner radii. Alternating tonal surfaces separate rows; the workspace canvas stays continuous instead of enclosing every region in a contrasting box.
+
+| Palette | Canvas | Surface | Panel | Text |
+| :--- | :--- | :--- | :--- | :--- |
+| Default | `#101214` | `#171A1D` | `#202428` | `#E8E6DF` |
+| Mocha | `#11111B` | `#181825` | `#1E1E2E` | `#CDD6F4` |
+| Matte black | `#08090B` | `#101114` | `#17181D` | `#E8E8EB` |
+| Ink | `#090D10` | `#101418` | `#181E22` | `#E8EDF0` |
+| Nightfall | `#0C0B10` | `#14121A` | `#1C1923` | `#EBE8F0` |
+| Carbon | `#0B0E0F` | `#121516` | `#1B2022` | `#E0E6E8` |
+
+Independent accents: Silver `#D5D5DC` · Blue `#9AB8FF` · Lavender `#B4BEFE` · Amber `#E4BA87` · Rose `#E9A0A8`. Mocha uses the [Catppuccin](https://github.com/catppuccin/catppuccin) palette.
+
+The original SVG artwork throughout this README is a deliberate project signature: scalable editorial illustrations based on the interface and actual palette tokens, not live screenshots or bundled media covers.
+
+## Movies & TV / the foundation
+
+<img src="branding/readme/watch.svg" width="100%" alt="Illustrative video discovery with original cinematic hero and continue-watching row.">
+
+Kai derives from [TSUGI](https://github.com/G1NYU/TSUGI) and [AIOStreams](https://github.com/Viren070/AIOStreams). Its video workflow is the AIOStreams media-server API and native playback, not a second direct-addon renderer.
+
+```text
+Authorized user-configured media sources
+                         |
+                  AIOStreams configuration
+             aggregation / sorting / filtering / formatting
+                         |
+                Jellyfin-compatible media API
+                         |
+                    TSUGI Kai
+                 native mpv playback
 ```
 
-Everything here works on a [public instance](https://aiostreams.org/getting-started/public-instances).
-Host your own and you also get [Usenet and torrent engines and more](#-on-your-own-instance).
+AIOStreams aggregates the addons you configure and exposes a media-server endpoint speaking the Jellyfin API, with [AIOStreams-specific extensions](https://aiostreams.org/reference/jellyfin-extensions/). Tsugi connects to that endpoint; it does not require installing a separate Jellyfin server, nor does it directly install Stremio addons into the desktop client. An existing compatible Jellyfin server can also be connected.
+
+- Browse home, discovery, libraries, search, favourites and media detail pages.
+- Server-provided stream versions, native mpv playback, subtitles, audio tracks, continue watching and history.
+- Preserve the server's addon sorting, stream filtering and formatting. Live TV and playlists depend on server support.
+- Configure your own instance, metadata providers and authorized services in AIOStreams.
+
+Start with the [AIOStreams setup guide](https://aiostreams.org/configuration/setup/), [Jellyfin client documentation](https://aiostreams.org/apps/jellyfin/) and [Stremio addon protocol](https://aiostreams.org/reference/addon-protocol/).
+
+## Extensions, addons and APIs
+
+The common principle is **bring your own sources**, not one universal plugin format. Video uses the configured AIO server or compatible Jellyfin server, Music accepts Eclipse manifests, Read accepts Mihon-compatible repositories, and Vault uses explicit transfer jobs. Local files work without a remote catalogue.
+
+| Integration | Role in Tsugi |
+| :--- | :--- |
+| [Stremio addon SDK](https://github.com/Stremio/stremio-addon-sdk) / [AIOStreams](https://aiostreams.org/) | Server-side catalogue, metadata, stream and subtitle aggregation |
+| [Jellyfin API](https://api.jellyfin.org/) | Video server connection, browsing, playback information and watch state |
+| [Eclipse Music](https://eclipsemusic.app/) | Addon manifests, search, catalogue, streams and optional community registry |
+| YouTube Music / [yt-dlp](https://github.com/yt-dlp/yt-dlp) / [Deno](https://github.com/denoland/deno) | Native music provider and audio transport; not an official public YouTube Music API |
+| [LRCLIB](https://lrclib.net/) | Optional synchronized and plain lyric lookup |
+| [Suwayomi GraphQL](https://github.com/Suwayomi/Suwayomi-Server) | Managed reading runtime, repository installation, source search and chapter access |
+| [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) / [AniList](https://docs.anilist.co/) | Initial tracker authorization and explicit progress sync; live sync still requires acceptance |
+| [Kitsu](https://kitsu.io/) / [Nekos API](https://nekosapi.com/) | Optional reader and Vault atmospheric artwork; local-only preference available |
+| [Aria2 Next](https://github.com/AnInsomniacy/aria2-next) JSON-RPC / [TorBox API](https://api.torbox.app/) | Managed local transfers and optional cloud download submissions |
+
+## Music / a dedicated listening space
+
+<img src="branding/readme/listen.svg" width="100%" alt="Illustrative fullscreen music player with large original album art, transport and dot-wave visualization.">
+
+- Native Windows YouTube Music and Eclipse-compatible addons; discovery, track, album, artist and playlist search.
+- Local audio library, remembered folders, saved tracks, playlists, shuffle, repeat and editable queue.
+- Default, Junction and Nocturne full-window player layouts; imported Eclipse Studio layouts remain supported.
+- Context-sized artwork with same-image fallback, replay reuse and deterministic next-track prefetch.
+- Immersive, Minimal, Dot Wave and Off visualizers; local Web Audio PCM and measured native mpv level telemetry. Native RMS is a level envelope, not reconstructed PCM. Supported local/native audio profiles and EQ; other remote addon streams remain unmodified.
+- Continue listening while browsing manga or reading. Video playback remains exclusive to avoid competing audio.
+
+Cold first-track startup still waits on the existing native transfer; subsequent tracks can benefit from prefetch. Native filters passed generated-fixture validation on Windows; physical latency, real-source artwork and visualization performance remain acceptance items.
+
+## Read / Mihon-compatible repositories on Windows
+
+<img src="branding/readme/read.svg" width="100%" alt="Illustrative reading workspace with extension repositories, installed sources, manga covers and resume reading.">
+
+A particularly uncommon desktop capability is **direct in-app support for Mihon-compatible extension repository URLs**. Tsugi manages a pinned Suwayomi runtime and Java environment behind its own interface. A first-run setup fetches and verifies the runtime: no separate Java installation, external Suwayomi launcher or manually maintained scraper list is required.
+
+Add a trusted repository, install individual extensions, browse their catalogues, search across sources and read chapters. The workflow is familiar to users of [Mihon](https://github.com/mihonapp/mihon) and [Komikku](https://github.com/komikku-app/komikku).
+
+Related desktop projects sharing this ecosystem include [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server), [Moku](https://github.com/moku-project/Moku), [Kagami](https://github.com/ItsMeYoshiro/kagami-manga-reader-desktop) and [Mirah](https://github.com/MirahApp/Mirah). They approach compatible extension execution differently. Kai combines that repository workflow with AIO video, music and downloads in a single desktop shell. Community stores such as [Keiyoushi](https://github.com/keiyoushi/extensions) may be added by the user; compatibility is per extension, not universal.
+
+- Manga and manhwa library, installed sources, global search and extension catalogue.
+- Continuous vertical, single-page and two-page reading, zoom, direction, page spacing and focus mode.
+- Chapter progress, bookmarks, resume reading and initial MAL/AniList integration.
+- EPUB and PDF offline collection, pagination or continuous scrolling, text size, paper themes, contents and resume position. Pinned Readest/Foliate and PDF.js render in an isolated origin with book scripts disabled.
+
+Repositories and extensions are not bundled. Third-party extensions are executable code; only install from trusted publishers. Extension signatures are not independently verified.
+
+## Vault / collect and return to your library
+
+<img src="branding/readme/vault.svg" width="100%" alt="Illustrative Vault transfer queue, authorized source input and local or TorBox destinations.">
+
+Persistent authorized HTTPS downloads with progress, retry, pause and cancellation; managed Aria2 Next concurrent direct transfers. Individual authorized YouTube Music M4A exports use bundled yt-dlp. TorBox provides explicit cloud submissions and a session-only API key.
+
+Import completed books into Read or open downloaded audio in Music. Files remain in the native download folder. Direct Z-Library account integration is not included.
+
+## Get Tsugi
+
+**Windows x64:** [Download the current stable installer](https://github.com/G1NYU/TSUGI-KAI/releases/latest) or check [all GitHub releases](https://github.com/G1NYU/TSUGI-KAI/releases). Each current installer release includes the matching application source, verification links and SHA-256 checksum.
+
+1. Download `Tsugi-Kai-windows-x64-setup.exe` and `SHA256SUMS.txt` from the official release.
+2. Compare the installer's SHA-256 (PowerShell: `Get-FileHash .\Tsugi-Kai-windows-x64-setup.exe -Algorithm SHA256`) against the checksum file before running it.
+3. Run setup and choose the desired installation scope. Back up your existing library and application data before updating. Windows may warn about an unsigned executable.
+4. Choose a palette and the media space you want to configure. Manga & Books can be used without a TMDB key or streaming account.
+
+**Installing Kai beside regular TSUGI:** Kai has its own installer, application identity, profile storage and updater. Do not select your existing TSUGI installation directory. The regular app stays installed and its data is not automatically transferred. Kai can explicitly import supported library backups. Video history may be imported server-side through the official [Watch Import tracker](https://github.com/Viren070/watch-import); Kai does not collect Stremio credentials or import direct addon configurations.
+
+See the [development roadmap](ROADMAP.md) and [progress notes](PROGRESS.md) for upcoming work.
+
+## Discord integration
+
+Existing [Rich Presence](docs/discord-rich-presence.md) uses local Discord IPC and can be disabled or put in Private mode. The upcoming Windows test build adds the small coral-and-ink TSUGI mark beside active cover art, without replacing the cover. [Official release announcements and personal webhook roadmap](docs/discord-webhooks.md) are separate: the maintainer-only sender is implemented and CI-tested, but live delivery awaits secret configuration. Personal sharing, channel management and weekly recaps are not yet in the installed app. No user activity is routed to an official channel.
+
+## Architecture / development
+
+| Layer | Foundation |
+| :--- | :--- |
+| Desktop | Rust, Windows WebView2 |
+| Interface | React, TypeScript, shared CSS design tokens |
+| Video | AIOStreams, Jellyfin API, mpv |
+| Music | Eclipse providers, yt-dlp, Deno, mpv, Web Audio |
+| Read | Suwayomi, Java, Readest/Foliate, PDF.js |
+| Vault | Rust queue, Aria2 Next, yt-dlp, TorBox WebDL |
+| Validation | Vitest, Playwright, Cargo, GitHub Actions |
+
+The Kai application-development branch is [`research/kai-v1.0.0-candidate`](https://github.com/G1NYU/TSUGI-KAI/tree/research/kai-v1.0.0-candidate). Published tags identify exact application revisions; the untouched `main` is the original upstream fork baseline.
+
+```sh
+git clone --branch research/kai-v1.0.0-candidate https://github.com/G1NYU/TSUGI-KAI.git
+cd TSUGI
+corepack enable
+pnpm install --frozen-lockfile
+pnpm -F @aiostreams/core build
+pnpm -F @aiostreams/web typecheck
+pnpm -F @aiostreams/web lint
+pnpm -F @aiostreams/web prepare:ebooks
+```
+
+Node.js 24+, pnpm 11+ and Rust are required (pnpm is pinned to 11.0.8). See the [Windows development and acceptance guide](docs/windows-development.md) and the [Kai Windows workflows](https://github.com/G1NYU/TSUGI-KAI/actions), [reading runtime notes](https://github.com/G1NYU/TSUGI/blob/research/app-wide-polish/docs/tsugi-read-runtime.md), [roadmap](https://github.com/G1NYU/TSUGI/blob/research/app-wide-polish/ROADMAP.md) and [development history](https://github.com/G1NYU/TSUGI/blob/research/app-wide-polish/PROGRESS.md). Kai-specific verification accompanies the exact candidate release. Live source compatibility, tracker authorization, provider transfers, physical performance and visual acceptance remain separate checks.
+
+## In review: December 13 test-build follow-up
+
+See the [installed-build feedback and acceptance checklist](docs/design/2026-12-13-installed-feedback.md) for the current Music controls, Light Novel narration, Emerald accent and Movies window response pass. The follow-up is separate from the downloadable releases.
+
+## Support and bug reports
+
+Found a cicada? Use **App settings → Report bugs** or [browse Tsugi issues](https://github.com/G1NYU/TSUGI-KAI/issues). The in-app Diagnostics section creates a reviewable, allowlisted build summary without uploading logs or account details. See the [reporting guide](docs/support.md). About Tsugi includes matching source references, credits, dependency licenses and third-party notices.
+
+## Credits & license
+
+Maintained by [giinyu](https://github.com/G1NYU) as an independent fork of [Viren070/AIOStreams](https://github.com/Viren070/AIOStreams). Not an official AIOStreams, Stremio, Jellyfin, Suwayomi, Mihon, Eclipse or YouTube application.
+
+With credit to [AIOStreams](https://github.com/Viren070/AIOStreams), [Stremio](https://github.com/Stremio), [Jellyfin](https://jellyfin.org/), [mpv](https://mpv.io/), [FFmpeg](https://ffmpeg.org/), [libass](https://github.com/libass/libass), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://github.com/denoland/deno), the Eclipse community, [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server), [Mihon](https://github.com/mihonapp/mihon), [Seanime](https://github.com/5rahim/seanime), [Readest](https://github.com/readest/readest), [Readest/Foliate](https://github.com/readest/foliate-js), [PDF.js](https://github.com/mozilla/pdf.js), [Aria2 Next](https://github.com/AnInsomniacy/aria2-next) and the API and extension developers named above.
+
+### GNU Affero General Public License v3.0
+
+Tsugi's source is licensed under the **[GNU AGPL-3.0](LICENSE)**, inherited from AIOStreams. It is the Affero variant of GPLv3, not a permissive license or plain GPLv3. You may run, study, modify and redistribute the covered program under its terms. When conveying covered modifications or binaries, retain notices, license the covered work as required and make the complete Corresponding Source available in a permitted manner. Section 13 also requires a modified version that supports remote network interaction to prominently offer its Corresponding Source to users interacting with it remotely. See the [complete license text](https://www.gnu.org/licenses/agpl-3.0.html) for the precise conditions and definitions.
+
+Source for the distributed Tsugi application and build scripts is available at the [matching tag and source references in each release](https://github.com/G1NYU/TSUGI-KAI/releases). Separately distributed or incorporated components retain their own licenses and notices: the patched libmpv/FFmpeg playback build is GPL-3.0, Aria2 Next is a separate GPLv2 sidecar with accompanying source, and standalone FFmpeg tools have their own LGPL configuration. Other components are covered by their respective licenses. See [third-party notices and corresponding source references](https://github.com/G1NYU/TSUGI/blob/research/app-wide-polish/packages/desktop/THIRD-PARTY.md), packaged license files and source archives.
+
+The program is provided without warranty, as set out in the license. Tsugi does not host or supply copyrighted media, subscriptions or bundled content sources. Use only sources you are authorized to access and comply with applicable terms and law.
 
 ---
 
-## 🎛️ Your rules
-
-Because every source goes through AIOStreams, you set your rules once and they apply to every addon.
-
-- **Filters** by resolution, quality, encode, HDR and Dolby Vision, audio, language, size, bitrate, seeders,
-  age, cache status, keywords and regular expressions, with matching that checks titles, years and episodes so
-  you only see the right file.
-- **Sorting** by any stack of criteria, separately for movies, series and anime and for cached and uncached
-  results, with ranked preferences and [scores](https://aiostreams.org/guides/scored-sorting).
-- **Deduplication** by file name, info hash, or a fingerprint of the file's details.
-- **[Stream expressions](https://aiostreams.org/reference/stream-expressions)** for rules that depend
-  on the whole list, such as dropping 720p only when there's enough 1080p.
-- **A [formatter](https://aiostreams.org/reference/custom-formatter)** that names each stream the way
-  you want, with a live preview and ready-made formats to start from.
-- **Catalogs** renamed, reordered, merged, shuffled or hidden, with better posters from services like RPDB.
-- **[Groups](https://aiostreams.org/guides/groups)** that ask backup addons only when the main ones
-  come up short, and **[variants](https://aiostreams.org/reference/config-expressions)** that serve
-  several differently tuned addons from one configuration.
-- **[Templates](https://aiostreams.org/reference/templates)** to start from a complete setup someone
-  shared, and **[profiles](https://aiostreams.org/guides/config-profiles)** to reopen yours by signing in.
-
-<p align="center">
-  <img src="packages/docs/public/showcase/formatter-preview.webp" alt="The formatter's live preview, naming a stream from its release's filename" width="850">
-</p>
-
----
-
-## 🔌 Sources
-
-- **Addon marketplace**: 80+ community addons (Torrentio, Comet, MediaFusion and many more) to enable in a
-  click, or add any Stremio addon by URL. Streams, catalogs, metadata and subtitles are all supported.
-- **Built-in addons** that run inside AIOStreams: torrent and Usenet indexers, Prowlarr, Jackett, NZBHydra2,
-  Newznab and Torznab, SeaDex for anime, Xtream for your IPTV provider's channels, Google Drive, and your
-  debrid or Usenet library.
-- **Services** entered once and applied to every addon that can use them: Real-Debrid, AllDebrid, TorBox,
-  Premiumize, Debrid-Link, put.io, Offcloud, PikPak, EasyDebrid and more for debrid; Easynews, NzbDAV, AltMount,
-  NNTP and StremThru Newz for Usenet; and your own qBittorrent.
-
-<details>
-<summary><strong>The built-in addons</strong></summary>
-
-| Addon | What it finds |
-| --- | --- |
-| **Knaben** | A meta-search across The Pirate Bay, 1337x, Nyaa and more |
-| **The Pirate Bay** | The Pirate Bay, by title and IMDb ID |
-| **TheRARBG** | TheRARBG, by title and IMDb ID |
-| **Torrent Galaxy** | Torrent Galaxy |
-| **EZTV** | TV shows on EZTV |
-| **Zilean** | A Zilean DMM hashlist instance |
-| **Bitmagnet** | Your self-hosted Bitmagnet DHT crawler |
-| **SeaDex** | The community's best releases for anime |
-| **AnimeTosho** | Most Nyaa and TokyoTosho anime releases |
-| **NekoBT** | Anime releases on nekoBT |
-| **Tsukihime** | Anime releases, matched by MAL and AniDB ID |
-| **Prowlarr**, **Jackett** | Your indexer manager |
-| **NZBHydra2** | Your Usenet indexers, through NZBHydra2 |
-| **Newznab**, **Torznab** | Any Newznab (Usenet) or Torznab (torrent) indexer |
-| **Easynews Search** | Easynews' Usenet index |
-| **Xtream** | Your IPTV provider's channels, programme guide and catch-up, from your Xtream login |
-| **Stremio GDrive** | Your Google Drive |
-| **Library** | What's already in your debrid or Usenet library |
-
-Built-in addons that search torrents need a debrid service, or the torrent engine on your own instance. Every
-built-in addon that searches supports
-anime and Kitsu and MAL catalogs.
-
-</details>
-
----
-
-## 📺 Watch anywhere
-
-### In Stremio
-
-Install AIOStreams as one addon in place of the rest, in Stremio or any app that supports Stremio addons.
-Link your Stremio account and changes you save reinstall themselves.
-
-### In the AIOStreams app
-
-Your catalogs become a streaming app of AIOStreams' own, and your streams become versions of each title,
-sorted and named by your rules. There's nothing extra to host: every configuration is also a media server, so
-the app signs in to it, and so does any Jellyfin app. **[Download it](https://aiostreams.org/download)**
-for your computer, phone or TV.
-
-<p align="center">
-  <img src="packages/docs/public/showcase/home.webp" alt="The app's home page on a computer, with a film featured at the top above rows of posters" width="850">
-</p>
-
-| Where | App | Plays with |
-| --- | --- | --- |
-| Any browser | Nothing to install: your instance's `/web` or [web.aiostreams.org](https://web.aiostreams.org), which a phone can add to its home screen | A WebGPU engine: HEVC, Dolby Vision, TrueHD and DTS, audio tracks, styled subtitles |
-| Windows, macOS, Linux | [Desktop app](https://aiostreams.org/apps/desktop) | mpv: nearly any format, HDR, surround passthrough, styled subtitles |
-| Android phones and tablets | [Android app](https://aiostreams.org/apps/android) | ExoPlayer or mpv: HDR and Dolby Vision, passthrough, styled subtitles |
-| Android TV, Google TV, Fire TV | [Android app](https://aiostreams.org/apps/android#on-a-tv), with a layout made for the remote | ExoPlayer or mpv |
-| LG and Samsung TVs (beta) | [TV apps](https://aiostreams.org/apps/smart-tv), installed from a file | The TV's own player |
-| iPhone, iPad, Apple TV, Kodi… | A browser, or any [Jellyfin app](https://aiostreams.org/apps/jellyfin) such as Infuse or Swiftfin | The app's own player |
-
-The apps play streams with a link, such as debrid and Usenet ones, and the desktop and Android apps also stream
-[torrents and Usenet releases themselves](https://aiostreams.org/apps#torrents-and-usenet-on-the-device).
-
-**It works as it comes.** The player needs no setting up:
-
-- Styled subtitles, such as most anime releases, drawn by libass in every app, signs and all, in a browser and on
-  TVs too.
-- Dolby Vision and HDR, with profile 7 converted where a device only plays profile 8.
-- Surround sound passed through to your receiver format by format, or turned into Dolby Digital for an
-  optical or ARC link, and the TV switched to each video's frame rate.
-- Subtitles from your addons synced to the video by themselves, or by ear, or by picking the spoken line.
-- Seek previews, skipped intros and credits, and the next episode on its own.
-- **Anime upscaling** in the desktop and Android apps and the browser's WebGPU engine, which sharpens older and
-  lower-resolution anime as it plays.
-
-**It runs on your addons.** Catalogs, details, ratings, streams, subtitles and Live TV all come from addons.
-Tracker addons that support [Watch State](https://aiostreams.org/reference/addon-protocol/watch-state)
-bring in your history, watchlist and ratings, and get your progress, ratings and drops back as you watch.
-
-- **Browse** a home page with a featured title, rows for Continue Watching, Next Up and each catalog,
-  Discover, search, collections, favourites, a calendar of airing episodes, trailers, and a page for every
-  title and person.
-- **[Live TV](https://aiostreams.org/apps/live-tv)** from IPTV addons or your Xtream login, with
-  channel groups and numbers, a programme guide with the channel playing above it, catch-up and reminders.
-- **Versions** are your streams. Search them, save quick filters, label them with badges, switch mid-play, or
-  open one in VLC, Infuse or another player.
-- **Households** get a user each, with their own Continue Watching and an optional PIN; TVs sign in with a
-  Quick Connect code.
-- **Watch together** in sync with friends, on your server or across servers, with chat and reactions.
-- **Play on another device** turns the app into a remote for a TV or computer running it.
-- **Playlists**, a **mini player** that keeps playing while you browse, and **downloads** for offline viewing
-  on desktop and Android.
-- **Make it yours**: navigation along the top, down the side or in a corner on solid, frosted or liquid glass,
-  themes and your own colours, and [custom CSS](https://aiostreams.org/reference/web-app-css)
-  with hooks on every part of the app. The apps are in your language too, translated on
-  [Weblate](https://hosted.weblate.org/engage/aiostreams/).
-
-<p align="center">
-  <img src="packages/docs/public/apps/live-tv/guide.webp" alt="Live TV's programme guide, with a channel playing in a preview above the grid" width="49%">
-  <img src="packages/docs/public/showcase/title.webp" alt="Severance's page in the app, with Resume, Trailer and the watched, favourite, drop and rate actions" width="49%">
-</p>
-
-### Elsewhere
-
-From the same page you can also add AIOStreams to [Seanime](https://aiostreams.org/guides/seanime),
-Chillio and Aniyomi, or query it through the [search API](https://aiostreams.org/apis/search).
-
----
-
-## 🏠 On your own instance
-
-[Hosting AIOStreams yourself](https://aiostreams.org/getting-started/deployment) (or on a private
-ElfHosted instance) adds what a public instance can't offer.
-
-- **A built-in Usenet engine.** Give it your NNTP provider and it streams releases straight from Usenet,
-  archives included, with no NzbDAV, AltMount or SABnzbd in between. In the public
-  [Usenet streaming benchmark](https://github.com/Viren070/nzb-streaming-benchmarks), which runs nine
-  applications over the same releases, it is first to the first byte and first to finish a seek.
-  [Usenet guide](https://aiostreams.org/guides/usenet).
-- **A built-in torrent engine.** It joins a torrent's swarm when you press play and serves the file as an
-  ordinary stream any device can play, through a WireGuard tunnel or SOCKS5 proxy of its own if you like, and
-  can play private torrents, seeding them back. [Torrents guide](https://aiostreams.org/guides/torrents). Both engines are
-  [aiostreams-engine](https://github.com/AIOStreams/engine), which the Docker image includes.
-- **[Sonarr and Radarr](https://aiostreams.org/guides/sonarr-radarr)** can use the engines as their
-  SABnzbd and qBittorrent download clients: they grab as usual, and Plex, Jellyfin or Emby stream the release
-  from Usenet or its swarm on demand, a library that takes no disk space. AIOStreams can also be their Newznab
-  and Torznab indexer.
-- **A [release blocklist](https://aiostreams.org/guides/release-blocklist)** that remembers dead and
-  fake releases, drops them before they're tried, and can be shared between instances.
-- **A dashboard** for the instance: live streams and bandwidth, analytics, logs, users, the engines' library,
-  providers and swarms, cache, tasks, crash reports from the apps, and every runtime setting.
-- **Accounts** from `AIOSTREAMS_AUTH` or any OpenID Connect provider through [SSO](https://aiostreams.org/guides/sso),
-  with per-user permissions, on SQLite or PostgreSQL, with Redis for several replicas.
-- **Proxies**: the built-in proxy, MediaFlow Proxy or StremThru, for services that limit how many IPs can stream.
-
-<p align="center">
-  <img src="packages/docs/public/showcase/dashboard.webp" alt="The dashboard's overview, with one stream from the usenet engine and one through the built-in proxy" width="850">
-</p>
-
----
-
-## 🚀 Getting started
-
-1. **Pick an instance**
-   - A [public instance](https://aiostreams.org/getting-started/public-instances): free, nothing to set up.
-   - [Your own](https://aiostreams.org/getting-started/deployment):
-
-     ```bash
-     curl -O https://raw.githubusercontent.com/Viren070/AIOStreams/main/compose.yaml
-     curl -o .env https://raw.githubusercontent.com/Viren070/AIOStreams/main/.env.sample
-     # set SECRET_KEY in .env (a 64-character hex string), then:
-     docker compose up -d
-     ```
-
-   - Managed hosting from **[ElfHosted](https://store.elfhosted.com/product/aiostreams/?utm_source=github&utm_medium=readme&utm_campaign=aiostreams-readme)**, a project sponsor.
-2. **Configure it** at `/stremio/configure`: add your services, pick addons and set your rules, or import a
-   [template](https://aiostreams.org/configuration/setup) to start from a complete setup.
-3. **Save** with a password.
-4. **Install or open it** from **Save & Install**: in Stremio, in the AIOStreams app, in a Jellyfin app, or in
-   any of the other apps listed there.
-
-The [documentation](https://aiostreams.org) covers every option, environment variable and guide.
-
----
-
-## ❤️ Support the project
-
-AIOStreams is built and maintained for free. If it's useful to you:
-
-- ⭐ Star the repository, and the addon in the [Stremio Community Catalog](https://stremio-addons.net/addons/aiostreams).
-- 🌍 [Translate the apps](https://hosted.weblate.org/engage/aiostreams/) into your language.
-- 🤝 Report bugs, suggest features or open a pull request.
-- ☕ Donate on [Ko-fi](https://ko-fi.com/viren070) or [GitHub Sponsors](https://github.com/sponsors/Viren070).
-
-<h2 align="center">⭐ Star history</h2>
-
-<p align="center">
-  <a href="https://star-history.com/#Viren070/AIOStreams&Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Viren070/AIOStreams&type=Date&theme=dark">
-      <img src="https://api.star-history.com/svg?repos=Viren070/AIOStreams&type=Date" alt="Star history" width="750">
-    </picture>
-  </a>
-</p>
-
----
-
-## ⚠️ Disclaimer
-
-AIOStreams does not host, store or distribute any content. It connects to the sources you configure (addons,
-debrid services and Usenet providers) and plays what they return. The developer does not endorse or promote
-access to copyrighted content. You are responsible for complying with the laws that apply to you and with the
-terms of every service you use with AIOStreams.
-
-## 🙏 Credits
-
-AIOStreams builds on the work of many others, especially the developers of the addons it integrates.
-
-- [mpv](https://mpv.io), [FFmpeg](https://ffmpeg.org), [libass](https://github.com/libass/libass) and
-  [Media3 ExoPlayer](https://github.com/androidx/media), which the apps play video with, and
-  [WebGPU-Player](https://github.com/alchemyyy/WebGPU-Player) and [JASSUB](https://github.com/ThaUnknown/jassub),
-  which play video and draw subtitles in a browser.
-- [Jellyfin](https://jellyfin.org), whose API the media server speaks.
-- [mhdzumair/mediaflow-proxy](https://github.com/mhdzumair/mediaflow-proxy) and [MunifTanjim/stremthru](https://github.com/MunifTanjim/stremthru).
-- UI components and issue templates adapted with permission from [5rahim/seanime](https://github.com/5rahim/seanime).
-- [NzbDAV](https://github.com/nzbdav-dev/nzbdav) and [AltMount](https://github.com/javi11/altmount) support, inspired by
-  [Sanket9225/UsenetStreamer](https://github.com/Sanket9225/UsenetStreamer/).
-- [sleeyax/stremio-easynews-addon](https://github.com/sleeyax/stremio-easynews-addon), the project's initial structure.
-- The formatter, inspired by and adapted from [diced/zipline](https://github.com/diced/zipline).
-- The Stream Expression Language, powered by [silentmatt/expr-eval](https://github.com/silentmatt/expr-eval), via the patched
-  [jorenbroekema/expr-eval](https://github.com/jorenbroekema/expr-eval) fork.
+<p align="center"><strong>Tsugi / 次</strong><br><sub>WATCH · LISTEN · READ · COLLECT &nbsp; / &nbsp; GIINYU</sub></p>

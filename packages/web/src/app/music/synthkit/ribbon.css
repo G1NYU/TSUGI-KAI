@@ -1,0 +1,26 @@
+/* SynthKit: Ribbon. Import after synthkit.css. */
+/* A touch strip: a long, narrow dark strip set level into the surface, a quarter cell across, with a row of lights
+   along its middle. Nothing on it moves; the lights show the value. Its name prints on the surface beside it. */
+.sk-ribbon .sk-body{cursor:default}
+.sk-ribbon-strip{position:absolute;left:calc(var(--_U) * .14);right:calc(var(--_U) * .14);bottom:calc(var(--_U) * .2);height:calc(var(--_U) * .26);
+  border-radius:calc(var(--_U) * .08 * var(--sk-sf));corner-shape:superellipse(var(--sk-k,1));outline:none;cursor:pointer;touch-action:none;
+  background:linear-gradient(color-mix(in oklab,var(--sk-carbon),#000 30%),color-mix(in oklab,var(--sk-carbon),#000 12%));
+  /* set level with the surface: a hairline edge, darker on the side toward the sun, lit on the side away from it */
+  box-shadow:inset calc(var(--_lx) * 1px) calc(var(--_ly) * 1px) 1px rgba(0,0,0,.55),calc(var(--_sx) * .75px) calc(var(--_sy) * .75px) 0 color-mix(in oklab,var(--sk-glint) calc(var(--sk-rim) * .6 * 100%),transparent)}
+/* a faint satin sheen across the glass of the strip, toward the sun */
+.sk-ribbon-strip::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(calc(var(--sk-sun) + 180deg),rgba(255,255,255,.07),transparent 55%)}
+.sk-ribbon-lights{position:absolute;inset:0 calc(var(--_U) * .12);display:flex;align-items:center;justify-content:space-between}
+.sk-ribbon-lights i{flex:none;width:max(4px,calc(var(--_U) * .06));aspect-ratio:1;border-radius:50%;
+  background:color-mix(in oklab,color-mix(in oklab,var(--_pc,var(--sk-active)),#000 70%),var(--sk-carbon) 35%)}
+.sk-ribbon-lights i[data-on]{background:var(--_pc,var(--sk-active));box-shadow:inset 0 0 0 .75px color-mix(in oklab,var(--_pc,var(--sk-active)),#000 28%),inset calc(var(--_lx) * .75px) calc(var(--_ly) * .75px) 0 rgba(255,255,255,.5)}
+/* horizontal: the label prints over the strip at its left end, on a Dial's top-label line, .07U down */
+.sk-ribbon .sk-lab{position:absolute;top:calc(var(--_U) * .07);left:calc(var(--_U) * .14)}
+/* vertical: the strip runs up the body, the label printed under it on a Dial's bottom-label line, .07U up */
+.sk-ribbon[data-orientation=vertical] .sk-ribbon-strip{left:50%;right:auto;top:calc(var(--_U) * .14);bottom:calc(var(--_U) * .36);width:calc(var(--_U) * .26);height:auto;translate:-50% 0}
+.sk-ribbon[data-orientation=vertical] .sk-ribbon-lights{inset:calc(var(--_U) * .12) 0;flex-direction:column-reverse}
+.sk-ribbon[data-orientation=vertical] .sk-lab{top:auto;bottom:calc(var(--_U) * .07);left:50%;translate:-50% 0}
+/* focus rings the strip you touch; the well's own ring would draw a second one round the body */
+.sk-ribbon .sk-well::after{display:none}
+.sk-ribbon-strip:focus-visible{outline:2px solid var(--sk-active);outline-offset:2px}
+.sk-ribbon[data-disabled] .sk-ribbon-strip{opacity:.5;cursor:default}

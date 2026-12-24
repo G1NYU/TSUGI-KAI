@@ -1,0 +1,25 @@
+.tsugi-account-avatar-circles {
+  --account-avatar-size:32px;
+  --account-avatar-ring:var(--tsugi-surface,var(--background,#16171c));
+  display:inline-flex;align-items:center;isolation:isolate;flex:none;
+  padding-inline:2px;white-space:nowrap;vertical-align:middle;
+}
+.tsugi-account-avatar-circle {
+  position:relative;display:grid;place-items:center;flex:none;
+  inline-size:var(--account-avatar-size);block-size:var(--account-avatar-size);
+  border:2px solid var(--account-avatar-ring);border-radius:50%;
+  background:var(--tsugi-surface-raised,#282930);
+  color:var(--tsugi-ink,#fff);font-size:12px;font-weight:650;
+}
+.tsugi-account-avatar-circle:not(:first-child) {margin-inline-start:-8px}
+.tsugi-account-avatar-circle:first-child {z-index:1}
+.tsugi-account-avatar-circle:hover {z-index:2}
+.tsugi-account-avatar-circle > :is(.tsugi-watch-avatar,[data-ui="avatar"]) {
+  inline-size:100%;block-size:100%;border:0;border-radius:inherit;font-size:inherit;letter-spacing:normal;
+}
+.tsugi-account-avatar-more {font-variant-numeric:tabular-nums}
+.tsugi-account-avatar-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tsugi-account-avatar-heading > h4 {margin:0}
+@media (forced-colors:active) {
+  .tsugi-account-avatar-circle {border-color:CanvasText}
+}

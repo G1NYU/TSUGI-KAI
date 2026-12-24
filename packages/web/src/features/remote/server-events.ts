@@ -1,5 +1,5 @@
 import React from 'react';
-import { inBrowser } from '@/lib/hosts';
+import { currentHost } from '@/lib/hosts';
 import { useRefreshWatchState } from '@/lib/jellyfin/watch-state';
 import { REMOTE_CAPABILITIES } from '@/lib/remote/capabilities';
 import {
@@ -23,7 +23,7 @@ function socketUrl(base: string, token: string, deviceId: string): string {
 
 /** Browser tabs share a device id, so only the one in view opens what is sent. */
 const ignored = (command: RemoteCommand) =>
-  inBrowser() &&
+  currentHost().name === 'browser' &&
   document.hidden &&
   (command.kind === 'show' || command.kind === 'play');
 

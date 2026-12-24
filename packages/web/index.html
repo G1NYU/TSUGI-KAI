@@ -27,6 +27,12 @@
     <script>
       // Players drawn beneath the page show through it, which the apps' web
       // views only render for a page transparent from the start.
+      var desktopBridge = window.aiostreamsApp;
+      if (desktopBridge && ['windows', 'macos', 'linux'].includes(desktopBridge.platform)) {
+        document.documentElement.classList.add('tsugi-desktop-boot');
+        document.title = 'Tsugi';
+        document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Tsugi';
+      }
       if (window.jmpInfo || window.aiostreamsApp || window.tizen) {
         document.documentElement.classList.add('see-through');
         document.querySelector('meta[name="color-scheme"]').remove();
@@ -44,6 +50,13 @@
         place-items: center;
         background: #000;
       }
+      .tsugi-desktop-boot:has(#splash) { overflow: hidden; scrollbar-width: none; }
+      .tsugi-desktop-boot #splash { background: #101214; }
+      .tsugi-desktop-boot .splash-logo { width: 96px; height: 96px; }
+      .tsugi-desktop-boot .splash-breath { animation: none; }
+      .splash-tsugi { display: none !important; height: 100%; }
+      .tsugi-desktop-boot .splash-upstream { display: none !important; }
+      .tsugi-desktop-boot .splash-tsugi { display: block !important; }
       #splash[data-ending] {
         pointer-events: none;
         animation: splash-out 0.5s ease-out forwards;
@@ -109,7 +122,8 @@
     <div id="splash" aria-hidden="true">
       <div class="splash-logo">
         <div class="splash-breath">
-          <svg viewBox="0 0 1080 1080">
+          <div class="splash-tsugi"><%= splashMark %></div>
+          <svg class="splash-upstream" viewBox="0 0 1080 1080">
             <path
               fill="#fff"
               d="M508.34,338.5h3.14c65.24,0,106.01,70.62,73.39,127.12l-160.44,277.88h0c-66.63,0-108.27,-72.13 -74.96,-129.83l158.87,-275.17Z"

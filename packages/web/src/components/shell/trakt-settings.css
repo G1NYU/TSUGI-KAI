@@ -1,0 +1,8 @@
+.tsugi-trakt-code {
+  display:block;
+  color:var(--tsugi-ink);
+  font:650 clamp(25px,3vw,32px)/1.2 ui-monospace,monospace;
+  letter-spacing:.06em;
+  user-select:text;
+}
+[data-ui="watch-trakt"] a.tsugi-read-action { min-block-size:44px; }

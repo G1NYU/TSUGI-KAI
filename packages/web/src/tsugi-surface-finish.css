@@ -1,0 +1,309 @@
+/* Small glass controls only: a soft top reflection, clear edges and frost.
+ * The backdrop is confined to the pill; leave artwork and panels untouched. */
+[data-page] :is(button, span)[data-surface-finish="glass-pill"] {
+  border-radius: 999px;
+}
+:is(.tsugi-library-section-head, .tsugi-vault-commandbar) button[data-surface-finish="glass-pill"] {
+  min-block-size: 40px;
+  padding-inline: 13px;
+}
+@media (max-width: 600px) {
+  :is(.tsugi-library-section-head, .tsugi-vault-commandbar) button[data-surface-finish="glass-pill"] {
+    min-block-size: 44px;
+  }
+}
+/* Pills outside the common action component: put the finish on the actual
+ * capsule, not on its text, circular icons, or separate search input. A
+ * travelling selection owns the finish in segmented controls. */
+@media (forced-colors: none) {
+  :root[data-host='desktop'] :is(
+    button.rounded-full:not(.UI-IconButton__root,.UI-CloseButton__root,[aria-label]:empty,[role='switch']),
+    .UI-Badge__root.rounded-full,
+    [data-ui='pill-tab'],[data-ui='genre-pill'],[data-ui='season-pill'],
+    [data-ui='live-pill'],[data-ui='remote-pill'],
+    [data-ui='top-tabs'][data-style='pill'] .glass-surface,
+    [data-selection-glide='pill'] > .tsugi-selection-glide,
+    .watch-panel .seg > .glide,
+    .tsugi-world-setup .tsugi-onboarding-actions button,
+    .tsugi-video-shell [data-ui='mobile-nav-item'][aria-current='page'],
+    .tsugi-source-health-compact-face,
+    .oto-listen-workspace :is(.oto-listen-automix button,.oto-listen-record-actions > button:not(.oto-listen-play)),
+    .oto-anime-music :is(.screening-theme-slot,.screening-source-link,.program .provider-bar .dots-choice),
+    .oto-audio-badges[data-audio-pack-style='capsule'] > .audio-pack-badge:not([data-kind='detail']),
+    .tsugi-watch-search-trigger,.tsugi-watch-context-search,
+    .tsugi-saved-open,
+    .tsugi-saved-filters button:is([aria-pressed='true'],:hover),
+    .tsugi-home-collection-pin:not([aria-pressed='true']),
+    .yomi-source-language-static
+  ):not(:where([data-no-liquid-glass], [data-no-liquid-glass] *)) {
+    background-image:var(--tsugi-pill-finish)!important;
+  }
+}
+@media (forced-colors: none) {
+  [data-page] :is(button, span)[data-surface-finish="glass-pill"] {
+    --pill-ink: var(--tsugi-ink, #edf0f7);
+    --pill-base: var(--tsugi-surface, #171c26);
+    --pill-rim: color-mix(in srgb, var(--pill-ink) 23%, transparent);
+    --pill-tint: color-mix(in srgb, var(--pill-base) 90%, var(--pill-ink));
+    /* Existing action hover rules use background shorthands. Keep this
+     * deliberate, opted-in material together across their hover states. */
+    background:
+      var(--tsugi-pill-finish),
+      color-mix(in srgb, var(--pill-tint) 62%, transparent) !important;
+    color: var(--pill-ink);
+    border: 1px solid var(--pill-rim);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pill-ink) 23%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, var(--pill-ink) 5%, transparent),
+      0 2px 6px #0002;
+    backdrop-filter: blur(9px) saturate(135%);
+  }
+  .tsugi-home-desk .chip[data-surface-finish="glass-pill"] {
+    border-radius: 999px;
+    --pill-ink: var(--art-ink);
+    --pill-base: var(--art-shadow);
+  }
+  .tsugi-home-desk .secondary[data-surface-finish="glass-pill"] {
+    border-radius: 999px;
+    --pill-ink: var(--ink);
+    --pill-base: var(--panel);
+    border-color: var(--pill-rim);
+    backdrop-filter: blur(9px) saturate(135%);
+  }
+  .kura-page .tsugi-vault-empty > button[data-surface-finish="glass-pill"] {
+    border: 1px solid var(--pill-rim);
+  }
+  @media (hover: hover) {
+    button[data-surface-finish="glass-pill"]:hover:not(:disabled) {
+      --pill-rim: color-mix(in srgb, var(--pill-ink) 32%, transparent);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-page] :is(button, span)[data-surface-finish="glass-pill"] {
+      background: var(--pill-tint) !important;
+      backdrop-filter: none !important;
+    }
+  }
+}
+.tsugi-reading-empty > .tsugi-shelf-illustration {
+  inline-size: 64px;
+  block-size: 64px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.tsugi-reading-empty:has(> .tsugi-shelf-illustration) > h3 {
+  color: var(--tsugi-ink);
+  font-size: clamp(20px, 2.1vw, 25px);
+  font-weight: 550;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.tsugi-library-empty-illustrated { display: flex; align-items: center; gap: 12px; }
+.tsugi-library-empty-illustrated > img { inline-size: 40px; block-size: 40px; object-fit: cover; border-radius: 8px; }
+@media (max-width: 600px) {
+  .tsugi-reading-empty > .tsugi-shelf-illustration { inline-size: 52px; block-size: 52px; }
+}
+
+/* Separate real scrollports at their edges. Keep the desktop's root scroll
+ * and upstream AIOStreams panels unchanged. */
+:root[data-host='desktop'] :is([data-page='music'], [data-page='read'], [data-page='books'], [data-page='vault'], [data-page='direct-watch']) .tsugi-rail-body,
+:root[data-host='desktop'] :is(.yomi-workspace .tsugi-reading-content, .tsugi-oto .tsugi-source-sheet) {
+  overscroll-behavior-y: contain;
+}
+
+@media (pointer: coarse) {
+  :root[data-host='desktop'] .tsugi-oto .tsugi-source-sheet > .tsugi-source-title > button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
+/* Keep the common media switcher anchored; optional workspace tools are placed
+ * above it in the same scrollable rail, never in the two-row shared footer. */
+:root[data-host='desktop'] .tsugi-desktop-rail .tsugi-rail-utilities {
+  display: grid;
+  gap: 4px;
+  margin-block-end: 4px;
+}
+
+/* Feedback stays on the control. The layout, focus, and hit target stay put. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root[data-host='desktop'] button[data-surface-finish="glass-pill"]:not(:disabled, :focus-visible) {
+    transition:
+      border-color 140ms var(--tsugi-feedback-ease),
+      color 140ms var(--tsugi-feedback-ease),
+      scale var(--tsugi-feedback-scale-duration, var(--tsugi-feedback-release)) var(--tsugi-feedback-ease);
+  }
+  :root[data-host='desktop'] button[data-surface-finish="glass-pill"]:active:not(:disabled, :focus-visible) {
+    --tsugi-feedback-scale-duration: var(--tsugi-feedback-press);
+    scale: .96;
+  }
+  :root[data-host='desktop'] :is(.tsugi-novel-destinations,.tsugi-dashboard-filters,.rd-setting-actions,.tsugi-collection-actions) > button:not(:disabled,:focus-visible,[data-surface-finish]) {
+    transition: color 140ms var(--tsugi-feedback-ease), background-color 140ms var(--tsugi-feedback-ease),
+      border-color 140ms var(--tsugi-feedback-ease);
+  }
+}
+:root[data-host='desktop'] .tsugi-home-desk .textbtn[data-surface-finish="glass-pill"] {
+  min-block-size: 40px;
+  padding-inline: 12px;
+}
+:root[data-host='desktop'] [data-selection-glide] {
+  position: relative;
+  isolation: isolate;
+}
+:root[data-host='desktop'] [data-selection-glide] > button {
+  position: relative;
+  z-index: 1;
+}
+:root:not([data-host='desktop']) .tsugi-selection-glide { display: none; }
+.tsugi-selection-glide {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tsugi-selection-glide[data-ready] {
+    transition: transform 220ms var(--tsugi-feedback-ease), inline-size 220ms var(--tsugi-feedback-ease), block-size 220ms var(--tsugi-feedback-ease);
+  }
+}
+:root[data-host='desktop'] [data-selection-glide="border"] > button:not([data-glide-action]) {
+  min-inline-size:44px;
+  justify-content:center;
+}
+/* One travelling selection rim, not a row frame or a new outline on every
+   button. Reset only the legacy paint of opted-in selected controls, keeping
+   their existing hit areas, state semantics and separate focus outlines. */
+:root[data-host='desktop'] [data-selection-glide="border"] > button:is([aria-pressed=true],[aria-current=page],[aria-current=location],[aria-selected=true]) {
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  text-decoration:none!important;
+}
+:root:not([data-host='desktop']) [data-selection-glide="border"] > button:is([aria-pressed=true],[aria-current=page],[aria-current=location],[aria-selected=true]) {
+  border-color:transparent;
+  border-radius:var(--tsugi-selection-radius,9px);
+  box-shadow:inset 0 0 0 1px var(--tsugi-accent);
+  text-decoration:none;
+}
+[data-selection-glide="border"] > .tsugi-selection-glide {
+  box-sizing:border-box;
+  border:1px solid var(--tsugi-accent);
+  border-radius:var(--tsugi-selection-radius,9px);
+  background:color-mix(in srgb,var(--tsugi-accent) 7%,transparent);
+}
+.kura-page .tsugi-dashboard-filters[data-selection-glide="pill"] > button {
+  border-radius: 999px;
+  min-block-size: 40px;
+}
+.kura-page .tsugi-dashboard-filters[data-selection-glide="pill"] > button[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+}
+[data-selection-glide="pill"] .tsugi-selection-glide {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tsugi-ink) 8%, var(--tsugi-panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tsugi-ink) 19%, transparent);
+}
+@media (max-width: 600px) {
+  :root[data-host='desktop'] .tsugi-home-desk .textbtn[data-surface-finish="glass-pill"],
+  .kura-page .tsugi-dashboard-filters[data-selection-glide="pill"] > button { min-block-size: 44px; }
+}
+@media (forced-colors: active) {
+  :root:not([data-host='desktop']) [data-selection-glide="border"] > button:is([aria-pressed=true],[aria-current=page],[aria-current=location],[aria-selected=true]):not(:focus-visible) {
+    outline:1px solid Highlight;
+    outline-offset:-1px;
+  }
+  [data-selection-glide="border"] > .tsugi-selection-glide {
+    background:transparent;
+    border-color:Highlight;
+    forced-color-adjust:none;
+  }
+  .kura-page .tsugi-dashboard-filters[data-selection-glide="pill"] > button[aria-pressed="true"] {
+    border-color: Highlight;
+    color: Highlight;
+  }
+}
+
+/* Keep exact accent fills for filled actions, and the contrast-adjusted
+   variant for text and control outlines. */
+:root[data-host='desktop']:is([data-tsugi-accent='graphite'],[data-tsugi-accent='crimson'],[data-tsugi-accent='blue'],[data-tsugi-accent='soft-red']) :is(
+  .tsugi-direct-watch .tsugi-discover-primary,
+  .tsugi-oto :is(.oto-primary,.tsugi-collection-primary,.tsugi-empty-primary,.tsugi-music-detail-play),
+  .yomi-workspace .tsugi-reading-global > button:not(:disabled),
+  .kura-page .tsugi-read-action.tsugi-series-primary
+) {
+  background:var(--tsugi-accent-solid);
+  color:var(--tsugi-on-accent-solid);
+  box-shadow:inset 0 0 0 1px var(--tsugi-accent);
+}
+
+/* These groups own one selected plate or rim, rather than swapping a
+   second background on each target while the plate is still travelling. */
+@media (forced-colors:none) {
+  :root[data-host='desktop'] [data-glide-finish='cinematic'] > button:is([aria-pressed=true],[aria-selected=true]) {
+    background:transparent;
+    border-color:transparent;
+    box-shadow:none;
+  }
+  :root[data-host='desktop'] .tsugi-subtitle-modal-tabs[data-glide-finish] > .tsugi-selection-glide {
+    background:color-mix(in srgb,var(--sub-accent) 11%,var(--sub-panel,var(--tsugi-panel)));
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sub-accent) 40%,transparent);
+    border-radius:8px;
+  }
+}
+
+/* App-wide follow-through on the cinematic motion pass. Keep list rows,
+   repeated seeks and the whole workspace still; only paint changes there. */
+:root[data-host='desktop'] :is(
+  .tsugi-reader-desk .rd-icon-button,.tsugi-reader-choice > button,.rd-setting-actions > button,
+  .tsugi-reading-notebook button,.novel-passage-menu button,
+  .tsugi-subtitle-modal button:not(.tsugi-episode-row,.tsugi-subtitle-result-main),.tsugi-subtitle-result,
+  .tsugi-stream-row-frame,.tsugi-stream-filter-rail button,.tsugi-watch-text-action,
+  .tsugi-drama-button,.tsugi-drama-text,.tsugi-drama-program-row,.tsugi-amv-toolbar button,
+  .tsugi-vault-actions button,.tsugi-dashboard-nav,.tsugi-dashboard-filters button,.tsugi-vault-quiet,
+  .tsugi-source-health-toggle,.tsugi-app-settings-index button,
+  [data-selection-glide]>button
+):not(:where(:disabled,[aria-disabled=true],[data-disabled])) {
+  transition:background-color var(--tsugi-feedback-duration) var(--tsugi-feedback-ease),
+    border-color var(--tsugi-feedback-duration) var(--tsugi-feedback-ease),
+    color var(--tsugi-feedback-duration) var(--tsugi-feedback-ease),
+    scale var(--tsugi-feedback-scale-duration,var(--tsugi-feedback-release)) var(--tsugi-feedback-ease);
+}
+:root[data-host='desktop'] :is(
+  .tsugi-subtitle-modal button,.tsugi-reader-desk .rd-icon-button,.tsugi-reader-choice > button,
+  .tsugi-drama-button,.tsugi-drama-text,.tsugi-dashboard-filters button,[data-selection-glide]>button
+):focus-visible {
+  outline:2px solid var(--tsugi-focus);
+  outline-offset:-2px;
+}
+:root[data-host='desktop'] :is(.tsugi-subtitle-modal,.tsugi-stream-selector,.tsugi-drama-history,.tsugi-vault-actions) time,
+:root[data-host='desktop'] :is(.tsugi-episode-duration,.tsugi-subtitle-tab-count,.tsugi-drama-number,.tsugi-subtitle-timing-controls strong) {
+  font-variant-numeric:tabular-nums;
+}
+@media (hover:hover) and (pointer:fine) and (forced-colors:none) {
+  :root[data-host='desktop'] :is(
+    .tsugi-reader-choice > button,.rd-setting-actions > button,
+    .tsugi-drama-program-row,.tsugi-dashboard-nav,.tsugi-subtitle-modal-tabs > button,
+    .tsugi-subtitle-icon,.tsugi-episode-row,.tsugi-vault-actions .tsugi-vault-icon-action,
+    [data-glide-finish='cinematic'] > button
+  ):hover:not(:disabled,[aria-disabled=true],[aria-pressed=true],[aria-current=page],[aria-selected=true],[data-selected]) {
+    background-color:color-mix(in srgb,var(--tsugi-ink) 8%,transparent);
+  }
+  :root[data-host='desktop'] .tsugi-reader-desk .rd-icon-button:hover:not(:disabled,[aria-pressed=true]) {
+    background-color:var(--rd-hover,var(--tsugi-row-hover));
+  }
+  :root[data-host='desktop'] :is(.tsugi-subtitle-result,.tsugi-stream-row-frame):focus-within:not([data-selected],[data-featured]) {
+    background-color:var(--tsugi-row-hover);
+  }
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root[data-host='desktop'] :is(
+    .tsugi-reader-desk .rd-icon-button,.tsugi-reader-choice > button,
+    .tsugi-subtitle-icon,.tsugi-subtitle-compare,.tsugi-subtitle-cancel,.tsugi-episode-footer .tsugi-subtitle-apply,
+    .tsugi-drama-actions .tsugi-drama-button,.tsugi-vault-quiet
+  ):active:not(:disabled,[aria-disabled=true],:focus-visible) {
+    --tsugi-feedback-scale-duration:var(--tsugi-feedback-press);
+    scale:.96;
+  }
+}

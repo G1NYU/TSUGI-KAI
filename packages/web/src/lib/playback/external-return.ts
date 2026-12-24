@@ -2,13 +2,12 @@ import { t } from '@lingui/core/macro';
 import React from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { currentHost, inBrowser } from '@/lib/hosts';
+import { currentHost } from '@/lib/hosts';
 import { itemPath } from '@/lib/paths';
 import { PlaybackReporter } from './reporter';
-import { shortOfTitle } from './sources';
 import { useRefreshAll } from '@/lib/jellyfin/watch-state';
 import { useSession } from '@/lib/jellyfin/session';
-import { clock, ticksToMs } from '@/lib/format';
+import { clock } from '@/lib/format';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 
 /**
@@ -20,29 +19,20 @@ export function externalReturnUrl(
   source: SourceInfo,
   template: string
 ): string | undefined {
-  const app = !!currentHost().returnLinks;
-  if (!app && !inBrowser()) return undefined;
+  const host = currentHost().name;
+  const app = host === 'desktop' || host === 'android-app';
+  if (!app && host !== 'browser') return undefined;
   // A player an intent link opens answers only the Android app that opened it.
   if (!app && template.startsWith('intent:')) return undefined;
   const path = itemPath(item);
   const marks = new URLSearchParams({ played: item.Id!, source: source.Id! });
-  const runtime = Math.round(ticksToMs(item.RunTimeTicks) / 1000);
-  if (runtime > 0) marks.set('runtime', String(runtime));
   const marked = `${path}${path.includes('?') ? '&' : '?'}${marks}`;
   if (app) return `aiostreams://return${marked}`;
   const { origin, pathname } = window.location;
   return `${origin}${pathname}#${marked}`;
 }
 
-const MARKS = [
-  'played',
-  'source',
-  'runtime',
-  'position',
-  'duration',
-  'finished',
-  'lastPlayedUrl',
-];
+const MARKS = ['played', 'source', 'position', 'finished', 'lastPlayedUrl'];
 
 /** Saves the position a player sent back, which lands before or after the hash depending on the player. */
 export function useExternalReturn() {
@@ -65,18 +55,14 @@ export function useExternalReturn() {
     const ms = Number(read('position')) * 1000;
     // A player that played to the end may not say where that was.
     const finished = read('finished') === '1';
-    const lengthMs = Number(read('duration')) * 1000;
-    const runtimeMs = Number(read('runtime')) * 1000;
 
     for (const key of MARKS) inHash.delete(key);
     const rest = inHash.toString();
-    // The router reads its place in the history from the entry's state.
     window.history.replaceState(
-      window.history.state,
+      null,
       '',
       `${window.location.pathname}${hashPath}${rest ? `?${rest}` : ''}`
     );
-    if (shortOfTitle(lengthMs, runtimeMs)) return;
     if (finished) {
       void client
         .post(`/UserPlayedItems/${itemId}`, undefined, { userId: user.Id })
@@ -86,7 +72,7 @@ export function useExternalReturn() {
         });
       return;
     }
-    if (!(ms > 0) || (lengthMs > 0 && ms > lengthMs)) return;
+    if (!(ms > 0)) return;
     void new PlaybackReporter(
       client,
       { itemId, mediaSourceId: sourceId },

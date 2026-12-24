@@ -1,0 +1,370 @@
+/* The desktop's native window controls overlay the top strip. Keep the
+ * direct Watch header and profile picker below it at every window width. */
+.tsugi-direct-watch {--tsugi-watch-side-inset:32px;padding:var(--tsugi-watch-side-inset);padding-block-start:calc(var(--tsugi-window-strip,40px) + 24px);max-width:none;margin:auto;color:var(--tsugi-ink);}
+/* A viewport-contained scroller prevents browsing content from sliding beneath
+ * the fixed native controls. The shared fixed rail and player stay unchanged. */
+:root[data-host='desktop'] .tsugi-direct-watch {--tsugi-watch-top-inset:24px;box-sizing:border-box;height:100dvh;overflow-y:auto;border-block-start:max(40px,var(--tsugi-window-strip,40px)) solid var(--tsugi-canvas,#101014);padding-block-start:var(--tsugi-watch-top-inset);scroll-padding-block-start:8px;}
+/* The native video surface already fills the window beneath the webview.
+ * The opaque browsing strip must never paint over direct playback, even
+ * during loading, pause, or a fullscreen transition. Keep the browsing
+ * scroll geometry and native resize/drag controls unchanged. */
+:root[data-host='desktop'] .tsugi-direct-watch[data-watch-playing] {border-block-start:0;}
+.tsugi-direct-watch>div>header {margin-bottom:24px;}
+.tsugi-direct-watch .tsugi-watch-picker {min-height:min(72vh,780px);}
+.tsugi-direct-watch .tsugi-watch-content {min-width:0;}
+.tsugi-direct-player {position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;justify-content:space-between;color:white;}
+.tsugi-direct-player header,.tsugi-direct-player footer {padding:24px;display:flex;gap:12px;background:linear-gradient(180deg,rgba(0,0,0,.85),transparent);}
+.tsugi-direct-player header {justify-content:space-between;align-items:flex-start;}
+.tsugi-direct-player h1 {font-size:clamp(1.3rem,3vw,2.3rem);font-weight:650;}
+.tsugi-direct-player footer {flex-direction:column;background:linear-gradient(0deg,rgba(0,0,0,.92),transparent);}
+.tsugi-direct-player input[type=range]{flex:1;min-width:160px;}
+.tsugi-direct-player-status {align-self:center;max-width:600px;padding:20px;text-align:center;background:rgba(0,0,0,.8);border-radius:12px;}
+
+@media(max-width:760px){
+  .tsugi-direct-watch {--tsugi-watch-side-inset:16px;padding-block-start:calc(var(--tsugi-window-strip,40px) + 16px);}
+  :root[data-host='desktop'] .tsugi-direct-watch {--tsugi-watch-top-inset:16px;}
+  .tsugi-direct-player header,.tsugi-direct-player footer {padding:16px;flex-wrap:wrap;}
+  .tsugi-direct-player header>div {min-width:0;overflow-wrap:anywhere;}
+  .tsugi-direct-player input[type=range] {min-width:0;width:100%;}
+}
+
+.tsugi-direct-seek,.tsugi-direct-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.tsugi-direct-seek span{font-variant-numeric:tabular-nums;}
+.tsugi-direct-controls{justify-content:center;}
+.tsugi-direct-controls input[type=range]{flex:0 1 128px;min-width:72px;}
+
+/* Streaming pages retain the bundled desktop sans face; do not change brand artwork. */
+:root[data-host='desktop'] :is(.tsugi-direct-watch,.tsugi-direct-player){font-family:var(--tsugi-font);}
+:root[data-host='desktop'] :where(.tsugi-direct-watch,.tsugi-direct-player) :where(h1,h2,h3,h4,h5){font-family:var(--tsugi-font);font-weight:650;letter-spacing:-.025em;}
+:root[data-host='desktop'] :where(.tsugi-direct-watch,.tsugi-direct-player) :where(h1,h2){font-family:var(--tsugi-display);}
+:root[data-host='desktop'] .tsugi-direct-watch :is(button,input,select,textarea){font-family:var(--tsugi-font);}
+
+/* The home masthead overlays the full-bleed featured artwork, but the native
+ * native drag/buttons retain their existing hit areas over the artwork. */
+@media(min-width:1024px){
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub[data-watch-pane='home']:has(.tsugi-watch-board:not([hidden]) .tsugi-watch-featured)>header{grid-row:1;z-index:2;align-self:start}
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub[data-watch-pane='home']:has(.tsugi-watch-board:not([hidden]) .tsugi-watch-featured)>.tsugi-watch-content{grid-row:1}
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub[data-watch-pane='home'] .tsugi-watch-board:not([hidden]) .tsugi-watch-featured{margin-inline:calc(-32px - var(--tsugi-page-gap,24px)) -32px;margin-block-start:calc(-24px - var(--tsugi-watch-hero-overlap,0px));padding-inline:calc(32px + var(--tsugi-page-gap,24px)) 32px;padding-block-start:calc(clamp(84px,9vw,126px) + var(--tsugi-watch-hero-overlap,0px));border-radius:0;min-height:calc(clamp(420px,44vw,640px) + var(--tsugi-watch-hero-overlap,0px))}
+}
+
+/* One cinematic detail layout for movies, series, anime and every browse
+ * entry point. Reuse the Home gutters and the same conditional hero overlap. */
+@media(min-width:1024px){
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub:has(>.tsugi-watch-content .tsugi-watch-detail .tsugi-watch-title-hero[data-has-backdrop])>header{grid-row:1;z-index:2;align-self:start}
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub:has(>.tsugi-watch-content .tsugi-watch-detail .tsugi-watch-title-hero[data-has-backdrop])>.tsugi-watch-content{grid-row:1}
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-detail .tsugi-watch-title-hero[data-has-backdrop]{
+    /* The detail stack adds a measured 20px above the hero. Extend only the
+     * artwork upward, leaving the masthead and the lower metadata baseline. */
+    margin-inline:calc(-32px - var(--tsugi-page-gap,24px)) -32px;margin-block-start:calc(-44px - var(--tsugi-watch-hero-overlap,0px));
+    padding-inline:calc(32px + var(--tsugi-page-gap,24px)) 32px;padding-block-start:calc(clamp(180px,17vw,240px) + 20px + var(--tsugi-watch-hero-overlap,0px));
+    padding-block-end:36px;border-radius:0;min-height:calc(clamp(460px,44vw,660px) + 20px + var(--tsugi-watch-hero-overlap,0px));
+  }
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-anime-hub:not([hidden]) .tsugi-anime-hero{
+    margin-inline:calc(-32px - var(--tsugi-page-gap,24px)) -32px;border-radius:0;
+    padding-inline:calc(32px + var(--tsugi-page-gap,24px)) 32px;min-height:clamp(420px,42vw,620px)
+  }
+}
+@media(max-width:1023px){
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-detail .tsugi-watch-title-hero[data-has-backdrop]{border-radius:0}
+}
+/* Blur the artwork itself, not a live sampling of the scrolling backdrop.
+ * Both layers are clipped by the hero, with the existing fade above them. */
+.tsugi-watch-title-art-primary,.tsugi-watch-title-blur-layer{position:absolute;inset:0;pointer-events:none}
+.tsugi-watch-title-blur-layer{z-index:1;mask-image:linear-gradient(transparent 55%,#000 96%);overflow:hidden}
+.tsugi-watch-title-blur-layer img{filter:blur(12px);scale:1.04}
+.tsugi-direct-watch .tsugi-watch-detail .tsugi-watch-title-backdrop::after{
+  z-index:2;background:linear-gradient(180deg,var(--tsugi-watch-hero-top-shade,var(--tsugi-canvas)) 0%,color-mix(in srgb,var(--tsugi-canvas) 60%,transparent) 17%,transparent 45%),linear-gradient(0deg,var(--tsugi-canvas) 0%,transparent 64%),linear-gradient(90deg,var(--tsugi-canvas),color-mix(in srgb,var(--tsugi-canvas) 70%,transparent) 28%,transparent 95%)
+}
+[dir='rtl'] .tsugi-direct-watch .tsugi-watch-detail .tsugi-watch-title-backdrop::after{background:linear-gradient(180deg,var(--tsugi-watch-hero-top-shade,var(--tsugi-canvas)) 0%,color-mix(in srgb,var(--tsugi-canvas) 60%,transparent) 17%,transparent 45%),linear-gradient(0deg,var(--tsugi-canvas) 0%,transparent 64%),linear-gradient(270deg,var(--tsugi-canvas),color-mix(in srgb,var(--tsugi-canvas) 70%,transparent) 28%,transparent 95%)}
+/* Where a title hero is inset, soften the free artwork edge back into its
+ * panel instead of cutting through the image at the right gutter. The art,
+ * projection, blur layer and full-bleed desktop scrim stay as approved. */
+@media(max-width:1023px){
+  .tsugi-direct-watch .tsugi-watch-detail[data-native-title]{--tsugi-watch-title-shade-inline:90deg;--tsugi-watch-title-shade-edge:270deg}
+  [dir='rtl'] .tsugi-direct-watch .tsugi-watch-detail[data-native-title]{--tsugi-watch-title-shade-inline:270deg;--tsugi-watch-title-shade-edge:90deg}
+  .tsugi-direct-watch .tsugi-watch-detail[data-native-title] .tsugi-watch-title-backdrop::after{
+    background:linear-gradient(180deg,var(--tsugi-canvas) 0%,color-mix(in srgb,var(--tsugi-canvas) 60%,transparent) 17%,transparent 45%),linear-gradient(0deg,var(--tsugi-canvas) 0%,transparent 64%),linear-gradient(var(--tsugi-watch-title-shade-inline),var(--tsugi-canvas),color-mix(in srgb,var(--tsugi-canvas) 70%,transparent) 28%,transparent 95%),linear-gradient(var(--tsugi-watch-title-shade-edge),var(--tsugi-canvas),transparent 14%);
+  }
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-anime-hero::before{background:linear-gradient(0deg,var(--tsugi-canvas),transparent 60%),linear-gradient(90deg,color-mix(in srgb,var(--tsugi-canvas) 92%,transparent),transparent)}
+
+/* Fit the profile chooser below native chrome and its own back header. Keep
+ * natural overflow only when actual content cannot fit (small windows or
+ * enlarged accessibility text), rather than forcing a viewport-height panel. */
+:root[data-host='desktop'] .tsugi-direct-watch[data-watch-layout='profiles']>div:not([hidden]){
+  display:flex;flex-direction:column;min-height:100%
+}
+:root[data-host='desktop'] .tsugi-direct-watch [data-ui='watch-profile-picker']{
+  flex:1 1 auto;min-height:0;box-sizing:border-box
+}
+:root[data-host='desktop'] .tsugi-watch-setup [data-ui='watch-profile-picker']{min-height:0}
+:root[data-host='desktop'] .tsugi-direct-watch [data-ui='watch-profile-picker'] .tsugi-watch-picker-content{
+  min-width:0;padding:clamp(16px,4vh,48px) clamp(12px,2vw,24px)
+}
+:root[data-host='desktop'] .tsugi-direct-watch [data-ui='watch-profile-picker'] .tsugi-watch-profiles{
+  margin-block:clamp(16px,3vh,32px);gap:clamp(12px,2vw,24px)
+}
+:root[data-host='desktop'] .tsugi-direct-watch [data-ui='watch-profile-picker'] .tsugi-watch-profile{
+  width:clamp(76px,min(12vw,16vh),148px)
+}
+:root[data-host='desktop'] .tsugi-direct-watch [data-ui='watch-profile-picker'] h3{
+  margin-block:clamp(12px,2vh,24px) 8px
+}
+@media(max-height:700px){
+  :root[data-host='desktop'] .tsugi-direct-watch[data-watch-layout='profiles']>div>header{margin-bottom:12px}
+  :root[data-host='desktop'] .tsugi-direct-watch [data-ui='watch-profile-picker'] .tsugi-watch-picker-content{padding-block:16px}
+  :root[data-host='desktop'] .tsugi-direct-watch [data-ui='watch-profile-picker'] .tsugi-watch-profiles{margin-block:16px}
+  :root[data-host='desktop'] .tsugi-direct-watch [data-ui='watch-profile-picker'] .tsugi-watch-create-form{margin-block-start:12px;gap:8px}
+}
+
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-featured-copy h2{font-size:clamp(32px,4.5vw,66px);font-weight:750;line-height:1.05;letter-spacing:-.045em}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-featured-copy>p{max-width:58ch}
+
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-title-name{font-size:clamp(34px,4.2vw,62px)!important;font-weight:750;line-height:1.08;letter-spacing:-.045em;text-wrap:balance}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-title-copy>p:not(.tsugi-watch-tagline){max-width:65ch}
+
+/* All worlds use the shared rail spacing, including short windows. */
+
+/* Discover's breadcrumb toolbar stays in normal document flow so it
+ * cannot cover catalogue headings while scrolling. Other routes retain
+ * their cinematic mastheads and native window clearance. */
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-discover-topbar{position:relative;align-self:start;margin-block-end:4px;padding-block:8px;background:var(--tsugi-canvas)}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-discover-topbar h3{font-size:13px;font-weight:650}
+
+/* The user prefers the original extended hero, with a single understated
+ * breadcrumb instead of an additional full masthead over the artwork. */
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-home-topbar{min-height:48px;padding-block:8px;background:transparent}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-home-topbar .tsugi-watch-heading-copy{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;max-width:100%}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-home-topbar .tsugi-watch-heading-copy h3{order:-1;font-size:13px;font-weight:650;letter-spacing:0;line-height:1.4}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-home-topbar .tsugi-watch-heading-copy p{font-size:11px;color:var(--tsugi-muted)}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-home-topbar .tsugi-watch-heading-copy h3>span{color:var(--tsugi-muted);margin-inline:3px}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-home-topbar .tsugi-watch-header-brand{display:none}
+
+/* Extend the Anime navigation surface to the same edges as the artwork;
+ * preserve its content inset and avoid live backdrop sampling. */
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-anime-hub:not([hidden]) > .tsugi-anime-nav {
+  margin-inline:calc(-32px - var(--tsugi-page-gap,24px)) -32px;
+  padding-inline:calc(32px + var(--tsugi-page-gap,24px)) 32px;
+  background:var(--tsugi-canvas); border-radius:0; backdrop-filter:none;
+}
+@media(max-width:760px) {
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-anime-hub:not([hidden]) > .tsugi-anime-nav {
+    margin-inline:calc(-16px - var(--tsugi-page-gap,14px)) -16px;
+    padding-inline:calc(16px + var(--tsugi-page-gap,14px)) 16px;
+  }
+}
+
+/* Keep the Watch home feature flush against the actual rail at every desktop
+ * width, not only above 1024px. The catalogue keeps its content gutters. */
+@media(min-width:761px) and (max-width:1023px){
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub[data-watch-pane='home'] .tsugi-watch-featured{
+    margin-inline:calc(-32px - var(--tsugi-page-gap,24px)) -32px;
+    padding-inline:calc(32px + var(--tsugi-page-gap,24px)) 32px;border-radius:0;
+  }
+}
+@media(max-width:760px){
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub[data-watch-pane='home'] .tsugi-watch-featured{
+    margin-inline:calc(-16px - var(--tsugi-page-gap,14px)) -16px;
+    padding-inline:calc(16px + var(--tsugi-page-gap,14px)) 16px;border-radius:0;
+  }
+}
+
+/* The chooser is full-width like Home. Its own Back action returns to the
+ * confirmed profile picker; the native title strip remains reserved. */
+:root[data-host='desktop'] .tsugi-direct-watch[data-watch-layout='hubs']{--tsugi-hero-strip:max(40px,var(--tsugi-window-strip,40px));border-block-start:0;padding:0;background:#0d1016;scroll-padding-block-start:calc(var(--tsugi-hero-strip) + 70px)}
+:root[data-host='desktop'] .tsugi-direct-watch[data-watch-layout='hubs']>div>header:first-child{display:none}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub[data-watch-pane='hubs']{display:block;min-width:0}
+
+/* Reuse one native-strip and breadcrumb overlay for cinematic browse pages. */
+:root[data-host='desktop'] .tsugi-direct-watch:has(>div:not([hidden])>.tsugi-watch-hub>.tsugi-watch-content:not([hidden])>:is(.tsugi-anime-hub[data-anime-overview],.tsugi-asian-drama):not([hidden])) {
+  --tsugi-hero-strip:max(40px,var(--tsugi-window-strip,40px));
+  --tsugi-watch-browse-crumb:60px;
+  border-block-start:0;padding-block-start:0;scroll-padding-block-start:var(--tsugi-hero-strip);
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub[data-watch-pane='anime']:has(>.tsugi-watch-content>.tsugi-anime-hub[data-anime-overview]:not([hidden])) {
+  --anime-nav-height:66px;
+  --anime-edge-inset:32px;
+  --anime-feature-height:clamp(420px,42vw,620px);
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub:has(>.tsugi-watch-content:not([hidden])>:is(.tsugi-anime-hub[data-anime-overview],.tsugi-asian-drama):not([hidden]))>header.tsugi-discover-topbar {
+  grid-row:1;align-self:start;z-index:12;height:var(--tsugi-watch-browse-crumb);box-sizing:border-box;margin-block-start:var(--tsugi-hero-strip);margin-block-end:0;
+  background:transparent;
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub:has(>.tsugi-watch-content:not([hidden])>:is(.tsugi-anime-hub[data-anime-overview],.tsugi-asian-drama):not([hidden]))>.tsugi-watch-content {
+  grid-row:1;
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-anime-hub[data-anime-overview]:not([hidden]) {
+  --anime-chrome-height:calc(var(--tsugi-hero-strip) + var(--tsugi-watch-browse-crumb) + var(--anime-nav-measured-height,var(--anime-nav-height)));
+  position:relative;min-width:0;padding-block-start:calc(var(--tsugi-hero-strip) + var(--tsugi-watch-browse-crumb));
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-anime-hub[data-anime-overview]:not([hidden])>.tsugi-anime-nav {
+  /* Scroll with the cinematic composition, not across the title/poster. */
+  position:relative;top:auto;min-block-size:var(--anime-nav-height);box-sizing:border-box;margin-block:0;
+  background:transparent;backdrop-filter:none;
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-anime-hub[data-anime-overview]:not([hidden])>.tsugi-watch-board[data-search-only] {
+  position:absolute;top:0;left:0;width:0;height:0;min-height:0;padding:0;margin:0;
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-anime-hub[data-anime-overview]:not([hidden])>.tsugi-anime-hero {
+  box-sizing:border-box;margin-inline:calc(-1 * (var(--anime-edge-inset) + var(--tsugi-page-gap,24px))) calc(-1 * var(--anime-edge-inset));
+  margin-block-start:calc(-1 * var(--anime-chrome-height));
+  padding-inline:calc(var(--anime-edge-inset) + var(--tsugi-page-gap,24px)) var(--anime-edge-inset);
+  padding-block-start:calc(var(--anime-chrome-height) + 20px);
+  min-height:calc(var(--anime-feature-height) + var(--anime-chrome-height));
+  border-radius:0;
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-anime-hub[data-anime-overview]:not([hidden])>.tsugi-anime-hero::before {
+  background:linear-gradient(180deg,color-mix(in srgb,var(--tsugi-canvas) 52%,transparent),transparent 35%),linear-gradient(0deg,var(--tsugi-canvas),transparent 60%),linear-gradient(90deg,color-mix(in srgb,var(--tsugi-canvas) 92%,transparent),transparent);
+}
+@media(max-width:760px){
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-hub[data-watch-pane='anime']:has(>.tsugi-watch-content>.tsugi-anime-hub[data-anime-overview]:not([hidden])) {
+    --anime-edge-inset:16px;--anime-feature-height:340px;--anime-nav-height:60px;
+  }
+  :root[data-host='desktop'] .tsugi-direct-watch .tsugi-anime-hub[data-anime-overview]:not([hidden])>.tsugi-anime-hero {
+    padding-block-end:28px;
+  }
+}
+
+/* A translucent, noninteractive scrim protects the actual window buttons
+ * on bright or scrolling artwork, without reintroducing an opaque strip. */
+:root[data-host='desktop'] .tsugi-direct-watch:not([data-watch-playing]):is([data-watch-layout='hubs'],:has(>div:not([hidden])>.tsugi-watch-hub>.tsugi-watch-content:not([hidden])>:is(.tsugi-anime-hub[data-anime-overview],.tsugi-asian-drama):not([hidden])))::after{
+  content:'';position:fixed;inset:0 0 auto;height:var(--tsugi-hero-strip);z-index:20;
+  pointer-events:none;background:linear-gradient(180deg,#1013197a,transparent);
+}
+
+/* Profile-local required setup uses the same edge-to-edge page as first boot.
+ * Back remains in the real setup panel and returns to profile selection. */
+:root[data-host='desktop'] .tsugi-direct-watch:has(>div:not([hidden])>.tsugi-required-setup){
+  border-block-start:0;padding:0;scroll-padding-block-start:40px;
+}
+:root[data-host='desktop'] .tsugi-direct-watch:has(>div:not([hidden])>.tsugi-required-setup)>div>header:first-child{display:none}
+
+/* Cinematic streaming pages are the exception to the opaque workspace bar.
+ * The former strip is part of the hero, not an extra row: retain the
+ * masthead and content baselines, extend only the artwork, and keep the
+ * native drag/resize/buttons above a non-interactive translucent scrim.
+ * Narrow inset heroes, disabled Home hero, non-art details, settings,
+ * library, Discover and the calendar retain their ordinary opaque strip. */
+@media(min-width:1024px){
+  :root[data-host='desktop'] .tsugi-direct-watch:has(>div:not([hidden])>.tsugi-watch-hub[data-watch-pane='home']>.tsugi-watch-content:not([hidden])>.tsugi-watch-board[data-watch-home]:not([hidden])>.tsugi-home-featured:first-child,>div:not([hidden])>.tsugi-watch-hub>.tsugi-watch-content:not([hidden])>.tsugi-watch-detail>.tsugi-watch-title-hero[data-has-backdrop]){
+    --tsugi-hero-strip:max(40px,var(--tsugi-window-strip,40px));
+    --tsugi-watch-hero-overlap:var(--tsugi-hero-strip);
+    --tsugi-watch-hero-top-shade:color-mix(in srgb,var(--tsugi-canvas) 52%,transparent);
+    border-block-start:0;padding-block-start:calc(24px + var(--tsugi-hero-strip));scroll-padding-block-start:calc(var(--tsugi-hero-strip) + 8px);
+  }
+  :root[data-host='desktop'] .tsugi-direct-watch:has(>div:not([hidden])>.tsugi-watch-hub[data-watch-pane='home']>.tsugi-watch-content:not([hidden])>.tsugi-watch-board[data-watch-home]:not([hidden])>.tsugi-home-featured:first-child,>div:not([hidden])>.tsugi-watch-hub>.tsugi-watch-content:not([hidden])>.tsugi-watch-detail>.tsugi-watch-title-hero[data-has-backdrop]) .tsugi-workspace-titlebar{display:none}
+  :root[data-host='desktop'] .tsugi-direct-watch:has(>div:not([hidden])>.tsugi-watch-hub[data-watch-pane='home']>.tsugi-watch-content:not([hidden])>.tsugi-watch-board[data-watch-home]:not([hidden])>.tsugi-home-featured:first-child,>div:not([hidden])>.tsugi-watch-hub>.tsugi-watch-content:not([hidden])>.tsugi-watch-detail>.tsugi-watch-title-hero[data-has-backdrop])::after{
+    content:'';position:fixed;inset:0 0 auto;height:var(--tsugi-hero-strip);z-index:20;
+    pointer-events:none;background:linear-gradient(180deg,#1013197a,transparent);
+  }
+}
+/* The native buttons stay; the opaque workspace titlebar must not span the art. */
+:root[data-host='desktop'] .tsugi-direct-watch:has(>div:not([hidden])>.tsugi-watch-hub>.tsugi-watch-content:not([hidden])>:is(.tsugi-anime-hub[data-anime-overview],.tsugi-asian-drama):not([hidden])) .tsugi-workspace-titlebar{display:none}
+
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-discover-topbar .tsugi-discover-icon[data-focus='own'] {
+  inline-size:44px;
+}
+:root[data-host='desktop'] .tsugi-direct-watch :is(
+  .tsugi-discover-topbar .tsugi-discover-icon[data-focus='own'],
+  [data-watch-pane='discover'] .tsugi-discover-intro .tsugi-discover-actions > button
+) {
+  min-block-size:44px;background:transparent;
+  &:not(:disabled):hover {background:color-mix(in srgb,var(--tsugi-canvas) 75%,transparent);}
+  &:focus-visible {outline:2px solid var(--tsugi-accent);outline-offset:-3px;}
+  @media(forced-colors:active){&:focus-visible {outline-color:Highlight;}}
+}
+
+/* A full native trailer is portaled to body. Keep its owning Watch title
+ * mounted (and its scroll position intact), but never paint the browse UI
+ * over the video. This applies only while a full trailer owns the player. */
+:root[data-host='desktop'] .tsugi-direct-watch[data-trailer-cover]{background:transparent!important;border-block-start-color:transparent;}
+.tsugi-direct-watch[data-trailer-cover]>[data-ui='watch-browse-layer']{opacity:0;pointer-events:none;}
+.tsugi-direct-watch[data-trailer-cover]::after{display:none!important;}
+
+/* The desktop rail owns the product and hub labels. Keep the Home heading
+ * available to assistive technology without repeating it over the hero. */
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-home-topbar:has(.tsugi-watch-home-heading-a11y) {
+  justify-content:flex-end;
+}
+:root[data-host='desktop'] .tsugi-direct-watch .tsugi-watch-home-topbar .tsugi-watch-home-heading-a11y {
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;
+}
+
+/* The placeholder owns no input; the shared player still handles Back. */
+.tsugi-watch-startup {
+  position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:18px;
+  padding:22px; background:#0b0d12; color:#e4e6ed; font-size:14px; pointer-events:none; text-align:center;
+}
+.tsugi-watch-startup-mark {
+  position:relative; display:grid; justify-items:center; align-content:center; gap:12px;
+  inline-size:min(64vw,480px); min-block-size:clamp(120px,24vh,240px);
+}
+.tsugi-watch-startup-mark img.tsugi-watch-startup-logo { object-fit:contain; object-position:center; }
+.tsugi-watch-startup-cover {
+  position:relative; inline-size:clamp(72px,13vw,135px); aspect-ratio:2/3; overflow:hidden; border-radius:8px;
+}
+.tsugi-watch-startup-cover:not(:has(img.opacity-100)) { display:none; }
+.tsugi-watch-startup-mark:has(img.tsugi-watch-startup-logo.opacity-100) > :is(.tsugi-watch-startup-cover,.tsugi-watch-startup-title) {
+  visibility:hidden;
+}
+.tsugi-watch-startup-title { font-size:clamp(22px,3vw,42px); line-height:1.13; font-weight:690; overflow-wrap:anywhere; }
+@media (prefers-reduced-motion:no-preference) {
+  .tsugi-watch-startup-mark img.opacity-100 { animation:tsugi-watch-startup-fill 760ms cubic-bezier(.2,.65,.25,1) both; }
+  @keyframes tsugi-watch-startup-fill { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
+}
+
+/* Keep the video unobscured: only the glyphs get a shadow. */
+.tsugi-watch-content-advisory {
+  position:absolute;
+  inset-block-start:80px;
+  inset-inline-start:24px;
+  z-index:30;
+  inline-size:max-content;
+  max-inline-size:min(280px,calc(100% - 48px));
+  pointer-events:none;
+  color:#fff;
+  text-shadow:0 1px 2px #000,0 1px 5px #0009;
+}
+.tsugi-watch-advisory-title {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:2px 9px;
+  font-size:13px;
+  font-weight:550;
+  line-height:1.35;
+}
+.tsugi-watch-advisory-title strong { font-size:21px;font-weight:700;font-variant-numeric:tabular-nums; }
+.tsugi-watch-content-advisory ul { display:grid;gap:4px;margin-block-start:4px; }
+.tsugi-watch-content-advisory li {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:baseline;
+  column-gap:16px;
+  font-size:13px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.tsugi-watch-content-advisory li > span + span { font-size:12px; }
+@media (prefers-reduced-motion:no-preference) {
+  .tsugi-watch-content-advisory :is(.tsugi-watch-advisory-title,li) {
+    animation:tsugi-watch-advisory-line-in 350ms cubic-bezier(.16,1,.3,1) both;
+  }
+  .tsugi-watch-content-advisory:dir(rtl) { --tsugi-advisory-entry:12px; }
+  .tsugi-watch-content-advisory[data-phase='collapsing'] { animation:tsugi-watch-advisory-out 160ms ease-out forwards; }
+  @keyframes tsugi-watch-advisory-line-in { from { opacity:0;transform:translateX(var(--tsugi-advisory-entry,-12px)); } to { opacity:1;transform:none; } }
+  @keyframes tsugi-watch-advisory-out { to { opacity:0; } }
+}
+@media (prefers-reduced-motion:reduce) {
+  .tsugi-watch-content-advisory[data-phase='collapsing'] { opacity:0; }
+}
+
+/* Keep the detail return above the heading, clear of native drag controls. */
+:root[data-host='desktop'] .tsugi-watch-heading-copy > .tsugi-watch-masthead-back {margin-block-start:-28px;margin-inline-start:-20px;}
+@media (min-width:1024px) { :root[data-host='desktop'] .tsugi-watch-heading-copy > .tsugi-watch-masthead-back {margin-block-start:-36px;} }
+
+/* The audio engine stays alive while choosing a profile/hub, but the floating
+   controls must not cover the chooser's confirmation or setup actions. */
+:root[data-host='desktop'] [data-ui='desktop-workspace']:has(> .tsugi-direct-watch:not([data-watch-layout='rail'])) ~ .tsugi-reading-music {display:none}

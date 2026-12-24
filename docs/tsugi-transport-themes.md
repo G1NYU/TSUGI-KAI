@@ -1,0 +1,10 @@
+# Music transport themes
+
+In **Music → Player settings → Transport controls**, choose Classic, Trace, Mercury, Keys, Halo, Split, Rocker, Clutch, Float, Prism, or Inkline. The preview does not start playback or call control actions. Classic preserves the previous glyph-only transport on old and new profiles. The themed transports use the original transport studies’ distinct SVG paths, shapes, order, and labels, not Classic’s brush glyphs.
+
+- Trace is a quiet, unboxed row with a circular play/pause key that follows the active app accent in the player and settings preview. Mercury groups it in frosted glass. Keys uses five tactile labeled keycaps. Halo places Shuffle and Repeat below its central ring and navigation keys. Split keeps its text Play/Pause action and its mode divider.
+- Accented faces, active controls and focus indications use the current app accent, even when Music is using artwork-derived color elsewhere. The seek bar and visualizer keep their own settings.
+- A single choice applies to built-in expanded players, the mini-player, listening dock and floating window. Compact surfaces scale the same geometry, including Halo’s second row and Split’s divider. OFFCUT’s Classic keeps its three-button center; choosing an approved study installs its full set of five controls. Queue shortcuts remain available. Imported Studio layouts keep the supplied control positions and presentation rather than being rearranged.
+- The preference shares the existing player visuals storage, with a closed choice list. The floating window receives only a validated theme and RGB display accent on the existing snapshot; track, seek and control ownership remain in the main window.
+
+The renderer tests check the approved SVG geometry and key sizes, button order, labels, two-row Halo, Split divider, narrower built-in and floating surfaces, and live app accents without changing playback or seek style. The native snapshot test accepts existing snapshots without these optional fields and rejects arbitrary themes or CSS.

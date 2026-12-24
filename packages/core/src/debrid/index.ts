@@ -5,7 +5,6 @@ export * from './torbox.js';
 export * from './nzbdav.js';
 export * from './altmount.js';
 export * from './aiostreams.js';
-export * from './qbittorrent/index.js';
 
 import {
   appConfig,
@@ -20,10 +19,9 @@ import { TorboxDebridService } from './torbox.js';
 import { StremThruPreset } from '../presets/stremthru.js';
 import { NzbDAVService } from './nzbdav.js';
 import { AltmountService } from './altmount.js';
-import { NntpService } from './nntp.js';
+import { StremioNNTPService } from './stremio-nntp.js';
 import { EasynewsService } from './easynews.js';
-import { NativeService } from './aiostreams.js';
-import { QbittorrentService } from './qbittorrent/service.js';
+import { NativeUsenetService } from './aiostreams.js';
 
 export function getDebridService(
   serviceName: ServiceId,
@@ -76,16 +74,14 @@ export function getDebridService(
         pollingInterval: pollInterval,
         maxWaitTime: maxWaitTime,
       });
-    case 'nntp':
-      return new NntpService(config);
+    case 'stremio_nntp':
+      return new StremioNNTPService(config);
     case 'easynews':
       return new EasynewsService(config);
     case 'stremthru_newz':
       return createStremThruNewzService(config, pollInterval, maxWaitTime);
     case constants.AIOSTREAMS_SERVICE:
-      return new NativeService(config);
-    case constants.QBITTORRENT_SERVICE:
-      return new QbittorrentService(config);
+      return new NativeUsenetService(config);
     default:
       if (StremThruPreset.supportedServices.includes(serviceName)) {
         return new StremThruService({

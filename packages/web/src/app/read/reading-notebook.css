@@ -1,0 +1,171 @@
+::highlight(tsugi-reading-note){background-color:color-mix(in srgb,var(--tsugi-accent,#d58d67) 38%,transparent)}
+.tsugi-reading-note-button{display:inline-flex;align-items:center;gap:6px;min-height:34px}
+.tsugi-reading-note-button svg{width:15px;height:15px}
+
+/* The notebook owns its dialog geometry. Do not inherit settings-sheet or
+   compact Reader toolbar dimensions inside this native top-layer dialog.
+   The open-state selector also wins over the generic Desk dialog rules
+   when a production chunk loads the Desk stylesheet after this one. */
+dialog.tsugi-reading-notebook[open] {
+  --nb-gutter:clamp(16px,4vw,27px);
+  --nb-copy:var(--tsugi-ink,#ebe8e3);
+  --nb-muted:var(--tsugi-muted,#a6aeb5);
+  --nb-base:var(--tsugi-surface,#181b1e);
+  --nb-well:var(--tsugi-canvas,#111315);
+  --nb-rule:color-mix(in srgb,var(--nb-copy) 16%,var(--nb-base));
+  --nb-field:color-mix(in srgb,var(--nb-copy) 36%,var(--nb-well));
+  --nb-accent:var(--tsugi-accent,#e3a284);
+  --nb-tint:color-mix(in srgb,var(--nb-accent) 15%,var(--nb-base));
+  display:flex;
+  flex-direction:column;
+  position:fixed;
+  inset:0;
+  margin:auto;
+  inline-size:min(37rem,calc(100% - 24px));
+  block-size:fit-content;
+  max-inline-size:100%;
+  max-block-size:calc(100dvh - 26px);
+  padding:0;
+  border:1px solid var(--nb-rule);
+  border-radius:var(--tsugi-radius-panel,14px);
+  background:var(--nb-base);
+  color:var(--nb-copy);
+  box-shadow:0 20px 70px #0006;
+  overflow:auto;
+  overflow-wrap:anywhere;
+  overscroll-behavior:contain;
+  font:400 14px/1.55 var(--tsugi-font,system-ui,sans-serif);
+}
+dialog.tsugi-reading-notebook:not([open]){display:none}
+dialog.tsugi-reading-notebook[open]::backdrop{background:rgb(8 10 13 / 69%)}
+.tsugi-reading-notebook .tsugi-notebook-header {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  flex:none;
+  gap:12px;
+  padding:var(--nb-gutter);
+  border-block-end:1px solid var(--nb-rule);
+}
+.tsugi-notebook-title{display:flex;align-items:flex-start;gap:13px;min-inline-size:0}
+.tsugi-notebook-title-copy{min-inline-size:0}
+.tsugi-notebook-mark{
+  display:grid;place-items:center;flex:none;
+  inline-size:42px;block-size:42px;
+  border-radius:var(--tsugi-radius-control,8px);
+  color:var(--nb-accent);background:var(--nb-tint);
+}
+.tsugi-notebook-mark svg {inline-size:20px;block-size:20px}
+.tsugi-reading-notebook .tsugi-notebook-title h2 {
+  margin:0;
+  color:var(--nb-copy);
+  font:700 clamp(21px,4vw,29px)/1.16 var(--tsugi-display,var(--tsugi-font,system-ui,sans-serif));
+  letter-spacing:-.032em;
+}
+.tsugi-notebook-context {display:grid;gap:1px;margin-block-start:6px;color:var(--nb-muted);font-size:13px;line-height:1.45}
+.tsugi-notebook-context span:first-child{color:var(--nb-copy);font-weight:550}
+.tsugi-reading-notebook .tsugi-notebook-body{
+  display:grid;
+  min-block-size:0;
+  gap:14px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  padding:var(--nb-gutter);
+}
+.tsugi-notebook-status{
+  position:absolute;
+  inline-size:1px;block-size:1px;
+  margin:-1px;padding:0;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+.tsugi-reading-notebook .tsugi-notebook-empty{
+  display:flex;align-items:flex-start;gap:13px;
+  padding:clamp(13px,3vw,19px);
+  border:1px solid var(--nb-rule);border-radius:var(--tsugi-radius-control,8px);
+  background:var(--nb-well);
+}
+.tsugi-notebook-empty h3,.tsugi-notebook-collection h3 {
+  color:var(--nb-copy);margin:0;
+  font-size:16px;line-height:1.35;font-weight:650;
+}
+.tsugi-notebook-empty p,.tsugi-reading-notebook .tsugi-notebook-muted {
+  color:var(--nb-muted);font-size:13px;line-height:1.55;
+}
+.tsugi-reading-notebook .tsugi-notebook-empty p{margin-block-start:5px}
+.tsugi-notebook-collection h3 {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-block-end:12px}
+.tsugi-reading-notebook ol,.tsugi-reading-note-edit {display:grid;gap:14px;margin:0;padding:0}
+.tsugi-reading-notebook ol{list-style:none}
+.tsugi-reading-notebook li{
+  display:grid;gap:9px;min-inline-size:0;
+  padding:14px;border:1px solid var(--nb-rule);border-radius:var(--tsugi-radius-control,8px);
+}
+.tsugi-notebook-entry-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;color:var(--nb-muted);font-size:13px}
+.tsugi-reading-notebook .tsugi-notebook-kicker {
+  margin:0;color:var(--nb-accent);
+  font:650 12px/1.4 var(--tsugi-font,system-ui,sans-serif);
+  letter-spacing:.02em;
+}
+.tsugi-reading-note-edit .tsugi-notebook-kicker{display:block;margin-block-end:8px}
+.tsugi-reading-notebook blockquote {
+  margin:0;padding:10px 12px;
+  border-inline-start:2px solid var(--nb-accent);
+  border-start-end-radius:var(--tsugi-radius-small,6px);
+  border-end-end-radius:var(--tsugi-radius-small,6px);
+  background:var(--nb-well);
+  color:var(--nb-copy);
+  font-size:15px;line-height:1.58;
+  white-space:pre-wrap;
+}
+.tsugi-notebook-text{white-space:pre-wrap}
+.tsugi-reading-note-actions,.tsugi-notebook-edit-actions,.tsugi-notebook-confirm{
+  display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-inline-size:0;
+}
+.tsugi-notebook-edit-actions{justify-content:flex-end}
+.tsugi-reading-note-edit label{display:grid;gap:7px;color:var(--nb-copy);font-weight:600;min-inline-size:0}
+dialog.tsugi-reading-notebook textarea{
+  inline-size:100%;min-block-size:112px;padding:10px 12px;resize:vertical;
+  border:1px solid var(--nb-field);border-radius:var(--tsugi-radius-control,8px);
+  background:var(--nb-well);color:var(--nb-copy);font:400 14px/1.55 var(--tsugi-font,system-ui,sans-serif);
+}
+dialog.tsugi-reading-notebook[open] .tsugi-notebook-action{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-inline-size:0;min-block-size:42px;max-inline-size:100%;
+  padding:8px 11px;border:1px solid var(--nb-rule);border-radius:var(--tsugi-radius-control,8px);
+  background:var(--nb-base);color:var(--nb-copy);
+  font:550 13px/1.35 var(--tsugi-font,system-ui,sans-serif);
+  text-align:center;white-space:normal;
+}
+dialog.tsugi-reading-notebook[open] .tsugi-notebook-action:hover:not(:disabled){background:var(--nb-tint)}
+dialog.tsugi-reading-notebook[open] .tsugi-notebook-action:disabled{opacity:.52}
+dialog.tsugi-reading-notebook .tsugi-notebook-action svg,.tsugi-notebook-footer svg{inline-size:16px;block-size:16px;flex:none}
+dialog.tsugi-reading-notebook[open] .tsugi-notebook-primary{
+  border-color:transparent;background:var(--nb-accent);color:var(--tsugi-on-accent,#151515);
+}
+dialog.tsugi-reading-notebook[open] .tsugi-notebook-primary:hover:not(:disabled){background:color-mix(in srgb,var(--nb-accent) 86%,var(--nb-copy))}
+dialog.tsugi-reading-notebook[open] .tsugi-notebook-jump{color:var(--nb-accent)}
+dialog.tsugi-reading-notebook[open] .tsugi-notebook-danger{border-color:var(--nb-accent)}
+dialog.tsugi-reading-notebook :is(button,textarea):focus-visible{
+  outline:2px solid var(--nb-accent);outline-offset:2px;
+}
+dialog.tsugi-reading-notebook :is(h2,h3)[tabindex="-1"]:focus{outline:none}
+.tsugi-reading-notebook .tsugi-notebook-confirm{
+  inline-size:100%;padding-block-start:3px;
+}
+.tsugi-notebook-confirm p{font-weight:550;margin-inline-end:auto}
+.tsugi-reading-notebook .tsugi-notebook-message{color:var(--nb-accent)}
+.tsugi-reading-notebook .tsugi-notebook-footer{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;flex:none;
+  gap:10px;padding:12px var(--nb-gutter);
+  border-block-start:1px solid var(--nb-rule);background:var(--nb-well);
+}
+.tsugi-notebook-footer p {display:flex;align-items:center;gap:7px;color:var(--nb-muted);font-size:13px}
+.tsugi-notebook-footer p svg{color:var(--nb-accent)}
+
+@media(max-width:480px){
+  .tsugi-notebook-title{gap:9px}
+  .tsugi-notebook-mark{inline-size:34px;block-size:34px}
+  .tsugi-notebook-mark svg{inline-size:17px;block-size:17px}
+  dialog.tsugi-reading-notebook[open] .tsugi-notebook-action{min-block-size:44px}
+}
+@media (max-width:560px){.tsugi-book-tools .tsugi-reading-note-button span{display:none}}

@@ -1,12 +1,7 @@
 package io.github.viren070.aiostreams.exoplayer.subtitles
 
 import android.graphics.Color
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
 import android.graphics.Typeface
-import android.text.SpannableStringBuilder
-import android.view.View
 import androidx.annotation.OptIn
 import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
@@ -15,16 +10,10 @@ import androidx.media3.ui.SubtitleView
 import io.github.viren070.aiostreams.exoplayer.subtitles.ass.AssStyle
 import io.github.viren070.aiostreams.playback.SubtitleLook
 
-/** mpv's `sub-*` options, which the page sets for every subtitle; [hdr] while the video is. */
+/** mpv's `sub-*` options, which the page sets for every subtitle. */
 @OptIn(UnstableApi::class)
-internal data class SubtitleStyle(
-    private val look: SubtitleLook = DEFAULT,
-    val forceMargins: Boolean = false,
-    val hdr: Boolean = false,
-) {
+internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val forceMargins: Boolean = false) {
     val scale get() = look.scale
-
-    private val brightness get() = if (hdr) look.hdrBrightness else 100
 
     /** Percent of the screen from the top where unplaced lines sit at the bottom. */
     val position get() = look.position
@@ -49,9 +38,7 @@ internal data class SubtitleStyle(
             look.outlineSize > 0 -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
             else -> CaptionStyleCompat.EDGE_TYPE_NONE
         }
-        val family = look.fontFile?.let { runCatching { Typeface.createFromFile(it.file) }.getOrNull() }
-            ?: look.font?.let { Typeface.create(it.id, Typeface.NORMAL) }
-            ?: Typeface.DEFAULT
+        val family = look.font?.let { Typeface.create(it.id, Typeface.NORMAL) } ?: Typeface.DEFAULT
         view.setStyle(
             CaptionStyleCompat(
                 color,
@@ -65,13 +52,6 @@ internal data class SubtitleStyle(
         view.setApplyEmbeddedStyles(!look.forceStyle)
         view.setApplyEmbeddedFontSizes(!look.forceStyle)
         view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * scale.toFloat())
-        if (brightness < 100) {
-            val k = brightness / 100f
-            val dim = ColorMatrixColorFilter(ColorMatrix().apply { setScale(k, k, k, 1f) })
-            view.setLayerType(View.LAYER_TYPE_HARDWARE, Paint().apply { colorFilter = dim })
-        } else {
-            view.setLayerType(View.LAYER_TYPE_NONE, null)
-        }
         place(view)
     }
 
@@ -79,44 +59,16 @@ internal data class SubtitleStyle(
         view.setBottomPaddingFraction(BOTTOM_PADDING + lift)
     }
 
-    /** WebVTT's automatic lines arrive numbered up from the last, which the view's bottom padding never moves. */
-    fun placed(cues: List<Cue>): List<Cue> {
-        val numbered = cues.filter {
-            it.text != null && it.verticalType == Cue.TYPE_UNSET && it.lineType == Cue.LINE_TYPE_NUMBER
-        }
-        val automatic = generateSequence(-1f) { it - 1 }
-            .map { line -> numbered.filter { it.line == line } }
-            .takeWhile { it.isNotEmpty() }
-            .flatten()
-            .toList()
-        val others = cues - automatic.toSet()
-        return others.map { if (it.bitmap != null && it.lineType == Cue.LINE_TYPE_FRACTION) placedPicture(it) else it } +
-            listOfNotNull(stacked(automatic))
-    }
-
-    private fun stacked(cues: List<Cue>): Cue? {
-        val first = cues.firstOrNull() ?: return null
-        // Some files write every cue twice.
-        val texts = cues.mapNotNull { it.text }.distinctBy { it.toString() }.asReversed()
-        return first.buildUpon()
-            .setText(texts.joinTo(SpannableStringBuilder(), "\n"))
-            .setLine(Cue.DIMEN_UNSET, Cue.TYPE_UNSET)
-            .build()
-    }
-
-    private fun placedPicture(cue: Cue): Cue {
-        val raise = if (lift > 0 && cue.line >= 0.5f) lift else 0f
-        val sized = cue.size != Cue.DIMEN_UNSET && cue.bitmapHeight != Cue.DIMEN_UNSET && cue.position != Cue.DIMEN_UNSET
-        val shrink = if (sized) minOf(scale, 1.0).toFloat() else 1f
-        if (raise == 0f && shrink == 1f) return cue
-        // Picture cues anchor at their top left.
-        val cut = (1 - shrink) / 2
-        return cue.buildUpon()
-            .setLine(maxOf(0f, cue.line + cue.bitmapHeight * cut - raise), Cue.LINE_TYPE_FRACTION)
-            .setPosition(cue.position + cue.size * cut)
-            .setSize(cue.size * shrink)
-            .setBitmapHeight(cue.bitmapHeight * shrink)
-            .build()
+    /**
+     * A cue as the subtitle view draws it: WebVTT's automatic line arrives as the last line, which the view's
+     * bottom padding never moves, and pictures in the lower half rise by [lift], no higher than the top.
+     */
+    fun placed(cue: Cue): Cue = when {
+        cue.verticalType == Cue.TYPE_UNSET && cue.lineType == Cue.LINE_TYPE_NUMBER && cue.line == -1f ->
+            cue.buildUpon().setLine(Cue.DIMEN_UNSET, Cue.TYPE_UNSET).build()
+        cue.bitmap != null && lift > 0 && cue.lineType == Cue.LINE_TYPE_FRACTION && cue.line >= 0.5f ->
+            cue.buildUpon().setLine(maxOf(0f, cue.line - lift), Cue.LINE_TYPE_FRACTION).build()
+        else -> cue
     }
 
     fun assStyle() = AssStyle(
@@ -130,8 +82,7 @@ internal data class SubtitleStyle(
         borderStyle = if (look.box) 4 else 1,
         bold = look.bold,
         shadowSize = look.shadowSize,
-        fontFile = (look.fontFile?.file ?: look.font?.file)?.takeIf { it.canRead() }?.path,
-        brightness = brightness,
+        fontFile = look.font?.file?.takeIf { it.canRead() }?.path,
     )
 
     private companion object {
@@ -146,12 +97,10 @@ internal data class SubtitleStyle(
             outlineSize = 1.65,
             shadowSize = 0.0,
             font = null,
-            fontFile = null,
             backColor = "#00000000",
             box = false,
             forceStyle = false,
             position = 100.0,
-            hdrBrightness = 100,
         )
 
         /** mpv writes `#AARRGGBB`, as Android reads it. */

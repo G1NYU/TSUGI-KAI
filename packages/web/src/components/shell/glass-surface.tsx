@@ -1,13 +1,12 @@
 import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
 import { settings, useSetting } from '@/lib/settings';
 
-/** Only Chromium and our renderer draw an SVG filter over what's behind an element. */
+/** Only Chromium draws an SVG filter over what's behind an element. */
 export const canRefract =
   typeof CSS !== 'undefined' &&
   CSS.supports('backdrop-filter', 'url(#a)') &&
-  (!!currentHost().renderer?.active || /Chrome\//.test(navigator.userAgent));
+  /Chrome\//.test(navigator.userAgent);
 
 interface Lens {
   start: string;

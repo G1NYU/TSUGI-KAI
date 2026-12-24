@@ -3,21 +3,19 @@ import { Trans } from '@lingui/react/macro';
 import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { BiDotsVerticalRounded, BiPlus } from 'react-icons/bi';
+import { BiDotsVerticalRounded, BiPlus, BiMusic } from 'react-icons/bi';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuLabel,
-  ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@aiostreams/ui/context-menu';
 import {
   DropdownMenu,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
 } from '@aiostreams/ui/dropdown-menu';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { cn } from '@aiostreams/ui/core/styling';
@@ -26,8 +24,8 @@ import {
   useConfirmationDialog,
 } from '@aiostreams/ui/shared/confirmation-dialog';
 import { UserAvatar } from '@/components/user-avatar';
-import { tvLayout } from '@/lib/device';
 import { JellyfinClient } from '@/lib/jellyfin/client';
+import { currentHost } from '@/lib/hosts';
 import { readCredentials } from '@/lib/jellyfin/credentials';
 import { endSession } from '@/lib/jellyfin/session';
 import {
@@ -57,10 +55,12 @@ function AddServer({
   initial,
   onAdded,
   onBack,
+  openMusic,
 }: {
   initial?: string | null;
   onAdded(server: SavedServer): void;
   onBack?: () => void;
+  openMusic?: () => void;
 }) {
   const [address, setAddress] = React.useState(initial ?? '');
   const [busy, setBusy] = React.useState(false);
@@ -92,15 +92,17 @@ function AddServer({
           <Trans>Add a server</Trans>
         </h1>
         <p className="text-sm text-[--muted]">
-          <Trans>
-            The address of the AIOStreams instance where you set up your addon.
-            Other Jellyfin servers work too.
-          </Trans>
+          {currentHost().name === 'desktop'
+            ? <Trans>Enter your video server address or AIOStreams URL. Compatible Jellyfin servers work too.</Trans>
+            : <Trans>
+                The address of the AIOStreams instance where you set up your addon.
+                Other Jellyfin servers work too.
+              </Trans>}
         </p>
       </div>
       <TextInput
         label={t`Server address`}
-        placeholder="https://aiostreams.example.com"
+        placeholder={currentHost().name === 'desktop' ? 'https://example.com' : 'https://aiostreams.example.com'}
         value={address}
         onValueChange={setAddress}
         autoComplete="url"
@@ -117,7 +119,10 @@ function AddServer({
       >
         <Trans>Connect</Trans>
       </Button>
-      <LinkRow links={[!!onBack && { label: t`Back`, onClick: onBack }]} />
+      <LinkRow links={[
+        !!onBack && { label: t`Back`, onClick: onBack },
+        !!openMusic && currentHost().name !== 'desktop' && { label: t`Music`, onClick: openMusic },
+      ]} />
     </form>
   );
 }
@@ -243,12 +248,12 @@ function ServerCard({
         setOnPicker(server.base, !onPicker);
         setPicker(!onPicker);
       },
-      className: undefined,
+      danger: false,
     },
     ...(status?.kind === 'signed-in'
-      ? [{ label: t`Sign out`, run: onSignOut, className: undefined }]
+      ? [{ label: t`Sign out`, run: onSignOut, danger: false }]
       : []),
-    { label: t`Remove`, run: onForget, className: 'text-red-300' },
+    { label: t`Remove`, run: onForget, danger: true },
   ];
   // The whole address, which the card cuts short when it is long.
   const address = serverAddress(server.base);
@@ -280,20 +285,19 @@ function ServerCard({
       data-ui="server"
       className="relative w-full sm:w-72"
     >
-      {tvLayout() ? (
+      {currentHost().tv ? (
         // A remote can't reach a button inside the card; a held Select opens this.
         <ContextMenu modal={false}>
           <ContextMenuTrigger asChild>{card}</ContextMenuTrigger>
-          <ContextMenuContent>
-            <ContextMenuLabel className="max-w-72 break-all text-xs font-normal">
-              {address}
+          <ContextMenuContent data-ui="server-actions-menu">
+            <ContextMenuLabel className="tsugi-card-menu-title">
+              <span className="tsugi-card-menu-title-text" data-multiline>{address}</span>
             </ContextMenuLabel>
-            <ContextMenuSeparator />
             {actions.map((a) => (
               <ContextMenuItem
                 key={a.label}
-                onClick={a.run}
-                className={a.className}
+                onSelect={a.run}
+                data-tone={a.danger ? 'danger' : undefined}
               >
                 {a.label}
               </ContextMenuItem>
@@ -305,6 +309,8 @@ function ServerCard({
           {card}
           <DropdownMenu
             align="end"
+            className="tsugi-card-menu"
+            data-ui="server-actions-menu"
             trigger={
               <IconButton
                 size="sm"
@@ -315,15 +321,14 @@ function ServerCard({
               />
             }
           >
-            <DropdownMenuLabel className="max-w-72 select-text break-all text-xs font-normal">
-              {address}
+            <DropdownMenuLabel className="tsugi-card-menu-title">
+              <span className="tsugi-card-menu-title-text" data-multiline>{address}</span>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
             {actions.map((a) => (
               <DropdownMenuItem
                 key={a.label}
-                onClick={a.run}
-                className={a.className}
+                onSelect={a.run}
+                data-tone={a.danger ? 'danger' : undefined}
               >
                 {a.label}
               </DropdownMenuItem>
@@ -341,21 +346,30 @@ function ServerList({
   onSignOut,
   onForget,
   onAdd,
+  openMusic,
 }: {
   servers: SavedServer[];
   onChoose(server: SavedServer): void;
   onSignOut(server: SavedServer): void;
   onForget(server: SavedServer): void;
   onAdd(): void;
+  openMusic?: () => void;
 }) {
   return (
     <div className="space-y-8">
       <h1 data-ui="page-title" className="text-center text-2xl font-semibold">
         <Trans>Choose a server</Trans>
       </h1>
+      {openMusic && currentHost().name !== 'desktop' && (
+        <div className="flex justify-center">
+          <Button intent="gray-subtle" onClick={openMusic}>
+            <BiMusic aria-hidden className="mr-2" />
+            <Trans>Music</Trans>
+          </Button>
+        </div>
+      )}
       <motion.ul
         data-ui="servers"
-        data-nav-start
         className="flex flex-wrap justify-center gap-4"
         initial="hidden"
         animate="shown"
@@ -394,16 +408,19 @@ function ServerList({
 export function ServersPage({
   onChoose,
   address,
+  openMusic,
 }: {
   onChoose(server: SavedServer): void;
   /** Filled into the add form, as from a link. */
   address?: string | null;
+  openMusic?: () => void;
 }) {
   const queryClient = useQueryClient();
   const [servers, setServers] = React.useState(savedServers);
   const [adding, setAdding] = React.useState(servers.length === 0 || !!address);
   React.useEffect(() => {
-    document.title = 'AIOStreams';
+    // eslint-disable-next-line lingui/no-unlocalized-strings -- product and protocol names
+    document.title = currentHost().name === 'desktop' ? 'Tsugi' : 'AIOStreams';
   }, []);
 
   const [target, setTarget] = React.useState<SavedServer | null>(null);
@@ -446,6 +463,7 @@ export function ServersPage({
                 initial={address}
                 onAdded={onChoose}
                 onBack={servers.length ? () => setAdding(false) : undefined}
+                openMusic={openMusic}
               />
             ) : (
               <ServerList
@@ -460,6 +478,7 @@ export function ServersPage({
                   confirmForget.open();
                 }}
                 onAdd={() => setAdding(true)}
+                openMusic={openMusic}
               />
             )}
           </motion.div>

@@ -1,0 +1,36 @@
+.tsugi-crossfade-detent{display:flex;align-items:center;gap:14px;min-width:0;padding:4px 0}
+.tsugi-crossfade-knob{
+  position:relative;display:grid;place-items:center;flex:none;width:64px;height:64px;border-radius:50%;
+  background:linear-gradient(145deg,#222326,#101113);box-shadow:inset 0 1px #ffffff36,0 4px 8px #0006;
+  cursor:grab;touch-action:none;user-select:none
+}
+.tsugi-crossfade-knob:active{cursor:grabbing}
+.tsugi-crossfade-knob:has(input:focus-visible){outline:2px solid var(--tsugi-accent);outline-offset:3px}
+.tsugi-crossfade-bezel,.tsugi-crossfade-cap{position:absolute;pointer-events:none}
+.tsugi-crossfade-bezel{inset:0}
+.tsugi-crossfade-bezel i{position:absolute;inset:4px;transform:rotate(var(--tick-angle))}
+.tsugi-crossfade-bezel i::before{
+  content:"";position:absolute;left:50%;top:0;width:3px;height:3px;translate:-50% 0;border-radius:50%;background:#697078
+}
+.tsugi-crossfade-bezel i[data-active="true"]::before{
+  background:#ffbe72;box-shadow:0 0 5px #ffad53
+}
+.tsugi-crossfade-cap{
+  inset:10px;border-radius:50%;border:1px solid #131416;
+  background:linear-gradient(155deg,#414247,#202124 72%);box-shadow:inset 0 1px 2px #ffffff45,0 2px 4px #000a;
+  transition:rotate 180ms cubic-bezier(.2,.8,.25,1.2)
+}
+.tsugi-crossfade-cap::before{
+  content:"";position:absolute;top:6px;left:50%;width:2px;height:8px;translate:-50% 0;border-radius:2px;
+  background:#ffd09a;box-shadow:0 0 5px #ffad53
+}
+.tsugi-crossfade-readout{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.tsugi-crossfade-readout span{font-size:12px;color:var(--tsugi-muted)}
+.tsugi-crossfade-readout strong{font-size:15px;font-variant-numeric:tabular-nums;color:var(--tsugi-ink)}
+@media(prefers-reduced-motion:reduce){.tsugi-crossfade-cap{transition:none}}
+@media(forced-colors:active){
+  .tsugi-crossfade-knob,.tsugi-crossfade-cap{border:1px solid ButtonText}
+  .tsugi-crossfade-knob:has(input:focus-visible){outline-color:Highlight}
+  .tsugi-crossfade-cap::before,.tsugi-crossfade-bezel i::before{background:ButtonText;forced-color-adjust:none}
+  .tsugi-crossfade-bezel i[data-active="true"]::before{background:Highlight}
+}

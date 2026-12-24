@@ -11,12 +11,18 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { LoadingOverlay, LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { UserAvatar } from '@/components/user-avatar';
 import { BrandLogo } from '@/components/brand-logo';
+import { deskOceanStyle } from '@/components/shell/ocean-desk';
+import { StreamingMasthead } from '@/components/shell/streaming-masthead';
+import { mediaDestinations } from '@/components/shell/media-navigation';
+import { useDesktopArea } from '@/lib/desktop-area';
+import './profile-desk.css';
+import { currentHost } from '@/lib/hosts';
 import {
   ConnectionError,
   JellyfinError,
   type JellyfinClient,
 } from '@/lib/jellyfin/client';
-import { useAction, useStart } from '@/lib/input';
+import { useAction } from '@/lib/input';
 import { configureUrl } from '@/lib/paths';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import type { SavedServer } from '@/lib/jellyfin/servers';
@@ -105,24 +111,40 @@ export function Screen({
   className?: string;
   children: React.ReactNode;
 }) {
-  const box = React.useRef<HTMLDivElement>(null);
-  useStart(box, true);
+  const desktop = currentHost().name === 'desktop';
+  const area = useDesktopArea();
+  const serverDesk = desktop && (name === 'servers' || name === 'unreachable');
+  const profileDesk = serverDesk || (desktop && ['user-picker', 'sign-in', 'quick-connect'].includes(name));
   return (
     <div
-      ref={box}
       data-page="sign-in"
       data-name={name}
-      className="relative flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.18),transparent_60%)] px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]"
+      data-desk-wallpaper={profileDesk ? 'ocean' : undefined}
+      style={profileDesk ? deskOceanStyle : undefined}
+      className={cn(
+        'relative flex min-h-screen items-center justify-center px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]',
+        desktop ? 'tsugi-video-entry' : 'bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.18),transparent_60%)]',
+        profileDesk && 'tsugi-ocean-desk tsugi-profile-desk',
+        serverDesk && 'tsugi-server-desk'
+      )}
     >
-      <div className={cn('w-full max-w-3xl space-y-8', className)}>
-        <motion.div
+      {profileDesk && area && <StreamingMasthead className="tsugi-profile-mast" current={t`AIOStreams`}
+        onHome={area.openWelcome} homeLabel={serverDesk ? t`All media` : undefined} onParent={area.openWatchPane ? () => area.openWatchPane?.('hubs') : undefined}
+        onSettings={area.openSettings} appSettings/>}
+      <div className={cn('w-full max-w-3xl space-y-8', desktop && 'tsugi-video-entry-content',
+        profileDesk && 'tsugi-desk-glass tsugi-profile-desk-panel', className)}>
+        {!desktop && <motion.div
           initial={{ opacity: 0, scale: 0.92 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={SPRING}
         >
           <BrandLogo className="mx-auto max-h-16 max-w-[16rem] object-contain" />
-        </motion.div>
+        </motion.div>}
         {children}
+        {serverDesk && area && <nav className="tsugi-server-desk-destinations" aria-label={t`Media sections`}>
+          {mediaDestinations(area).filter(({ id }) => id !== 'video').map(({ id, label, open }) =>
+            <button type="button" key={id} onClick={() => open()}>{label}</button>)}
+        </nav>}
       </div>
     </div>
   );
@@ -346,7 +368,6 @@ export function Unreachable({
       <motion.div
         {...RISE}
         data-ui="auth-card"
-        data-nav-start
         className={cn(AUTH_CARD, 'text-center')}
       >
         <h1 data-ui="page-title" className="text-xl font-semibold">
@@ -440,7 +461,6 @@ function QuickConnectPage({
       <motion.div
         {...RISE}
         data-ui="auth-card"
-        data-nav-start
         className={cn(AUTH_CARD, 'text-center')}
       >
         <h1 data-ui="page-title" className="text-xl font-semibold">
@@ -613,6 +633,7 @@ function SharedAvatar({
 }) {
   return (
     <motion.span
+      aria-hidden="true"
       layoutId={`avatar-${pickerKey(user)}`}
       transition={SPRING}
       className="block rounded-full"
@@ -783,6 +804,7 @@ export function UserPicker({
             ) : (
               <motion.div key="grid" className="space-y-8" {...FADE}>
                 <motion.h1
+                  data-ui="page-title"
                   className="text-center text-2xl font-semibold"
                   {...RISE}
                 >
@@ -790,7 +812,6 @@ export function UserPicker({
                 </motion.h1>
                 <motion.div
                   data-ui="user-picker"
-                  data-nav-start
                   className="flex flex-wrap justify-center gap-6"
                   initial="hidden"
                   animate="shown"

@@ -1,6 +1,5 @@
 import { t } from '@lingui/core/macro';
 import type { Host, NowPlaying } from '.';
-import { onConsole } from './console';
 
 /** The bridge apps hosting jellyfin-web inject, any member of which may be missing. */
 export interface NativeShell {
@@ -88,11 +87,7 @@ export function nativeShellHost(): Host | null {
   if (!shell) return null;
   let host = hosts.get(shell);
   if (!host) {
-    host = {
-      name: 'jellyfin-app',
-      console: onConsole,
-      ...nativeShellParts(shell),
-    };
+    host = { name: 'jellyfin-app', ...nativeShellParts(shell) };
     hosts.set(shell, host);
   }
   return host;

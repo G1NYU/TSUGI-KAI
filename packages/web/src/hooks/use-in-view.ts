@@ -1,7 +1,6 @@
 import React from 'react';
 import { currentHost } from '@/lib/hosts';
 import { glideShift } from '@/lib/input/glide';
-import { readSoon } from '@/lib/read-soon';
 
 /**
  * The element a page scrolls inside, where it is not the window. Content it
@@ -84,22 +83,22 @@ function measureSoon(pools: Iterable<Pool> = measured) {
   for (const pool of pools) due.add(pool);
   if (queued) return;
   queued = true;
-  readSoon(() => {
-    queued = false;
-    const changes: Change[] = [];
-    // Each read of the page's layout costs a TV dearly, so these are shared.
-    const screen = {
-      y: scrollY,
-      box: new DOMRect(0, 0, innerWidth, innerHeight),
-      boxes: new Map<Element, DOMRect | null>(),
-    };
-    for (const pool of due)
-      if (measured.has(pool)) measure(pool, screen, changes);
-    due.clear();
-    return () => {
+  // After the frame, when layout is clean.
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      queued = false;
+      const changes: Change[] = [];
+      // Each read of the page's layout costs a TV dearly, so these are shared.
+      const screen = {
+        y: scrollY,
+        box: new DOMRect(0, 0, innerWidth, innerHeight),
+      };
+      for (const pool of due)
+        if (measured.has(pool)) measure(pool, screen, changes);
+      due.clear();
       for (const [onEntry, entry] of changes) onEntry(entry);
-    };
-  });
+    })
+  );
 }
 
 /** A row's scroll changes only what is measured against that row or the screen. */
@@ -163,18 +162,6 @@ type Change = [Watch, Sighting];
 interface Screen {
   y: number;
   box: DOMRect;
-
-  boxes: Map<Element, DOMRect | null>;
-}
-
-function boxOf(el: Element, { boxes }: Screen): DOMRect | null {
-  let box = boxes.get(el);
-  if (box === undefined) {
-    // A kept page is inert, and its boxes still read as on screen.
-    const shown = el.isConnected && !el.closest('[inert]');
-    boxes.set(el, (box = shown ? el.getBoundingClientRect() : null));
-  }
-  return box;
 }
 
 /** Collects what changed, so every box is read before callbacks write to the page. */
@@ -202,8 +189,9 @@ function measure(pool: Pool, screen: Screen, changes: Change[]) {
       )
         continue;
     }
-    const shown = bounds && boxOf(el, screen);
-    let box = shown ?? new DOMRect();
+    // A kept page is inert, and its boxes still read as on screen.
+    const shown = !!bounds && el.isConnected && !el.closest('[inert]');
+    let box = shown ? el.getBoundingClientRect() : new DOMRect();
     if (
       shown &&
       glide &&
@@ -227,7 +215,7 @@ function measure(pool: Pool, screen: Screen, changes: Change[]) {
         layout,
       });
     const isIntersecting =
-      !!shown &&
+      shown &&
       box.right >= bounds.left &&
       box.left <= bounds.right &&
       box.bottom >= bounds.top &&
@@ -251,13 +239,6 @@ export function onScreen(el: Element): boolean {
   return (
     r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth
   );
-}
-
-export function onScreenSoon(el: Element, tell: (shown: boolean) => void) {
-  readSoon(() => {
-    const shown = onScreen(el);
-    return () => tell(shown);
-  });
 }
 
 /** Calls `onEntry` as the element comes near `root` (the screen when null) and leaves it. */

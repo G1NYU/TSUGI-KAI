@@ -1,0 +1,181 @@
+/* Geometry and image treatment from the approved Streaming Hubs prototype.
+ * Everything is scoped to the chooser; profiles, Watch and player keep their own surfaces. */
+.tsugi-streaming-desk {
+  --stream-bg:var(--tsugi-canvas);
+  --stream-surface:var(--tsugi-surface);
+  --stream-panel:var(--tsugi-panel);
+  --stream-ink:var(--tsugi-ink);
+  --stream-muted:var(--tsugi-muted);
+  --stream-accent:var(--tsugi-accent);
+  --stream-on-accent:var(--tsugi-on-accent);
+  --stream-focus:var(--tsugi-focus,var(--stream-accent));
+  --stream-rule:var(--tsugi-line);
+  --stream-glint:color-mix(in srgb,var(--stream-ink) 13%,transparent);
+  --stream-hover:color-mix(in srgb,var(--stream-ink) 8%,transparent);
+  /* Keep image overlays legible independently of the palette's canvas. */
+  --stream-art-shadow:color-mix(in srgb,var(--stream-bg) 26%,#111315);
+  --stream-art-ink:#f6f3ef;
+  --stream-art-muted:#e0dcd7;
+  --stream-gutter:clamp(20px,4.1vw,64px);
+  --stream-display:var(--tsugi-display,Inter,system-ui,sans-serif);
+  --stream-ease:cubic-bezier(.2,.8,.2,1);
+  grid-column:1/-1;
+  min-height:100dvh;
+  min-width:0;
+  color:var(--stream-ink);
+  background:var(--stream-bg);
+  font:400 14px/1.5 var(--tsugi-font,Inter,system-ui,sans-serif);
+}
+.tsugi-streaming-desk :is(h1,h2,p) {margin:0}
+.tsugi-streaming-desk :is(h1,h2) {text-wrap:balance}
+.tsugi-streaming-desk p {text-wrap:pretty}
+.tsugi-streaming-desk button {cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tsugi-streaming-desk button:disabled {opacity:.55;cursor:default}
+.tsugi-streaming-desk button:focus-visible {outline:2px solid var(--stream-focus);outline-offset:3px}
+.tsugi-streaming-desk svg {display:block;flex:none}
+.tsugi-streaming-desk .tsugi-watch-chooser-back:hover:not(:disabled) {background:var(--stream-hover);color:var(--stream-ink)}
+.tsugi-streaming-shell {width:100%;padding:clamp(16px,2.1vw,30px) var(--stream-gutter) 22px}
+.tsugi-streaming-titlebar {display:flex;align-items:flex-end;justify-content:space-between;gap:15px 20px;margin-block-end:18px}
+:root .tsugi-streaming-desk[data-ui='watch-hub-picker'] .tsugi-streaming-titlebar h1 {font:var(--tsugi-type-title-1);letter-spacing:var(--tsugi-tracking-display);word-spacing:var(--tsugi-word-spacing-display)}
+.tsugi-streaming-period {color:var(--stream-accent)}
+.tsugi-streaming-profile {
+  display:flex;align-items:center;gap:10px;width:max-content;max-width:min(100%,240px);min-height:44px;
+  padding:6px 12px 6px 7px;border-radius:13px;border:1px solid var(--stream-rule);background:var(--stream-panel);color:var(--stream-ink);text-align:start;
+}
+.tsugi-streaming-profile:hover:not(:disabled) {background:color-mix(in srgb,var(--stream-ink) 10%,var(--stream-panel))}
+.tsugi-streaming-profile .tsugi-watch-avatar {
+  display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;border:0;
+  font:650 13px/1 var(--tsugi-font,Inter,sans-serif);aspect-ratio:1;letter-spacing:0;
+  background:linear-gradient(145deg,var(--stream-panel),var(--stream-surface));box-shadow:inset 0 1px var(--stream-glint);color:var(--stream-ink);
+}
+.tsugi-streaming-profile-copy {min-width:0}
+.tsugi-streaming-profile strong {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.tsugi-streaming-profile svg {width:13px;height:13px;color:var(--stream-muted);margin-inline-start:4px}
+.tsugi-streaming-panel {
+  border-radius:24px;overflow:hidden;
+}
+.tsugi-streaming-bento {
+  display:grid;grid-template-columns:1.55fr 1fr;
+  grid-auto-rows:minmax(clamp(175px, calc((100dvh - 350px) / 2), 380px),auto);
+  gap:clamp(10px,1vw,16px);padding:clamp(10px,1vw,16px);
+}
+.tsugi-streaming-bento-card:first-child {grid-row:span 2}
+.tsugi-streaming-feature {
+  position:relative;display:grid;align-content:end;isolation:isolate;overflow:hidden;min-width:0;
+  border-radius:16px;border:1px solid var(--stream-rule);background:var(--stream-surface);
+  color:var(--stream-art-ink);padding:clamp(15px,2.2vw,42px);
+}
+.tsugi-streaming-bento-card[data-selected=true] {border-color:var(--stream-accent)}
+.tsugi-streaming-art,.tsugi-streaming-art img {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tsugi-streaming-art {z-index:-3}
+.tsugi-streaming-art img {object-fit:cover;object-position:68% center;filter:none}
+.tsugi-streaming-bento-card:nth-child(2) img {object-position:72% 45%}
+:root[data-host=desktop] .tsugi-streaming-art img {filter:none}
+.tsugi-streaming-feature::before {
+  content:"";position:absolute;inset:0;z-index:-2;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--stream-art-shadow) 60%,transparent),transparent 90%),
+    linear-gradient(0deg,var(--stream-art-shadow),color-mix(in srgb,var(--stream-art-shadow) 91%,transparent) 16%,transparent 86%);
+}
+.tsugi-streaming-feature-copy {pointer-events:none;max-width:48ch;min-width:0}
+.tsugi-streaming-feature {
+  --bento-title-size:clamp(29px,3.8vw,56px);
+  --bento-initial-mid:.32em;
+  --bento-icon-size:27px;
+  --magic-card-layer:-1;
+}
+.tsugi-streaming-feature:first-child {--bento-title-size:clamp(39px,5vw,81px)}
+.tsugi-bento-icon {
+  display:grid;place-items:end center;width:var(--bento-icon-size);height:var(--bento-icon-size);
+  font-size:var(--bento-title-size);
+  margin-inline-start:calc(var(--bento-initial-mid) - var(--bento-icon-size) / 2);
+  margin-block-end:clamp(12px,.9vw,16px);transform-origin:center bottom;opacity:.9;
+}
+/* The lead TV glyph aligns its painted start edge with the M, not its center. */
+.tsugi-streaming-bento-card:first-child .tsugi-bento-icon {
+  margin-inline-start:calc(.05em - var(--bento-icon-size) * .0875 + 1px);
+}
+.tsugi-bento-icon svg {width:100%;height:100%}
+:root .tsugi-streaming-desk[data-ui='watch-hub-picker'] .tsugi-streaming-feature h2 {
+  color:var(--stream-art-ink);font:var(--tsugi-type-title-2);font-size:var(--bento-title-size);letter-spacing:var(--tsugi-tracking-display);word-spacing:var(--tsugi-word-spacing-display);overflow-wrap:anywhere;margin-block-end:9px;
+}
+.tsugi-streaming-feature p {color:var(--stream-art-muted);font-size:14px;max-width:42ch}
+.tsugi-streaming-desk .tsugi-watch-destination {
+  position:absolute;inset:0;border:0;border-radius:inherit;background:transparent;
+}
+.tsugi-streaming-desk .tsugi-watch-destination[data-focus=own]:focus-visible {outline:2px solid var(--stream-accent);outline-offset:-5px}
+.tsugi-watch-destination-check {
+  position:absolute;inset:16px 16px auto auto;display:grid;place-items:center;width:22px;height:22px;
+  border-radius:50%;pointer-events:none;color:var(--stream-on-accent);
+}
+.tsugi-watch-destination-check svg {width:13px;height:13px;opacity:0}
+.tsugi-watch-destination[aria-pressed=true] .tsugi-watch-destination-check {background:var(--stream-accent)}
+.tsugi-watch-destination[aria-pressed=true] .tsugi-watch-destination-check svg {opacity:1}
+.tsugi-streaming-bento-card:has(button:disabled) .tsugi-streaming-art img {opacity:.55}
+.tsugi-streaming-desk .tsugi-watch-chooser-footer {
+  border-top:1px solid var(--stream-rule);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;
+}
+.tsugi-streaming-desk .tsugi-watch-chooser-footer > button {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:11px;min-height:44px;
+  padding:7px 13px;font-weight:600;font-size:13px;white-space:nowrap;
+}
+.tsugi-streaming-desk .tsugi-watch-chooser-back {background:transparent;border:1px solid var(--stream-rule);color:var(--stream-ink)}
+.tsugi-streaming-desk .tsugi-watch-chooser-continue {
+  border:1px solid color-mix(in srgb,var(--stream-accent) 79%,var(--stream-ink));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--stream-accent) 84%,var(--stream-ink)),var(--stream-accent));
+  color:var(--stream-on-accent);box-shadow:inset 0 1px var(--stream-glint),0 5px 16px color-mix(in srgb,var(--stream-accent) 20%,transparent);
+}
+.tsugi-streaming-desk .tsugi-watch-chooser-continue:hover:not(:disabled) {background:color-mix(in srgb,var(--stream-accent) 74%,var(--stream-ink))}
+.tsugi-streaming-desk .tsugi-watch-chooser-footer > button svg {width:16px;height:16px}
+.tsugi-streaming-desk:dir(rtl) :is(.tsugi-watch-chooser-footer > button svg,.tsugi-streaming-crumbs svg) {scale:-1 1}
+@media (prefers-reduced-motion:no-preference) {
+  /* Magic UI's card-content lift and icon shrink, with no change to the hit target. */
+  .tsugi-streaming-feature-copy,.tsugi-bento-icon {transition:transform 300ms ease}
+  .tsugi-streaming-bento-card:has(button:focus-visible) .tsugi-streaming-feature-copy {transform:translateY(-8px)}
+  .tsugi-streaming-bento-card:has(button:focus-visible) .tsugi-bento-icon {transform:scale(.75)}
+  .tsugi-streaming-desk .tsugi-watch-chooser-footer > button {transition:background-color .14s var(--stream-ease),color .14s var(--stream-ease),scale .14s var(--stream-ease)}
+  .tsugi-streaming-desk .tsugi-watch-chooser-footer > button:active:not(:disabled) {scale:.96}
+  .tsugi-watch-destination-check,.tsugi-watch-destination-check svg {transition:background-color .11s ease,opacity .14s var(--stream-ease)}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .tsugi-streaming-bento-card:has(button:enabled:hover) .tsugi-streaming-feature-copy {transform:translateY(-8px)}
+  .tsugi-streaming-bento-card:has(button:enabled:hover) .tsugi-bento-icon {transform:scale(.75)}
+}
+@media (max-width:755px) {
+  .tsugi-streaming-titlebar {align-items:center}
+  .tsugi-streaming-bento {grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(150px,auto)}
+  .tsugi-streaming-bento-card:first-child {grid-row:auto;min-height:180px}
+  .tsugi-streaming-feature {--bento-icon-size:21px}
+  .tsugi-streaming-desk .tsugi-watch-chooser-footer {padding-inline:12px}
+}
+@media (max-width:485px) {
+  /* The longer chooser heading crosses the bright moon at narrow widths.
+   * Keep the same crop and material, with a soft local wash behind the type. */
+  .tsugi-streaming-desk {
+    --desk-ocean-title-scrim:linear-gradient(to bottom,transparent 100px,
+      color-mix(in srgb,var(--stream-bg) 76%,transparent) 154px,
+      color-mix(in srgb,var(--stream-bg) 76%,transparent) 278px,transparent 412px);
+  }
+  .tsugi-streaming-shell {padding-top:18px}
+  .tsugi-streaming-titlebar {flex-wrap:wrap;gap:12px}
+  :root .tsugi-streaming-desk[data-ui='watch-hub-picker'] .tsugi-streaming-titlebar h1 {font-size:clamp(35px,11.55vw,45px);overflow-wrap:anywhere}
+  .tsugi-streaming-feature:not(:first-child) {--bento-title-size:clamp(26px,8.5vw,38px)}
+  .tsugi-streaming-feature p {font-size:12px}
+  .tsugi-streaming-feature::before {background:linear-gradient(90deg,color-mix(in srgb,var(--stream-art-shadow) 44%,transparent),transparent),linear-gradient(0deg,var(--stream-art-shadow) 1%,color-mix(in srgb,var(--stream-art-shadow) 77%,transparent) 34%,color-mix(in srgb,var(--stream-art-shadow) 18%,transparent) 77%)}
+}
+@media (max-width:755px) and (max-height:850px) {
+  /* Keep the actions within reach without shrinking the approved Bento cards. */
+  .tsugi-streaming-panel {overflow:clip}
+  .tsugi-streaming-desk .tsugi-watch-chooser-footer {
+    position:sticky;inset-block-end:0;z-index:1;background:var(--stream-panel);
+  }
+}
+@media (forced-colors:active) {
+  .tsugi-streaming-panel,.tsugi-streaming-feature,.tsugi-watch-chooser-footer > button {border:1px solid ButtonText}
+  .tsugi-streaming-art {display:none}
+  .tsugi-streaming-feature::before {display:none}
+  .tsugi-streaming-bento-card[data-selected=true] {border-color:Highlight}
+  .tsugi-streaming-desk .tsugi-watch-destination[data-focus=own]:focus-visible {outline-color:Highlight}
+  .tsugi-streaming-desk button:focus-visible {outline-color:Highlight}
+  .tsugi-streaming-desk .tsugi-watch-destination-check {border-color:ButtonText;color:ButtonText}
+  .tsugi-streaming-desk .tsugi-watch-destination[aria-pressed=true] .tsugi-watch-destination-check {forced-color-adjust:none;background:Highlight;color:HighlightText}
+}

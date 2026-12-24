@@ -1,0 +1,43 @@
+/* SynthKit: Grille. Import after synthkit.css. */
+/* A pattern is an SVG field of holes over the panel, kept square and centred (so a round pattern stays round on a long
+   panel). Each hole is the dark behind it, with the lit far wall of the hole showing as a sliver on the shadow side:
+   the same holes, shifted along --_sx/--_sy, in the panel's lit tone. */
+.sk-grille{--_pd:color-mix(in oklab,var(--sk-core),#000 80%);--_pl:color-mix(in oklab,var(--sk-core),var(--sk-lc) calc(var(--sk-up) * 1.4))}
+.sk-perf{position:absolute;inset:calc(var(--_U) * .14);width:calc(100% - var(--_U) * .28);height:calc(100% - var(--_U) * .28);overflow:visible}
+.sk-perf-lip{fill:var(--_pl);translate:calc(var(--_sx) * .55px) calc(var(--_sy) * .55px)}
+.sk-perf-hole{fill:var(--_pd)}
+/* mesh draws its holes in pattern tiles, which take their fill from their own class */
+.sk-perf-lipfill{fill:var(--_pl)}
+.sk-perf-holefill{fill:var(--_pd)}
+/* embossed: dimples pressed in, not cut through: a soft shade in the bowl over the lit lip */
+.sk-perf-dim{fill:color-mix(in oklab,var(--sk-core),#000 18%)}
+/* holes and louvres: a tile masked out of the panel, repeated with space so only whole holes are drawn */
+.sk-gtile{display:block;width:auto;height:auto;--_tile:calc(var(--_U) * .12) calc(var(--_U) * .12);
+  --_m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='3' fill='black'/%3E%3C/svg%3E")}
+.sk-grille[data-pattern=louvres] .sk-gtile{--_tile:100% calc(var(--_U) * .14);
+  --_m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 14' preserveAspectRatio='none'%3E%3Crect x='0' y='5' width='100' height='4' rx='2' fill='black'/%3E%3C/svg%3E")}
+.sk-gtile::before,.sk-gtile::after{content:"";position:absolute;inset:0;-webkit-mask:var(--_m) center / var(--_tile) space;mask:var(--_m) center / var(--_tile) space}
+.sk-gtile::before{background:var(--_pl);translate:calc(var(--_sx) * .9px) calc(var(--_sy) * .9px)}
+.sk-gtile::after{background:var(--_pd)}
+.sk-grille[data-screws] .sk-perf{inset:calc(var(--_U) * .3);width:calc(100% - var(--_U) * .6);height:calc(100% - var(--_U) * .6)}
+.sk-grille[data-screws] .sk-gtile{width:auto;height:auto}
+
+/* woven: wire over the dark behind, a faint cone showing through; each wire lit from the sun's side */
+.sk-perf-back{fill:color-mix(in oklab,var(--sk-carbon),#000 50%)}
+.sk-perf-cone{fill:color-mix(in oklab,var(--sk-umber),#000 55%);opacity:.5;filter:blur(3px)}
+.sk-wire-hi{stop-color:color-mix(in oklab,var(--sk-core),#fff 55%)}
+.sk-wire{stop-color:color-mix(in oklab,var(--sk-core),#000 18%)}
+.sk-wire-lo{stop-color:color-mix(in oklab,var(--sk-core),#000 68%)}
+.sk-grille[data-pattern=woven] .sk-perf{inset:calc(var(--_U) * .08);width:calc(100% - var(--_U) * .16);height:calc(100% - var(--_U) * .16);border-radius:calc(var(--_r) * .6);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+.sk-grille[data-pattern=woven]:not([data-shape=round]) .sk-perf{clip-path:inset(0 round calc(var(--_r) * .6))}
+
+/* round: the plate is a disc, centred in its cells */
+.sk-grille[data-shape=round] .sk-panel{width:min(var(--_W),var(--_H));height:min(var(--_W),var(--_H));margin:auto;border-radius:50%;corner-shape:round}
+.sk-grille[data-shape=round] .sk-perf{clip-path:circle(50%)}
+.sk-grille[data-shape=round][data-pattern=woven] .sk-perf{border-radius:50%;inset:calc(var(--_U) * .1);width:calc(100% - var(--_U) * .2);height:calc(100% - var(--_U) * .2)}
+
+.sk-fixture[data-flush] .sk-panel{background:none;box-shadow:none}
+.sk-fixture[data-flush] .sk-panel::before{display:none}
+.sk-fixture[data-flush] .sk-perf{inset:calc(var(--_U) * .06);width:calc(100% - var(--_U) * .12);height:calc(100% - var(--_U) * .12)}
+.sk-fixture[data-flush] .sk-gtile{width:auto;height:auto}

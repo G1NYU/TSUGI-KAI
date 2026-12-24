@@ -1,9 +1,9 @@
+import { useSeekTilt } from '@/components/interaction-motion';
 import { t } from '@lingui/core/macro';
 import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { clock } from '@/lib/format';
 import { isRepeat } from '@/lib/input';
-import { useLive, type Live } from '@/lib/live-value';
 import { chapterAt, type Chapter } from '@/lib/playback/chapters';
 import { usePlayhead, type Playhead } from '@/lib/playback/playhead';
 import type { ThumbnailFeed } from '@/lib/playback/thumbnails';
@@ -23,7 +23,7 @@ export function SeekBar({
   durationMs,
   segments,
   chapters,
-  preview,
+  previewMs,
   previewPicture,
   handle,
   thumbnails,
@@ -36,7 +36,7 @@ export function SeekBar({
   segments: Segment[];
   chapters: Chapter[];
   /** Where a swipe on the video would seek to. */
-  preview?: Live<number | null>;
+  previewMs: number | null;
   previewPicture: boolean;
   /** Shows the handle at rest, where nothing hovers. */
   handle: boolean;
@@ -48,8 +48,8 @@ export function SeekBar({
   // Held still while the controls hide.
   const live = useControlsShown();
   const positionMs = usePlayhead(playhead, (h) => h.positionMs, live);
-  const previewMs = useLive(preview) ?? null;
   const buffered = usePlayhead(playhead, (h) => h.buffered, live);
+  const tilt=useSeekTilt();
   const bar = React.useRef<HTMLDivElement>(null);
   const [hover, setHover] = React.useState<number | null>(null);
   const [drag, setDrag] = React.useState<number | null>(null);
@@ -97,7 +97,7 @@ export function SeekBar({
       className="group/seek relative flex h-5 cursor-pointer touch-none items-center rounded-full outline-none before:absolute before:inset-x-0 before:-top-6 before:bottom-0 before:content-['']"
       onKeyDown={(e) => {
         const direction = arrowDirection(e.key);
-        if (!direction && e.key !== 'Enter' && e.key !== ' ') return;
+        if (!direction && e.key !== 'Enter') return;
         e.preventDefault();
         if (direction) onStep(direction, isRepeat(e.nativeEvent));
         else onTogglePlay();
@@ -105,14 +105,17 @@ export function SeekBar({
       onPointerDown={(e) => {
         if (!durationMs) return;
         e.currentTarget.setPointerCapture(e.pointerId);
+        tilt.move(e.clientX,e.timeStamp);
         setDrag(at(e.clientX));
       }}
       onPointerMove={(e) => {
         const ms = at(e.clientX);
         setHover(ms);
-        if (drag !== null) setDrag(ms);
+        if (drag !== null) { tilt.move(e.clientX,e.timeStamp); setDrag(ms); }
       }}
+      onPointerCancel={()=>{tilt.reset();setDrag(null);setHover(null);}}
       onPointerUp={() => {
+        tilt.reset();
         if (drag !== null) onSeek(drag);
         setDrag(null);
       }}
@@ -172,7 +175,7 @@ export function SeekBar({
         )}
         style={{ left: percent(shown) }}
       />
-      {peekMs !== null && (hover !== null || picture) && (
+      {peekMs !== null && (hover !== null || drag !== null || picture) && (
         <div
           data-ui="seek-bar-tooltip"
           className={cn(
@@ -194,8 +197,8 @@ export function SeekBar({
               className="w-full rounded-md bg-black shadow-lg ring-1 ring-white/15"
             />
           )}
-          {hover !== null && (
-            <span className="rounded-md bg-black/80 px-2 py-1 text-xs tabular-nums">
+          {(hover !== null || drag !== null) && (
+            <span ref={tilt.label} data-ui="seek-time" className="rounded-md bg-black/80 px-2 py-1 text-xs tabular-nums">
               {segments.find((s) => peekMs >= s.startMs && peekMs < s.endMs)
                 ?.type ?? chapters[chapterAt(chapters, peekMs)]?.title}{' '}
               {clock(peekMs)}

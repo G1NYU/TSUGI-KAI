@@ -1,0 +1,171 @@
+/* Approved Theme Videos search: one quiet pill, one focus ring, shared app colors.
+   The compact form is the same material for filter-only and side-pane searches. */
+:root [data-tsugi-search] {
+  --tsugi-search-fill:color-mix(in srgb,var(--tsugi-panel,#202228) 64%,var(--tsugi-canvas,#0c0d10));
+  --tsugi-search-disc:color-mix(in srgb,var(--tsugi-panel) 84%,var(--tsugi-ink));
+  --tsugi-search-border:color-mix(in srgb,var(--tsugi-line) 82%,var(--tsugi-muted));
+  --tsugi-search-action-size:44px;
+  min-inline-size:0;
+  box-sizing:border-box;
+  background:var(--tsugi-pill-finish),var(--tsugi-search-fill)!important;
+  border:1px solid var(--tsugi-search-border)!important;
+  border-radius:999px!important;
+  color:var(--tsugi-muted);
+}
+:root [data-tsugi-search='bar']:not([hidden]) {
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  min-block-size:52px;
+  padding:3px;
+  gap:3px;
+}
+:root [data-tsugi-search='compact']:not([hidden]) {
+  display:flex;
+  /* Older drawer labels stack. A search pill is always icon + field. */
+  flex-direction:row;
+  align-items:center;
+  min-block-size:var(--tsugi-search-compact-height,44px);
+  padding:0 13px;
+  gap:8px;
+}
+/* Match the dedicated Reader search and its header entry point. The subtler
+   border elsewhere stays unchanged. */
+:root :is(.tsugi-global-search-field,.reader-manga-chapter-search,.tsugi-reading-header > :is(.tsugi-reading-global,.tsugi-manga-global-search))[data-tsugi-search] {
+  --tsugi-search-border:color-mix(in srgb,var(--tsugi-muted) 72%,var(--tsugi-canvas));
+}
+:root .tsugi-global-search-field[data-tsugi-search] {--tsugi-search-compact-height:48px;}
+:root .tsugi-watch-context-search[data-tsugi-search] {--tsugi-search-action-width:44px;}
+:root .tsugi-player-settings-search [data-tsugi-search] {
+  --tsugi-search-fill:linear-gradient(180deg,color-mix(in srgb,var(--tsugi-ink) 7%,transparent),color-mix(in srgb,var(--tsugi-ink) 3%,transparent));
+}
+:root [data-tsugi-search][hidden] {display:none!important;}
+:root [data-tsugi-search='compact'][data-search-inline-action] {
+  --tsugi-search-action-size:42px;
+  padding-inline-end:0;
+}
+:root [data-tsugi-search-entry] {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:1 1 0;
+  min-inline-size:0;
+  min-block-size:42px;
+  padding-inline:12px 4px;
+  border:0!important;
+  border-radius:999px!important;
+  background:transparent!important;
+  color:var(--tsugi-muted);
+}
+/* Preserve the native Watch catalogue's larger typing target inside the shared pill. */
+:root .tsugi-watch-search-field[data-tsugi-search-entry] {min-block-size:48px;}
+:root .tsugi-watch-search-field[data-tsugi-search-entry] > input[type='search'],
+:root .oto-catalog-search [data-tsugi-search-entry] > input:not([type='checkbox']) {min-block-size:44px;}
+:root .oto-catalog-search [data-tsugi-search-entry] {padding-inline-end:4px;}
+:root [data-tsugi-search]:has(> input) > svg,
+:root [data-tsugi-search-entry] > svg {
+  position:static!important;
+  inline-size:16px;
+  block-size:16px;
+  flex:none;
+  color:inherit;
+  pointer-events:none;
+}
+/* Inputs in older hubs sometimes paint their own frame or focus halo.
+   These explicit search slots leave that job to the surrounding pill. */
+:root :is([data-tsugi-search],[data-tsugi-search-entry]) > input:not([type='checkbox']) {
+  inline-size:0;
+  flex:1 1 0%;
+  min-inline-size:0;
+  min-block-size:42px;
+  margin:0;
+  padding:0!important;
+  background:transparent!important;
+  color:var(--tsugi-ink,#efeee8);
+  border:0!important;
+  box-shadow:none!important;
+  outline:none!important;
+  border-radius:0;
+  font:500 14px/1.35 var(--tsugi-font);
+}
+:root :is([data-tsugi-search],[data-tsugi-search-entry]) > input::placeholder {
+  color:var(--tsugi-muted);
+  opacity:1;
+}
+:root :is([data-tsugi-search='compact'],[data-tsugi-search-entry]):has(> input:focus) {
+  outline:2px solid var(--tsugi-focus,var(--tsugi-accent));
+  outline-offset:-1px;
+  color:var(--tsugi-accent);
+}
+:root [data-tsugi-search] [data-tsugi-search-action] {
+  --tsugi-radius-control:50%;
+  display:grid;
+  place-items:center;
+  flex:none;
+  inline-size:var(--tsugi-search-action-width,var(--tsugi-search-action-size));
+  min-inline-size:var(--tsugi-search-action-width,var(--tsugi-search-action-size));
+  block-size:var(--tsugi-search-action-size);
+  min-block-size:var(--tsugi-search-action-size);
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:var(--tsugi-ink);
+}
+:root [data-tsugi-search] [data-tsugi-search-action='submit'] {
+  background:var(--tsugi-search-disc);
+  color:var(--tsugi-accent);
+}
+:root [data-tsugi-search] [data-tsugi-search-action] > svg {inline-size:17px;block-size:17px;flex:none;}
+:root :is([dir='rtl'],:dir(rtl)) [data-tsugi-search-action='submit'] > svg {transform:scaleX(-1);}
+:root [data-tsugi-search] [data-tsugi-search-action]:hover:not(:disabled) {
+  background:color-mix(in srgb,var(--tsugi-ink) 18%,var(--tsugi-search-fill));
+  color:var(--tsugi-ink);
+}
+:root [data-tsugi-search] [data-tsugi-search-action]:focus-visible {
+  outline:2px solid var(--tsugi-focus,var(--tsugi-accent));
+  outline-offset:-2px;
+}
+:root [data-tsugi-search] [data-tsugi-search-action]:disabled {opacity:.5;cursor:default;}
+:root [data-tsugi-search] .dots-choice {
+  min-block-size:42px;
+  max-inline-size:128px;
+  border:0;
+  border-radius:999px;
+  gap:8px;
+  padding-inline:10px;
+  background:transparent;
+  color:var(--tsugi-muted);
+  font-size:12px;
+}
+:root [data-tsugi-search] .dots-choice:is(:hover,[data-state=open]) {background:var(--tsugi-pill-finish),var(--tsugi-search-disc);color:var(--tsugi-ink);}
+:root [data-tsugi-search] .dots-choice svg {inline-size:15px;block-size:15px;}
+@media (max-width:480px) {
+  :root [data-tsugi-search] .dots-choice {max-inline-size:100px;padding-inline:8px;gap:5px;}
+  :root [data-tsugi-search-entry] {padding-inline:8px 0;gap:6px;}
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root [data-tsugi-search] [data-tsugi-search-action] {
+    transition:background-color 140ms var(--tsugi-feedback-ease,ease),color 140ms var(--tsugi-feedback-ease,ease),transform 140ms var(--tsugi-feedback-ease,ease);
+  }
+  :root [data-tsugi-search] [data-tsugi-search-action='submit']:active:not(:disabled) {transform:scale(.96);}
+}
+@media (forced-colors:active) {
+  :root [data-tsugi-search] {border-color:ButtonText;}
+  :root :is([data-tsugi-search],[data-tsugi-search-entry]):has(> input:focus),
+  :root [data-tsugi-search] [data-tsugi-search-action]:focus-visible {outline-color:Highlight;}
+  :root [data-tsugi-search] [data-tsugi-search-action] {border:1px solid ButtonText;}
+}
+
+/* The shared search disc stays put; only the arrow acknowledges the action. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root [data-tsugi-search] [data-tsugi-search-action='submit'] > svg {
+    transition:translate var(--tsugi-feedback-release,140ms) var(--tsugi-feedback-ease,ease-out);
+  }
+  :root [data-tsugi-search] [data-tsugi-search-action='submit']:hover:not(:disabled,[aria-disabled='true']) > svg {
+    translate:2px 0;
+  }
+  :root [data-tsugi-search] [data-tsugi-search-action='submit']:dir(rtl):hover:not(:disabled,[aria-disabled='true']) > svg {
+    translate:-2px 0;
+  }
+}

@@ -1,0 +1,140 @@
+/* The resume sheet follows Home's theme and track-row rhythm, not Settings. */
+dialog.tsugi-global-settings.tsugi-up-next[data-ui='tsugi-up-next'][open]{
+  --un-gap:clamp(14px,4vw,25px);
+  --un-over:color-mix(in srgb,var(--tsugi-ink) 8%,transparent);
+  --un-ease:cubic-bezier(.2,.8,.2,1);
+  display:grid;
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  gap:0;
+  inline-size:min(695px,calc(100vw - 24px));
+  max-block-size:min(790px,calc(100dvh - 40px));
+  padding:0;
+  border-radius:20px;
+  background:var(--tsugi-canvas);
+  box-shadow:inset 0 1px color-mix(in srgb,var(--tsugi-ink) 11%,transparent),0 25px 82px #0007;
+  overflow:hidden;
+  animation:tsugi-up-next-arrive .18s var(--un-ease) both;
+}
+@keyframes tsugi-up-next-arrive{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+.tsugi-up-next[data-ui]::backdrop{background:#000a}
+dialog.tsugi-global-settings.tsugi-up-next[data-ui] > .un-header{
+  display:grid;grid-template-columns:48px minmax(0,1fr) 44px;align-items:center;gap:14px;
+  padding:18px var(--un-gap) 15px;
+  background:linear-gradient(112deg,color-mix(in srgb,var(--tsugi-accent) 9%,var(--tsugi-panel)),var(--tsugi-canvas) 79%);
+  border:0;
+}
+.tsugi-up-next .un-header-icon{
+  display:grid;place-items:center;inline-size:48px;block-size:48px;border-radius:13px;
+  background:color-mix(in srgb,var(--tsugi-accent) 14%,var(--tsugi-panel));
+  color:var(--tsugi-accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tsugi-accent) 28%,transparent);
+}
+.tsugi-up-next .un-header-icon svg{inline-size:23px;block-size:23px}
+.tsugi-up-next .un-heading{min-inline-size:0}
+.tsugi-up-next .un-heading h2{margin:0;font:var(--tsugi-type-title-2);font-size:clamp(25px,4vw,34px);letter-spacing:var(--tsugi-tracking-display);word-spacing:var(--tsugi-word-spacing-display);overflow-wrap:anywhere}
+.tsugi-up-next[data-ui] > .un-header p{margin-block:5px 0;font-size:13px;overflow-wrap:anywhere}
+.tsugi-up-next[data-ui] .tsugi-up-next-tools{
+  display:flex;align-items:center;justify-content:space-between;gap:3px 8px;
+  min-block-size:47px;padding:3px var(--un-gap);border-block:1px solid var(--tsugi-line);
+}
+.tsugi-up-next .un-count,.tsugi-up-next .un-section-title{
+  color:var(--tsugi-muted);font-size:11px;font-weight:650;letter-spacing:.045em;
+}
+.tsugi-up-next .un-count{font-variant-numeric:tabular-nums}
+.tsugi-up-next .un-tool-actions{display:flex;align-items:center;flex-wrap:wrap;gap:3px;justify-content:flex-end}
+.tsugi-up-next .un-action{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-block-size:38px;min-inline-size:0;
+  padding:6px 9px;border-radius:8px;color:var(--tsugi-muted);font-size:12px;font-weight:630;line-height:1.15;
+  text-align:start;overflow-wrap:anywhere;transition:background-color .15s var(--un-ease),color .15s var(--un-ease),scale .13s var(--un-ease);
+}
+.tsugi-up-next .un-action svg{flex:none;inline-size:15px;block-size:15px}
+.tsugi-up-next .un-action:not(:disabled):active{scale:.96}
+.tsugi-up-next .un-action:focus-visible{outline:2px solid var(--tsugi-focus,var(--tsugi-accent));outline-offset:1px}
+.tsugi-up-next .un-action:disabled{opacity:.55;cursor:not-allowed}
+.tsugi-up-next .un-icon{min-inline-size:38px;padding:0}
+.tsugi-up-next .un-close{inline-size:44px;block-size:44px;background:var(--un-over)}
+.tsugi-up-next .un-close svg{inline-size:19px;block-size:19px}
+.tsugi-up-next[data-ui] .tsugi-up-next-list{
+  display:block;min-block-size:0;overflow:auto;overscroll-behavior:contain;
+  padding:12px var(--un-gap);scrollbar-width:thin;
+}
+.tsugi-up-next .un-notices,.tsugi-up-next .tsugi-up-next-empty{
+  margin:2px 0 9px;padding:9px 10px;border-radius:8px;background:var(--tsugi-surface);color:var(--tsugi-muted);font-size:12px;
+}
+.tsugi-up-next .un-group + .un-group{margin-block-start:13px}
+.tsugi-up-next .un-section-title{display:flex;align-items:center;gap:8px;margin:7px 0 4px;line-height:1.4}
+.tsugi-up-next .un-section-title::after{content:"";flex:1;block-size:1px;background:var(--tsugi-line)}
+.tsugi-up-next[data-ui] .tsugi-up-next-row{
+  display:grid;grid-template-columns:50px minmax(0,1fr) minmax(0,max-content);
+  align-items:center;gap:10px;padding:7px 8px;min-block-size:64px;
+  border-radius:9px;transition:background-color .15s var(--un-ease);
+}
+.tsugi-up-next .tsugi-up-next-row:not([data-current]):focus-within{background:var(--un-over)}
+.tsugi-up-next .tsugi-up-next-row + .tsugi-up-next-row{box-shadow:0 -1px color-mix(in srgb,var(--tsugi-line) 62%,transparent)}
+.tsugi-up-next[data-ui] .tsugi-up-next-row[data-current]{
+  grid-template-columns:60px minmax(0,1fr) minmax(0,max-content);gap:12px;
+  padding:9px;margin-block-end:13px;min-block-size:80px;border-radius:13px;
+  background:linear-gradient(106deg,color-mix(in srgb,var(--tsugi-accent) 13%,var(--tsugi-panel)),var(--tsugi-surface) 83%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tsugi-accent) 34%,var(--tsugi-line));
+}
+.tsugi-up-next .un-thumb{
+  position:relative;display:grid;place-items:center;aspect-ratio:1;min-inline-size:0;
+  overflow:hidden;border-radius:7px;color:var(--tsugi-muted);
+  background:linear-gradient(140deg,color-mix(in srgb,var(--tsugi-ink) 11%,var(--tsugi-panel)),var(--tsugi-panel));
+  box-shadow:inset 0 0 0 1px var(--tsugi-line);
+}
+.tsugi-up-next [data-current] .un-thumb{border-radius:8px;color:var(--tsugi-accent)}
+.tsugi-up-next .un-thumb::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px #fffa;opacity:.19}
+.tsugi-up-next .un-thumb svg{inline-size:20px;block-size:20px}
+.tsugi-up-next .un-thumb img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover}
+.tsugi-up-next .un-row-copy{min-inline-size:0}
+.tsugi-up-next[data-ui] .un-row-copy h3{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  margin:0;color:var(--tsugi-ink);font-size:14px;line-height:1.2;font-weight:670;letter-spacing:-.014em;
+}
+.tsugi-up-next[data-ui] [data-current] .un-row-copy h3{font-size:16px}
+.tsugi-up-next .un-row-meta{display:flex;align-items:baseline;gap:2px 7px;flex-wrap:wrap;margin-block-start:3px;color:var(--tsugi-muted);font-size:11px;line-height:1.3}
+.tsugi-up-next .un-row-meta > :not(:first-child)::before{content:"·";margin-inline-end:7px;opacity:.75}
+.tsugi-up-next .un-row-meta > *{max-inline-size:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsugi-up-next .un-row-meta time{font-variant-numeric:tabular-nums}
+.tsugi-up-next .un-media-type{font-size:11px;color:var(--tsugi-muted);font-weight:620}
+.tsugi-up-next .un-row-meta .un-media-type{color:var(--tsugi-accent)}
+.tsugi-up-next .un-current-label{display:flex;align-items:center;gap:6px;color:var(--tsugi-accent);font-size:10px;line-height:1.2;font-weight:680;margin-block-end:4px}
+.tsugi-up-next .un-current-label span{inline-size:5px;block-size:5px;border-radius:50%;background:currentColor;flex:none}
+.tsugi-up-next .un-watch-progress small,.tsugi-up-next .un-watch-hint,.tsugi-up-next .un-disconnected{color:var(--tsugi-muted);font-size:11px}
+.tsugi-up-next[data-ui] .un-row-copy progress{
+  appearance:none;border:0;border-radius:4px;overflow:hidden;
+  margin-block-start:5px;height:4px;width:min(100%,145px);background:var(--tsugi-line);
+}
+.tsugi-up-next .un-row-copy progress::-webkit-progress-bar{background:var(--tsugi-line)}
+.tsugi-up-next .un-row-copy progress::-webkit-progress-value{background:var(--tsugi-accent);border-radius:4px}
+.tsugi-up-next .un-row-copy progress::-moz-progress-bar{background:var(--tsugi-accent);border-radius:4px}
+.tsugi-up-next[data-ui] .tsugi-up-next-actions{display:flex;gap:2px;align-items:center;flex-wrap:nowrap}
+.tsugi-up-next .un-resume{color:var(--tsugi-ink);min-inline-size:38px}
+.tsugi-up-next [data-current] .un-resume{background:var(--tsugi-accent);color:var(--tsugi-on-accent,var(--tsugi-canvas))}
+@media(hover:hover) and (pointer:fine){
+  .tsugi-up-next .un-action:not(:disabled):hover{background-color:var(--un-over);color:var(--tsugi-ink)}
+  .tsugi-up-next .tsugi-up-next-row:not([data-current]):hover{background:var(--un-over)}
+  .tsugi-up-next [data-current] .un-resume:hover:not(:disabled){background:color-mix(in srgb,var(--tsugi-accent) 83%,var(--tsugi-ink));color:var(--tsugi-on-accent,var(--tsugi-canvas))}
+}
+.tsugi-up-next .un-setup{margin-block-start:6px}
+.tsugi-up-next[data-ui] .tsugi-up-next-note{
+  display:flex;align-items:flex-start;gap:8px;padding:11px var(--un-gap) 13px;
+  border-block-start:1px solid var(--tsugi-line);background:var(--tsugi-surface);font-size:11px;
+}
+.tsugi-up-next .tsugi-up-next-note svg{flex:none;margin-block-start:1px;inline-size:14px;block-size:14px;color:var(--tsugi-accent)}
+.tsugi-up-next .tsugi-up-next-note p{margin:0;overflow-wrap:anywhere}
+@media (max-width:500px){
+  dialog.tsugi-global-settings.tsugi-up-next[data-ui] > .un-header{grid-template-columns:38px minmax(0,1fr) 44px;gap:9px;padding-block:13px 10px}
+  .tsugi-up-next .un-header-icon{inline-size:38px;block-size:38px;border-radius:10px}
+  .tsugi-up-next .un-header-icon svg{inline-size:19px;block-size:19px}
+  .tsugi-up-next[data-ui] .tsugi-up-next-row{grid-template-columns:39px minmax(0,1fr) auto;gap:7px;padding:6px;min-block-size:60px}
+  .tsugi-up-next[data-ui] .tsugi-up-next-row[data-current]{grid-template-columns:44px minmax(0,1fr) auto;gap:8px;padding:6px;min-block-size:68px}
+  .tsugi-up-next .tsugi-up-next-actions .un-action{inline-size:42px;min-inline-size:42px;block-size:42px;padding:0}
+  .tsugi-up-next .un-resume span{display:none}
+  .tsugi-up-next[data-ui] .un-row-copy h3{font-size:13px}
+  .tsugi-up-next[data-ui] [data-current] .un-row-copy h3{font-size:14px}
+}
+@media (pointer:coarse){.tsugi-up-next .un-action{min-block-size:44px}.tsugi-up-next .un-icon,.tsugi-up-next .tsugi-up-next-actions .un-action{min-inline-size:44px}}
+@media (prefers-reduced-motion:reduce){dialog.tsugi-global-settings.tsugi-up-next[data-ui='tsugi-up-next'][open]{animation:none}.tsugi-up-next :is(.tsugi-up-next-row,.un-action){transition:none;scale:none}}
+.tsugi-home-desk[data-motion=still] dialog.tsugi-global-settings.tsugi-up-next[open]{animation:none}
+.tsugi-home-desk[data-motion=still] .tsugi-up-next :is(.tsugi-up-next-row,.un-action){transition:none;scale:none}

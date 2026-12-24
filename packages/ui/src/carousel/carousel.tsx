@@ -59,6 +59,7 @@ export function useCarousel() {
 }
 
 const rtl = () => document.documentElement.dir === 'rtl';
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 /** `scrollTo` only lands on snaps. */
 function jumpTo(emblaApi: EmblaApi, location: number) {
@@ -152,9 +153,11 @@ function useFollowFocus(api: CarouselApi, anchor?: () => boolean) {
             ? Math.min(right, left)
             : 0;
       if (!shift) return;
-      window.clearTimeout(settle);
-      container.style.transition = `transform ${GLIDE_MS}ms ease-out`;
-      settle = window.setTimeout(still, GLIDE_MS + 50);
+      still();
+      if (!window.matchMedia(REDUCED_MOTION).matches) {
+        container.style.transition = `transform ${GLIDE_MS}ms ease-out`;
+        settle = window.setTimeout(still, GLIDE_MS + 50);
+      }
       jumpTo(api, engine.target.get() - sign * shift);
       api.emit('scroll');
     };
@@ -315,6 +318,12 @@ export const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
         axis: 'x',
         direction: rtl() ? 'rtl' : 'ltr',
         watchFocus: false,
+        // Embla's duration controls programmatic scrolling (arrows and
+        // scrollTo), not direct wheel or drag input.
+        breakpoints: {
+          ...opts?.breakpoints,
+          [REDUCED_MOTION]: { ...opts?.breakpoints?.[REDUCED_MOTION], duration: 0 },
+        },
       },
       plugins
     );

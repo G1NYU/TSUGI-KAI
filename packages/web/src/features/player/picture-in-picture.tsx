@@ -16,7 +16,7 @@ import { cn } from '@aiostreams/ui/core/styling';
 import type { PlayerController } from '@/lib/playback/controller';
 import { settings, useSetting } from '@/lib/settings';
 import { PlayerAction } from './buttons';
-import { NO_SEGMENTS, PlayerTime, useLiftSubtitles } from './controls';
+import { PlayerTime, useLiftSubtitles } from './controls';
 import { Notice, SpeedPill, useNotice, useSeekFlash } from './feedback';
 import { useBurstSeek } from './hooks';
 import { usePlayerKeys } from './keys';
@@ -38,7 +38,7 @@ export function PictureInPicture({
   onDrag,
 }: {
   player: PlayerController;
-  skipping?: SegmentSkip;
+  skipping: SegmentSkip;
   live: boolean;
   onClose(): void;
   /** Back to the full player. */
@@ -81,7 +81,6 @@ export function PictureInPicture({
     root,
     ready: started,
     visible: () => visible,
-    woken: () => awake && !paused && !hovered,
     wake,
     glancing: () => false,
     hide,
@@ -93,7 +92,7 @@ export function PictureInPicture({
     },
     endScrub: () => false,
     onBack: onLeave,
-    skipSegment: skipping?.skip,
+    skipSegment: skipping.skip,
     speedUp: speed.start,
   });
 
@@ -120,7 +119,7 @@ export function PictureInPicture({
       )}
       {seekFlash}
       {notice ||
-        skipping?.notice ||
+        skipping.notice ||
         (player.state.reconnecting && <Notice text={t`Reconnecting…`} />)}
       {speed.held && <SpeedPill rate={speed.held} />}
       <div
@@ -192,12 +191,14 @@ export function PictureInPicture({
               <PlayerTime
                 durationMs={durationMs}
                 playhead={player.playhead}
+                atMs={null}
               />
               <SeekBar
                 playhead={player.playhead}
                 durationMs={durationMs}
-                segments={skipping?.segments ?? NO_SEGMENTS}
+                segments={skipping.segments}
                 chapters={player.chapters ?? []}
+                previewMs={null}
                 previewPicture={false}
                 handle={false}
                 thumbnails={player.thumbnails}
@@ -209,7 +210,7 @@ export function PictureInPicture({
           )}
         </div>
       </div>
-      {skipping?.segment && (
+      {skipping.segment && (
         <div
           data-ui="skip-segment"
           data-visible={visible || skipping.fresh || undefined}

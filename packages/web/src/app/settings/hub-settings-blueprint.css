@@ -1,0 +1,384 @@
+/* Translate the Player Settings materials into the desktop hub pages.
+   Scope rules to real settings routes/sections, never catalogue or playback. */
+:root[data-host='desktop'] .tsugi-hub-settings :is(
+  [data-ui='settings-card'],
+  [data-ui='settings-tab-group'],
+  .tsugi-reading-settings-index,
+  .yomi-repository-family,
+  .yomi-transfer-panel,
+  .tsugi-reader-setting-group,
+  .tsugi-reader-settings-content > label[data-reader-setting]
+),
+:root[data-host='desktop'] .tsugi-hub-settings[data-watch-settings] > :is(
+  .tsugi-watch-form-stack,
+  [data-ui='stremio-catalog'],
+  [data-ui='stremio-review'],
+  [data-ui='stremio-account-import'],
+  [data-ui='watch-poster-settings'],
+  [data-ui='watch-tmdb-settings'],
+  [data-ui='watch-mdblist'],
+  [data-ui='watch-refract'],
+  [data-ui='watch-simkl'],
+  [data-ui='mal-anime-library']
+) {
+  min-inline-size:0;
+  background:var(--tsugi-settings-panel);
+  border:1px solid var(--tsugi-settings-rim);
+  border-radius:var(--tsugi-settings-radius);
+  box-shadow:var(--tsugi-settings-lip);
+  padding:var(--tsugi-settings-inset);
+}
+
+/* Index groups are one material; category buttons and preference rows remain
+   flat inside it. This supersedes legacy desktop's removed separator rules. */
+:root[data-host='desktop'] .tsugi-video-shell [data-page='settings'] .tsugi-hub-settings [data-ui='settings-tab-group'] {
+  background:var(--tsugi-settings-panel)!important;
+  border:1px solid var(--tsugi-settings-rim)!important;
+  box-shadow:var(--tsugi-settings-lip)!important;
+  --tsugi-settings-tab-pad:7px;
+  --tsugi-settings-row-end-radius:calc(var(--tsugi-settings-radius) - var(--tsugi-settings-row-focus-inset,3px) - var(--tsugi-settings-tab-pad) - 1px);
+  padding:var(--tsugi-settings-tab-pad);
+}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-panel'] > [data-ui='settings-card']:not([hidden]) {
+  margin-block-start:12px;
+}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-card'] > :first-child { margin-block-start:0; }
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-card-title'] {
+  font:650 17px/1.35 var(--tsugi-font);
+  color:var(--tsugi-ink);
+  text-wrap:balance;
+}
+:root[data-host='desktop'] .tsugi-hub-settings :is([data-ui='settings-card-description'],[data-ui='settings-header-description']) {
+  color:var(--tsugi-muted);
+  font-size:13px;
+  line-height:1.55;
+}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-card-item'] { min-inline-size:0; }
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-card'] [data-ui='settings-card-item']:last-child {padding-block-end:0}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-card-body'] {overflow:visible}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-card-item'] :is(.UI-Select__root,.UI-Input__root,textarea) {
+  max-inline-size:100%;
+  min-block-size:44px;
+  border:1px solid var(--tsugi-settings-rim);
+  border-radius:var(--tsugi-settings-control-radius);
+  background:var(--tsugi-settings-control);
+}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-card-item'] .UI-Select__root {
+  min-inline-size:0;
+}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-card-item'] .UI-Select__root:focus-visible {
+  outline-offset:-2px;
+}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-tab']:is([data-state='active'],[aria-current='page']) {
+  background:var(--tsugi-row-active)!important;
+  border-radius:var(--tsugi-settings-control-radius);
+}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-tab'] {
+  text-align:start;
+  white-space:normal;
+}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-content'] [data-ui='settings-card-item']:has(+[data-ui='settings-card-item']:not([hidden])) {
+  border-block-end-color:var(--tsugi-settings-rim);
+}
+:root[data-host='desktop'] .tsugi-hub-settings[data-watch-settings] [data-ui='settings-card-body'] :is(
+  .UI-BasicField__field:has(> .UI-Input__inputContainer > .UI-Select__root),
+  .UI-Input__inputContainer
+) { min-inline-size:0; }
+
+/* Shared choices inherit ellipsis/fallback from the blueprint. The separate
+   input rule leaves native selects, ranges, checkboxes and file fields alone. */
+:root[data-host='desktop'] .tsugi-hub-settings :is(input.tsugi-read-input:not([type='file']),textarea.tsugi-read-input) {
+  min-inline-size:0;
+  min-block-size:44px;
+  max-inline-size:100%;
+  border-color:var(--tsugi-settings-rim);
+  border-radius:var(--tsugi-settings-control-radius);
+  background:var(--tsugi-settings-control);
+}
+
+/* Watch: keep navigation groups and compact dropdown directly on the surface;
+   only the actual controls get a finish. */
+:root[data-host='desktop'] .tsugi-hub-settings[data-watch-settings] > .tsugi-watch-settings-nav {
+  inline-size:min(100%,1280px);
+  align-self:flex-start;
+  align-items:flex-start;
+  gap:12px 20px;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  border-radius:0;
+}
+:root[data-host='desktop'] .tsugi-hub-settings .tsugi-watch-settings-nav .tsugi-watch-nav-item[aria-pressed='true'] {
+  color:var(--tsugi-accent);
+  background:var(--tsugi-row-active);
+  border-radius:var(--tsugi-settings-control-radius);
+}
+:root[data-host='desktop'] .tsugi-watch-content.tsugi-hub-settings[data-watch-settings] > .tsugi-watch-addon-section {
+  max-width:1280px;
+  width:100%;
+  display:grid;
+  gap:12px;
+}
+:root[data-host='desktop'] .tsugi-watch-addon-section-head {
+  min-inline-size:0;
+  display:flex;
+  align-items:start;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px 24px;
+}
+:root[data-host='desktop'] .tsugi-watch-addon-section-head > div { min-inline-size:0; }
+:root[data-host='desktop'] .tsugi-hub-settings[data-watch-settings] .tsugi-watch-addon-section-head h4 {
+  font-size:18px;
+}
+:root[data-host='desktop'] .tsugi-hub-settings .tsugi-watch-addon-section-head p { margin-block-start:4px; }
+:root[data-host='desktop'] .tsugi-hub-settings[data-watch-settings] .tsugi-watch-addon-row {
+  min-block-size:64px;
+  padding:10px 2px;
+}
+:root[data-host='desktop'] .tsugi-hub-settings .tsugi-watch-addon-identity .tsugi-watch-addon-copy > span {
+  color:var(--tsugi-ink);
+  font-weight:650;
+}
+:root[data-host='desktop'] .tsugi-hub-settings .tsugi-watch-addon-actions {
+  gap:4px;
+}
+:root[data-host='desktop'] .tsugi-hub-settings .tsugi-watch-addon-actions > button:focus-visible {
+  outline:2px solid var(--tsugi-focus);
+  outline-offset:-2px;
+}
+:root[data-host='desktop'] .tsugi-hub-settings[data-watch-settings] .tsugi-watch-addon-row::after {
+  inset-inline-start:0;
+}
+
+/* Reader: tint groups, not individual labels. Keep the reader-specific scroll
+   container, saved preference fields, repository forms and platform grid. */
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .tsugi-reading-settings-index {
+  display:grid;
+  row-gap:8px;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .yomi-settings-nav {
+  align-items:center;
+  gap:6px;
+  padding:0;
+  border:0;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .yomi-settings-nav > button {
+  min-block-size:44px;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .yomi-repository-families {
+  gap:12px;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .yomi-repository-form > button,
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .yomi-repository-field > input {
+  min-block-size:44px;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .yomi-repository-field > input {
+  border:1px solid var(--tsugi-settings-rim);
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .tsugi-reader-settings-content {
+  gap:12px;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .tsugi-reader-setting-group {
+  padding:var(--tsugi-settings-inset);
+  border:1px solid var(--tsugi-settings-rim);
+  border-radius:var(--tsugi-settings-radius);
+  background:var(--tsugi-settings-panel);
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .tsugi-reader-setting-group h4 {
+  font-size:17px;
+  font-weight:650;
+  letter-spacing:-.02em;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings :is(.tsugi-reader-layout-options,.tsugi-reader-choice) button {
+  min-inline-size:0;
+  color:var(--tsugi-ink);
+  background:var(--tsugi-settings-control);
+  border:1px solid var(--tsugi-settings-rim);
+  border-radius:var(--tsugi-settings-control-radius);
+  overflow-wrap:anywhere;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings :is(.tsugi-reader-layout-options,.tsugi-reader-choice) button[aria-pressed='true'] {
+  color:var(--tsugi-accent);
+  background:var(--tsugi-row-active);
+  border-color:color-mix(in srgb,var(--tsugi-accent) 32%,transparent);
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings .yomi-transfer-panel {
+  border:1px solid var(--tsugi-settings-rim);
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings :is(.yomi-repository-family-title,.yomi-transfer-panel-heading h3) {
+  font:650 17px/1.35 var(--tsugi-font);
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-hub-settings :is(.yomi-transfer-panel input[type='file'],.UI-Input__root) {
+  max-inline-size:100%;
+}
+
+/* The transfer inspector remains an inline disclosure. A compact recessed
+   control, not a second dashboard card, is appropriate when it is closed. */
+:root[data-host='desktop'] .tsugi-hub-settings.tsugi-vault-transfer-settings {
+  padding:0;
+  border-radius:var(--tsugi-settings-radius);
+}
+:root[data-host='desktop'] .tsugi-hub-settings.tsugi-vault-transfer-settings[open] {
+  border:1px solid var(--tsugi-settings-rim)!important;
+  background:var(--tsugi-settings-panel);
+  box-shadow:var(--tsugi-settings-lip);
+  padding:var(--tsugi-settings-inset);
+}
+:root[data-host='desktop'] .tsugi-hub-settings.tsugi-vault-transfer-settings > summary {
+  border-radius:var(--tsugi-settings-control-radius);
+  padding:8px 10px;
+  min-block-size:42px;
+  background:var(--tsugi-settings-control);
+  color:var(--tsugi-ink);
+  font-weight:600;
+}
+:root[data-host='desktop'] .tsugi-hub-settings.tsugi-vault-transfer-settings[open] > summary {
+  background:none;
+  padding:0;
+}
+:root[data-host='desktop'] .tsugi-hub-settings.tsugi-vault-transfer-settings .tsugi-vault-queue-tools,
+:root[data-host='desktop'] .tsugi-hub-settings.tsugi-vault-transfer-settings .tsugi-vault-queue-tools > label {
+  display:grid;
+  min-inline-size:0;
+  gap:8px;
+}
+:root[data-host='desktop'] .tsugi-hub-settings.tsugi-vault-transfer-settings select.tsugi-menu-select {
+  inline-size:100%;
+}
+
+@media (forced-colors:active) {
+  :root[data-host='desktop'] .tsugi-hub-settings :is(
+    [data-ui='settings-card'],.tsugi-reading-settings-index,
+    .yomi-repository-family,.yomi-transfer-panel,.tsugi-reader-setting-group
+  ) {
+    border-color:CanvasText;
+    background:Canvas;
+    box-shadow:none;
+  }
+}
+
+/* Books / Light Novels defaults retain their page-specific live preview and
+   format navigation. They are pages in their own right, not wider dialogs. */
+:root[data-host='desktop'] .tsugi-books-settings.tsugi-hub-settings {
+  max-inline-size:720px;
+  container:tsugi-book-defaults / inline-size;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-books-settings.tsugi-hub-settings > .tsugi-read-subnav {
+  gap:12px;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-books-settings.tsugi-hub-settings > .tsugi-read-subnav > button {
+  min-block-size:44px;
+  min-inline-size:64px;
+  justify-content:center;
+}
+:root[data-host='desktop'] .tsugi-books-settings.tsugi-hub-settings .tsugi-book-preferences {
+  max-inline-size:100%;
+}
+:root[data-host='desktop'] .tsugi-books-settings.tsugi-hub-settings .tsugi-book-settings-group {
+  font:650 17px/1.35 var(--tsugi-font);
+  margin-block:10px 4px;
+}
+:root[data-host='desktop'] .tsugi-books-settings.tsugi-hub-settings .tsugi-book-preferences select {
+  max-inline-size:min(100%,20rem);
+}
+:root[data-host='desktop'] .tsugi-books-settings.tsugi-hub-settings .tsugi-book-preferences label {
+  border-color:var(--tsugi-settings-rim);
+}
+@container tsugi-book-defaults (max-width:430px) {
+  :root[data-host='desktop'] .tsugi-books-settings.tsugi-hub-settings .tsugi-book-preferences label:has(> select) {
+    display:grid;
+    gap:6px;
+  }
+  :root[data-host='desktop'] .tsugi-books-settings.tsugi-hub-settings .tsugi-book-preferences select {
+    inline-size:100%;
+  }
+}
+:root[data-host='desktop'] .tsugi-novel-settings-view.tsugi-hub-settings .tsugi-novel-setting-controls {
+  gap:12px;
+}
+:root[data-host='desktop'] .tsugi-novel-settings-view.tsugi-hub-settings .tsugi-novel-setting-rows {
+  position:relative;
+  border:1px solid var(--tsugi-settings-rim);
+  border-radius:var(--tsugi-settings-radius);
+  background:var(--tsugi-settings-panel);
+  box-shadow:var(--tsugi-settings-lip);
+  padding:44px var(--tsugi-settings-inset) var(--tsugi-settings-inset);
+}
+:root[data-host='desktop'] .tsugi-novel-settings-view.tsugi-hub-settings .tsugi-novel-setting-rows > legend {
+  position:absolute;
+  inset-block-start:12px;
+  inset-inline:var(--tsugi-settings-inset);
+  inline-size:auto;
+  padding:0;
+  color:var(--tsugi-ink);
+  font:650 17px/1.35 var(--tsugi-font);
+}
+:root[data-host='desktop'] .tsugi-novel-settings-view.tsugi-hub-settings .tsugi-novel-setting-rows > :first-of-type:not(legend) {
+  border-block-start:0;
+}
+:root[data-host='desktop'] .tsugi-novel-settings-view.tsugi-hub-settings .tsugi-novel-setting-rows :is(.tsugi-novel-paper-choice,select) {
+  max-inline-size:100%;
+  min-inline-size:0;
+}
+@media (forced-colors:active) {
+  :root[data-host='desktop'] .tsugi-novel-settings-view.tsugi-hub-settings .tsugi-novel-setting-rows {
+    border-color:CanvasText;
+    background:Canvas;
+    box-shadow:none;
+  }
+}
+
+/* Shared cap for focused, non-hero workspaces. Leave artwork, libraries and
+   full-width browsing grids untouched. */
+:root[data-host='desktop'] { --tsugi-focused-workspace:1280px; }
+
+/* BeUI long settings strip, with a separate flat back action. Center the
+   working column in the space beside the rail, not against the far left. */
+:root[data-host='desktop'] .tsugi-watch-hub:has(>.tsugi-watch-content[data-watch-settings]) > :is(.tsugi-watch-workspace-banner,.tsugi-watch-content[data-watch-settings]) {
+  inline-size:100%;
+  max-inline-size:var(--tsugi-focused-workspace);
+  justify-self:center;
+}
+:root[data-host='desktop'] .tsugi-watch-settings-nav > .tsugi-watch-settings-group {
+  flex:1 1 100%;
+  min-inline-size:0;
+  inline-size:100%;
+}
+:root[data-host='desktop'] .tsugi-watch-settings-nav > .tsugi-watch-settings-back {
+  margin-inline-start:0;
+}
+@container watch-settings-nav (max-width:720px) {
+  :root[data-host='desktop'] .tsugi-watch-settings-nav > .tsugi-watch-settings-group {display:none}
+}
+
+/* The title, search and working surface share one centered column. A form
+   should never use one gutter while its page heading uses another. */
+:root[data-host='desktop'] .yomi-workspace:is([data-read-view='settings'],[data-read-view='book-settings']) .tsugi-reading-content > :is(.tsugi-reading-header,.tsugi-hub-settings),
+:root[data-host='desktop'] .tsugi-novel-view:is([data-novel-view='catalogue'],[data-novel-view='sources'],[data-novel-view='settings']) > :is(.tsugi-novel-header,.tsugi-novel-discovery):not([hidden]) {
+  inline-size:100%;
+  max-inline-size:var(--tsugi-focused-workspace);
+  margin-inline:auto;
+}
+:root[data-host='desktop'] .yomi-workspace[data-read-view='settings'] .tsugi-hub-settings,
+:root[data-host='desktop'] .yomi-workspace[data-read-view='settings'] .yomi-repository-settings {
+  max-width:var(--tsugi-focused-workspace);
+}
+:root[data-host='desktop'] .yomi-workspace[data-read-view='book-settings'] .tsugi-books-settings {
+  max-width:var(--tsugi-focused-workspace);
+}
+
+/* Only the short, two-column Account view fills to the end of the actual
+   settings groups. Larger content and compact single-column layouts stay natural. */
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-layout'] [data-ui='settings-panel'][data-name='account']:not([hidden]):has(>[data-name='refract-server']) {
+  display:flex;
+  flex-direction:column;
+  min-block-size:var(--aio-settings-group-height,0px);
+}
+:root[data-host='desktop'] .tsugi-hub-settings [data-ui='settings-layout'] [data-ui='settings-panel'][data-name='account']:not([hidden]):has(>[data-name='refract-server']) > [data-ui='settings-card'] {
+  flex-grow:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}

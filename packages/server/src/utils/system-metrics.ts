@@ -8,7 +8,6 @@
  */
 import os from 'os';
 import fs from 'fs';
-import { engineProgramStatus } from '@aiostreams/core';
 
 export interface SystemMetrics {
   ts: number;
@@ -39,13 +38,6 @@ export interface SystemMetrics {
     pid: number;
     platform: string;
   };
-  /** The engine program, while it runs; `cpu` normalised as `cpu.process` is. */
-  engine: EngineUsage | null;
-}
-
-export interface EngineUsage {
-  cpu: number;
-  rss: number;
 }
 
 /**
@@ -61,7 +53,6 @@ export interface MetricsSample {
     external: number;
     rss: number;
   };
-  engine: EngineUsage | null;
 }
 
 const BOOT_INTERVAL_MS = 1250;
@@ -106,7 +97,6 @@ async function takeSample(): Promise<void> {
         external: m.memory.external,
         rss: m.memory.rss,
       },
-      engine: m.engine,
     });
     if (history.length > HISTORY_MAX_SAMPLES) {
       history.splice(0, history.length - HISTORY_MAX_SAMPLES);
@@ -185,30 +175,6 @@ function sampleProcessCpu(cores: number): number {
   return Math.max(0, Math.min(100, Math.round(ratio * 100)));
 }
 
-let lastEngineSample: { pid?: number; cpuMs: number; ts: number } | null = null;
-
-async function sampleEngine(cores: number): Promise<EngineUsage | null> {
-  const status = await engineProgramStatus().catch(() => undefined);
-  const memory = status?.info?.memory;
-  const cpuMs = status?.info?.cpuMs;
-  if (memory === undefined || cpuMs === undefined) {
-    lastEngineSample = null;
-    return null;
-  }
-  const ts = Date.now();
-  const prev = lastEngineSample;
-  lastEngineSample = { pid: status?.pid, cpuMs, ts };
-  // A new program's CPU time starts again from zero.
-  if (!prev || prev.pid !== status?.pid || ts <= prev.ts) {
-    return { cpu: 0, rss: memory };
-  }
-  const ratio = (cpuMs - prev.cpuMs) / (ts - prev.ts) / Math.max(1, cores);
-  return {
-    cpu: Math.max(0, Math.min(100, Math.round(ratio * 100))),
-    rss: memory,
-  };
-}
-
 function systemDiskRoot(): string {
   return os.platform() === 'win32' ? (process.env.SystemDrive ?? 'C:\\') : '/';
 }
@@ -271,7 +237,6 @@ export async function getSystemMetrics(): Promise<SystemMetrics> {
       rss: mem.rss,
     },
     disk: await diskFor(systemDiskRoot()),
-    engine: await sampleEngine(cores),
     process: {
       uptimeSec: Math.round(process.uptime()),
       nodeVersion: process.version,
