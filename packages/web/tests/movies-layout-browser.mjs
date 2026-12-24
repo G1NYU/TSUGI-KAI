@@ -21,6 +21,7 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
   const detailIds=new Set(),nextUpModes=[];
   let washFixture = false;
   let kaiArtPreference;
+  let kaiHeroMode;
   const kaiHeroVisuals = kaiHeroBackdrop === 'visual';
   const kaiArt = kaiHeroVisuals ? await Promise.all(['art-neon','art-train','art-torii'].map(name=>readFile(new URL('../public/design/anime/'+name+'.webp',import.meta.url)))) : [];
   let holdHomeChannels;
@@ -148,7 +149,7 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           await new Promise(resolve=>setTimeout(resolve,900));
           return route.fulfill({json:nodes([{...channel,Name:'Delayed Fixture Channel'}]),headers:{'cache-control':'no-store'}});
         }
-        const items = aioSearchSpotlight && url.searchParams.has('SearchTerm') ? movies.filter(movie=> (url.searchParams.get('IncludeItemTypes')||'').includes('Movie') && movie.Name.toLowerCase().includes(url.searchParams.get('SearchTerm').toLowerCase())) : aioVisualCorrections && url.searchParams.get('IncludeItemTypes')==='Playlist' ? [] : url.searchParams.has('Ids') ? [...movies,...(kaiAioCohesion?[importedEpisode,importedSeries]:[])].filter(movie => movie.Id === url.searchParams.get('Ids')) : movies;
+        const items = (aioSearchSpotlight || kaiHeroVisuals) && url.searchParams.has('SearchTerm') ? movies.filter(movie=> (url.searchParams.get('IncludeItemTypes')||'').includes('Movie') && movie.Name.toLowerCase().includes(url.searchParams.get('SearchTerm').toLowerCase())) : aioVisualCorrections && url.searchParams.get('IncludeItemTypes')==='Playlist' ? [] : url.searchParams.has('Ids') ? [...movies,...(kaiAioCohesion?[importedEpisode,importedSeries]:[])].filter(movie => movie.Id === url.searchParams.get('Ids')) : movies;
         // A distinct artwork tag keeps the PNG wash fixture independent of
         // earlier cached SVG layout art.
         json = nodes(washFixture ? items.map(movie => ({ ...movie, ImageTags:{Primary:'wash-poster'}, BackdropImageTags:['wash-backdrop'] })) : items);
@@ -169,7 +170,7 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
       else if (kaiAioCohesion && path === '/Items/kai-next-304') json=importedEpisode;
       else if (['/Shows/NextUp', '/Shows/Upcoming', '/Genres'].includes(path) || path.endsWith('/Similar')) json = nodes([]);
       else if (path === '/Sessions') json = [];
-      else if (path.startsWith('/DisplayPreferences/')) json = { CustomPrefs: preloadVersionFixture ? {saved:'1',preloadVersions:'1'} : washFixture ? {saved:'1',artBackground:'1',heroSeconds:'30'} : kaiHeroBackdrop ? {saved:'1',heroSeconds:'30',...(kaiArtPreference?{artBackground:kaiArtPreference}:{})} : {} };
+      else if (path.startsWith('/DisplayPreferences/')) json = { CustomPrefs: preloadVersionFixture ? {saved:'1',preloadVersions:'1'} : washFixture ? {saved:'1',artBackground:'1',heroSeconds:'30'} : kaiHeroBackdrop ? {saved:'1',heroSeconds:'30',...(kaiArtPreference?{artBackground:kaiArtPreference}:{}),...(kaiHeroMode?{heroMode:kaiHeroMode}:{})} : {} };
       else if (path === '/Sessions/Capabilities/Full' || path === '/Sessions/Logout' || path === '/Users/Configuration') return route.fulfill({ status: 204 });
       else {
         unexpected.add(`${route.request().method()} ${path}`);
@@ -221,6 +222,47 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           if(width>=1024)await assertKaiBackgroundSeam(page,topShot,(await sharedRail.boundingBox()).width,'AIO Home hero');
         }
         if(width>=1024&&kaiHeroVisuals){await assertKaiRailMaterial(page,sharedRail,'AIO Home');await assertKaiRailLabel(page,sharedRail);}
+        if(kaiHeroVisuals) {
+          const quick=home().locator('[data-ui="hero-quick-search"]');
+          const trigger=quick.getByRole('button',{name:'Search titles',exact:true});
+          const field=quick.locator('input');
+          await trigger.waitFor();
+          const hero=home().locator('[data-ui="hero"]').first();
+          const before=await hero.boundingBox();
+          const closed=await quick.boundingBox();
+          const native=await page.locator('[data-ui="window-controls"]').boundingBox();
+          assert.ok(closed.width>=44&&closed.width<=45&&closed.height>=44&&closed.y>=native.y+native.height+12);
+          assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+          assert.equal(await field.getAttribute('tabindex'),'-1');
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-hero-quick-closed-'+width+'.png'),animations:'disabled'});
+          await trigger.click();
+          await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="hero-quick-search"] input'));
+          await page.waitForFunction(()=>document.querySelector('[data-ui="hero-quick-search"] input').getBoundingClientRect().width>100);
+          const expanded=await quick.boundingBox();
+          const material=await quick.evaluate(node=>{const style=getComputedStyle(node);return {fill:style.backgroundColor,blur:style.backdropFilter,image:style.backgroundImage};});
+          assert.ok(Math.abs(closed.x+closed.width-expanded.x-expanded.width)<=1&&expanded.x>=0&&expanded.width>closed.width+100,JSON.stringify({closed,expanded}));
+          assert.equal(material.fill,'rgba(14, 14, 18, 0.55)');assert.equal(material.blur,'blur(24px) saturate(1.8)');assert.ok(material.image.includes('linear-gradient'));
+          assert.deepEqual(await hero.boundingBox(),before,'expanding search must not shift hero');
+          await noHorizontalOverflow('expanded hero search');
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-hero-quick-expanded-'+width+'.png'),animations:'disabled'});
+          await page.keyboard.press('Escape');
+          await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="hero-quick-search"] button')&&document.activeElement.getAttribute('aria-expanded')==='false');
+          await page.keyboard.press('Enter');
+          await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="hero-quick-search"] input'));
+          await field.fill(movies[1].Name);
+          await field.press('Enter');
+          const spotlight=page.locator('dialog[data-aio-search][open]');
+          await spotlight.waitFor();
+          await spotlight.locator('[data-ui="search-input"]').waitFor();
+          assert.equal(await spotlight.locator('[data-ui="search-input"]').inputValue(),movies[1].Name);
+          await spotlight.locator('.aio-spotlight-best').filter({hasText:movies[1].Name}).waitFor();
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-hero-quick-results-'+width+'.png'),animations:'disabled'});
+          await page.keyboard.press('Escape');
+          await home().waitFor();
+          await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="hero-quick-search"] button'));
+          assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+          console.log('PASS Kai hero expanding search',JSON.stringify({width,closed,expanded,material,focusReturned:true}));
+        }
         // Scroll content away from the cinematic artwork. Compare the actual
         // painted right-gutter pixels to the neutral canvas, not just DOM flags.
         await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
@@ -294,6 +336,37 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
       await home().locator('[data-ui="hero-title"]:visible').first().waitFor();
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-ui="art-wash"]')).display==='none');
       assert.equal(await page.locator('html').getAttribute('data-art-wash'),null,'explicit item-only preference survives the Kai default change');
+      if(kaiHeroVisuals) {
+        kaiArtPreference='1';
+        for(const mode of ['follow','corner']) {
+          kaiHeroMode=mode;
+          await page.setViewportSize({width:2048,height:1124});
+          await page.evaluate(({id,mode})=>localStorage.setItem('aiostreams-web-prefs:'+id,JSON.stringify({artBackground:'1',heroSeconds:'30',heroMode:mode})),{id:userId,mode});
+          await page.reload();
+          const hero=home().locator('[data-ui="hero"][data-follow]');
+          await hero.waitFor();
+          const quick=hero.locator('[data-ui="hero-quick-search"]');
+          const trigger=quick.getByRole('button',{name:'Search titles',exact:true});
+          const field=quick.locator('input');
+          await trigger.waitFor();
+          const prior=await hero.boundingBox();
+          const collapsed=await quick.boundingBox();
+          await trigger.click();
+          await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="hero-quick-search"] input'));
+          await page.waitForFunction(()=>document.querySelector('[data-ui="hero-quick-search"] input').getBoundingClientRect().width>100);
+          const expanded=await quick.boundingBox();
+          assert.ok(Math.abs(collapsed.x+collapsed.width-expanded.x-expanded.width)<=1);
+          assert.deepEqual(await hero.boundingBox(),prior);
+          await field.fill(movies[1].Name);
+          await field.press('Enter');
+          const spot=page.locator('dialog[data-aio-search][open]');
+          await spot.locator('.aio-spotlight-best').filter({hasText:movies[1].Name}).waitFor();
+          await page.keyboard.press('Escape');
+          await hero.waitFor();
+          await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="hero-quick-search"] button'));
+          console.log('PASS Kai hero quick search alternate mode',JSON.stringify({mode,collapsed,expanded}));
+        }
+      }
       if(!kaiHeroVisuals) {
         kaiArtPreference='1';
         await page.evaluate(id=>{
@@ -512,6 +585,7 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           await page.waitForFunction(()=>document.querySelectorAll('[data-ui="versions-list"] [data-ui="version-play"]').length===29);
           await page.keyboard.press('Escape');
           await picker.waitFor({state:'hidden'});
+          await page.waitForFunction(()=>document.activeElement?.matches('[data-ui="item-action"][data-name="play"]'));
           assert.ok(await play.evaluate(node=>document.activeElement===node),'Escape closes and restores actual Play focus');
           console.log('Kai selector shared field and delayed provider',JSON.stringify({server:kaiVersionSelector,width,height,delay,versionRequests:versionRequests-prior,closeGap:modalClose.y-(nativeChrome.y+nativeChrome.height),selectorHeight:pickerRect.height,dimensions,searchGeometry,paint,selectorMaterial:{...selectorMaterial,image:selectorMaterial.image.includes("feTurbulence")?"shared grain and sheen":selectorMaterial.image}}));
           await page.goBack();

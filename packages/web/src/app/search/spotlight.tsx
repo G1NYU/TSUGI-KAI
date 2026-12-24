@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { FiBookmark, FiChevronRight, FiFilm, FiGrid, FiMonitor, FiUsers } from 'react-icons/fi';
 import { SpotlightField } from '@/components/shell/search-controls';
+import { consumeHeroSearchInvoker } from '@/components/shell/hero-quick-search';
 import { TsugiIcon } from '@/components/tsugi-icons';
 import { usePageShown } from '@/lib/page-shown';
 import { goBackInApp, href, itemPath, navigate, to } from '@/lib/paths';
@@ -36,6 +37,7 @@ export function AioSpotlight({
   const dialog = React.useRef<HTMLDialogElement>(null);
   const input = React.useRef<HTMLInputElement>(null);
   const opener = React.useRef<HTMLElement|null>(null);
+  const heroInvoker = React.useRef(false);
   const dismissing = React.useRef(false);
   const [scope,setScope] = React.useState<Scope>('all');
   const [hint,setHint] = React.useState('');
@@ -57,6 +59,7 @@ export function AioSpotlight({
   React.useEffect(() => {
     const node=dialog.current;
     if (!shown || !node) return;
+    if(consumeHeroSearchInvoker()) heroInvoker.current=true;
     if(!opener.current?.isConnected){
       const active=document.activeElement;
       opener.current=active instanceof HTMLElement&&active!==document.body&&!active.closest('[inert]')?active:
@@ -68,10 +71,21 @@ export function AioSpotlight({
       if(node.open)node.close();
       // Back from a title reopens this retained page. Keep the original opener,
       // not the unrelated element that briefly owned focus on the title route.
-      if(dismissing.current){
+      if(dismissing.current || heroInvoker.current){
+        const shouldRestoreHero=heroInvoker.current;
+        const wasDismissing=dismissing.current;
         dismissing.current=false;
         const previous=opener.current;
-        if(previous?.isConnected&&previous.getClientRects().length&&!previous.closest('[inert]'))previous.focus({preventScroll:true});
+        if(shouldRestoreHero) {
+          // Native dialog removal and compact navigation can remount Home.
+          // Restore only if Home is the active page, not when opening a result.
+          requestAnimationFrame(()=>{
+            const trigger=document.querySelector<HTMLElement>('[data-page="home"]:not([inert]) [data-ui="hero-quick-search"] button');
+            if(trigger?.getClientRects().length && !document.querySelector('dialog[data-aio-search][open]')){
+              trigger.focus({preventScroll:true});
+            } else if(wasDismissing&&previous?.isConnected&&previous.getClientRects().length&&!previous.closest('[inert]')) previous.focus({preventScroll:true});
+          });
+        } else if(previous?.isConnected&&previous.getClientRects().length&&!previous.closest('[inert]'))previous.focus({preventScroll:true});
       }
     };
   },[shown]);

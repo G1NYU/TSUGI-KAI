@@ -37,6 +37,7 @@ import { href, itemPath, navigate, to, versionsPath } from '@/lib/paths';
 import { settings, useSetting, type FeaturedSource } from '@/lib/settings';
 import { useFeature, useServerInfo } from '@/lib/jellyfin/server-info';
 import { FollowHero, Hero } from '@/components/media/hero';
+import { HeroQuickSearch } from '@/components/shell/hero-quick-search';
 import { CardPreviewHost } from '@/components/media/card-preview';
 import { MediaRow } from '@/components/media/media-row';
 import { ItemsRow, ROW_PAGE } from '@/components/media/items-row';
@@ -189,6 +190,12 @@ export function HomePage() {
     </>
   );
 
+  const quickSearch = kaiEdition && currentHost().name === 'desktop' ? (
+    <div className="watch-tools kai-hero-quick-tools">
+      <HeroQuickSearch kai onSearch={query => navigate(to.search(query), { keepScroll: true })} />
+    </div>
+  ) : undefined;
+
   // Without catalogs the pinned hero would stand empty over the message.
   if (follow && !noCatalogs)
     return (
@@ -196,6 +203,7 @@ export function HomePage() {
         items={heroItems.length ? heroItems : continueItems}
         loading={heroLoading}
         corner={heroMode === 'corner'}
+        quickSearch={quickSearch}
       >
         <div
           data-ui="home-rows"
@@ -207,7 +215,7 @@ export function HomePage() {
     );
   return (
     <div data-ui="server-home" className={cn('pb-16', noCatalogs && ['flex flex-col', FILL_WINDOW])}>
-      <Hero items={heroItems} loading={heroLoading} />
+      <Hero items={heroItems} loading={heroLoading} quickSearch={quickSearch} />
       <div
         data-ui="home-rows"
         className={cn(

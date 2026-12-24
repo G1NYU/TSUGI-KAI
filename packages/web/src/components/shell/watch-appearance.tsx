@@ -5,6 +5,7 @@ import { WatchIcon } from './watch-icons';
 import { defaults, useAppearance, type Appearance } from './watch-preferences';
 import { Segments } from './watch-motion';
 import { CompactSearch } from './search-controls';
+import { HeroQuickSearch } from './hero-quick-search';
 import { hasWords, searchWords } from '@/app/settings/_components/settings-card';
 import './watch-appearance.css';
 
@@ -79,8 +80,6 @@ function Preferences({profile,query,homeMatch}:{profile:number;query:string;home
 }
 
 export function AppearanceTools({profile,homeLayoutMount}:{profile:number;homeLayoutMount?:(node:HTMLDivElement|null)=>void}){
-  const [search,setSearch]=React.useState(false);
-  const field=React.useRef<HTMLInputElement>(null);
   const dialog=React.useRef<HTMLDialogElement>(null);
   const [opened,setOpened]=React.useState(false);
   const [query,setQuery]=React.useState('');
@@ -93,15 +92,9 @@ export function AppearanceTools({profile,homeLayoutMount}:{profile:number;homeLa
     dialog.current?.scrollTo({top:0,behavior:'instant'});
   }
   return <div className="watch-tools">
-    <form className="watch-quick" data-open={search} onSubmit={event=>{
-      event.preventDefault();
-      const root=event.currentTarget.closest('.tsugi-watch-hub');
-      root?.dispatchEvent(new CustomEvent('watch-search',{detail:field.current?.value.trim()??''}));
-      setSearch(false);
-    }}>
-      <button type="button" aria-expanded={search} aria-label={t`Search titles`} onClick={()=>{setSearch(!search);if(!search)field.current?.focus();}}><WatchIcon name="Search"/></button>
-      <input type="search" maxLength={512} tabIndex={search?0:-1} ref={field} aria-label={t`Search titles`} placeholder={t`Search titles`} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();setSearch(false);event.currentTarget.form?.querySelector('button')?.focus();}}}/>
-    </form>
+    <HeroQuickSearch onSearch={(query,form)=>{
+      form.closest('.tsugi-watch-hub')?.dispatchEvent(new CustomEvent('watch-search',{detail:query}));
+    }}/>
     <button type="button" aria-label={t`Appearance`} title={t`Appearance`} aria-haspopup="dialog" aria-controls={dialogId} onClick={()=>{setOpened(true);dialog.current?.showModal();dialog.current?.scrollTo(0,0);}}><WatchIcon name="SlidersHorizontal"/><span><Trans>Appearance</Trans></span></button>
     <dialog ref={dialog} id={dialogId} className="watch-panel tsugi-settings-surface" aria-labelledby={headingId}
       onClose={()=>{setOpened(false);setQuery('');setTab(0);}}

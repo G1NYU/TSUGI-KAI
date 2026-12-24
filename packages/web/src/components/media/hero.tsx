@@ -663,9 +663,11 @@ function HeroTrailer({
 export function Hero({
   items,
   loading,
+  quickSearch,
 }: {
   items: BaseItemDto[];
   loading: boolean;
+  quickSearch?: React.ReactNode;
 }) {
   const { client } = useSession();
   const featured = items.filter((i) => backdropSrc(client, i));
@@ -795,6 +797,10 @@ export function Hero({
       }}
       onFocus={(e) => {
         setFocused(true);
+        if (e.target.closest('[data-ui="hero-quick-search"]')) {
+          setChosen(false);
+          return;
+        }
         if (
           e.relatedTarget instanceof Element &&
           !e.currentTarget.contains(e.relatedTarget)
@@ -853,6 +859,7 @@ export function Hero({
         </div>
       ))}
 
+      {quickSearch}
       {featured.length > 1 && (
         <div
           data-ui="hero-dots"
@@ -991,12 +998,14 @@ export function FollowHero({
   loading,
   corner = false,
   children,
+  quickSearch,
 }: {
   /** Candidates until a card is picked; the first with a backdrop is shown. */
   items: BaseItemDto[];
   loading: boolean;
   corner?: boolean;
   children: React.ReactNode;
+  quickSearch?: React.ReactNode;
 }) {
   const { client, user } = useSession();
   const userKey = `${client.base}:${user.Id}`;
@@ -1077,6 +1086,7 @@ export function FollowHero({
           data-follow
           className="flex h-[var(--hero-h)] flex-none flex-col justify-end"
         >
+          {quickSearch}
           <div
             data-ui="hero-content"
             className={cn(
