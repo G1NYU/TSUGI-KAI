@@ -300,6 +300,8 @@ function Save-InstallerEvidence($wizard,$controls,$percent) {
 $process=$null
 $wizard=$null
 $captured=$false
+$observedPercent=[Collections.Generic.HashSet[int]]::new()
+$sampleAttempts=0
 $captureFailure=$null
 $primaryFailure=$null
 $cleanupFailure=$null
@@ -322,8 +324,12 @@ try {
                 $active=@($controls | Where-Object Text -match '^Installing (\d+)%$')
                 if ($active.Count -eq 1 -and $active[0].Text -match '^Installing (\d+)%$') {
                     $percent=[int]$Matches[1]
+                    [void]$observedPercent.Add($percent)
                     if ($percent -ge 25 -and $percent -le 85) {
-                        try { $captured=Save-InstallerEvidence $wizard $controls $percent }
+                        try {
+                            $sampleAttempts++
+                            $captured=Save-InstallerEvidence $wizard $controls $percent
+                        }
                         catch {
                             $captureFailure=$_
                             # Keep driving the real install/Finish flow. Never
@@ -365,7 +371,7 @@ try {
     $process.Refresh()
     Assert ($process.HasExited -and $process.ExitCode -eq 0) 'Actual interactive installer did not complete successfully.'
     if ($null -ne $captureFailure) { throw $captureFailure }
-    Assert $captured 'No real intermediate installer frame was captured; refusing fabricated visual proof.'
+    Assert $captured "No real intermediate installer frame was captured; refusing fabricated visual proof. Observed progress: $(@($observedPercent | Sort-Object) -join ','); capture attempts: $sampleAttempts."
     Assert (Test-Path -LiteralPath (Join-Path $target 'current/Tsugi-Kai.exe') -PathType Leaf) 'Interactive Setup did not write the application.'
 } catch {
     $primaryFailure=if ($null -ne $captureFailure) {$captureFailure} else {$_}

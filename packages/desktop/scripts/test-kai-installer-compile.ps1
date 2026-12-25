@@ -25,8 +25,14 @@ try {
     Set-Content -LiteralPath (Join-Path $stage 'current/Tsugi-Kai.exe') -Value 'Inert installer visual fixture. Never execute.' -Encoding ascii
     $fixtureDir = Join-Path $stage 'current/web/static/js'
     New-Item -ItemType Directory -Path $fixtureDir -Force | Out-Null
-    $bytes = [byte[]]::new(32768)
-    [Random]::new(102).NextBytes($bytes)
+    $bytes = [byte[]]::new(524288)
+    # 2 GiB of repeated pattern, compressed compactly, keeps the real
+    # extraction window open long enough for two stable native screenshots.
+    $pattern = [byte[]]::new(32768)
+    [Random]::new(102).NextBytes($pattern)
+    for ($offset=0; $offset -lt $bytes.Length; $offset+=$pattern.Length) {
+        [Array]::Copy($pattern,0,$bytes,$offset,$pattern.Length)
+    }
     for ($i=0; $i -lt 4096; $i++) {
         $name = ('{0:D4}.wide-WWW-extraction-visual-test.very-long-license-filename.LICENSE.txt' -f $i)
         [IO.File]::WriteAllBytes((Join-Path $fixtureDir $name),$bytes)
