@@ -215,7 +215,10 @@ function Save-InstallerEvidence($wizard,$controls,$percent) {
                         $r=[Convert]::ToInt32($_.Substring(0,2),16);$g=[Convert]::ToInt32($_.Substring(2,2),16);$b=[Convert]::ToInt32($_.Substring(4,2),16)
                         NearColor $cell $r $g $b
                     })
-                    if ($matching.Count -eq 0) { return $null }
+                    if ($matching.Count -eq 0) {
+                        Write-Host "Tetris grid mismatch at row=$row col=$col pixel=($x,$y) RGB=$($cell.R),$($cell.G),$($cell.B) DPI=$dpi"
+                        return $null
+                    }
                     $cells += $matching[0]
                 }
             }
@@ -223,6 +226,16 @@ function Save-InstallerEvidence($wizard,$controls,$percent) {
         }
         $boardCells=@(Decode-Board $image)
         Assert ($boardCells.Count -eq 128 -and $null -ne $boardCells[0]) 'Native Tetris grid has an unexpected cell color.'
+        # The old GDI Rectangle clear left an unpainted white right/bottom
+        # edge on both bitmap controls; check the actual foreground pixels.
+        $boardBottom=$boardTop+[int][Math]::Round(63*$scale)-1
+        $boardRight=$boardLeft+[int][Math]::Round(31*$scale)-1
+        $trackRight=$trackLeft+$trackWidth-1
+        $trackLastRow=$trackBottom-1
+        foreach ($point in @(@($boardLeft,$boardBottom),@($boardRight,$boardTop),@($boardRight,$boardBottom),@($trackLeft,$trackLastRow),@($trackRight,$trackLastRow),@($trackRight,$trackTop))) {
+            $edge=Sample $point[0] $point[1]
+            Assert (-not (NearColor $edge 255 255 255)) "Unexpected white bitmap edge at $($point -join ','): $edge"
+        }
         Assert ($status.Bounds.Left-$boardLeft -ge [int][Math]::Round(47*$scale)) 'Tetris board overlaps installation status.'
         Assert ($boardTop+[int][Math]::Round(63*$scale) -lt $pill.Top) 'Tetris board overlaps measured progress.'
         if (@($boardCells | Where-Object { $_ -ne '2E3034' }).Count -eq 0) { return $false }

@@ -278,24 +278,42 @@ begin
   end;
 end;
 
+{ FillRect writes the entire exclusive rectangle. GDI Rectangle/RoundRect
+  with psClear reserves the last edge and collapses 3px rounded cells. }
+procedure FillSetupRect(Canvas: TCanvas; Left, Top, Right, Bottom: Integer; Color: TColor);
+var
+  Bounds: TRect;
+begin
+  if (Right <= Left) or (Bottom <= Top) then Exit;
+  Bounds.Left := Left; Bounds.Top := Top;
+  Bounds.Right := Right; Bounds.Bottom := Bottom;
+  Canvas.Brush.Color := Color;
+  Canvas.FillRect(Bounds);
+end;
+
 procedure PaintSetupTetris(Index: Integer);
 var
   Frame: String;
-  X, Y, Left, Top, Right, Bottom: Integer;
+  X, Y, Left, Top, Right, Bottom, RadiusX, RadiusY: Integer;
+  Color: TColor;
 begin
   if not Assigned(SetupTetrisFrames) or not Assigned(SetupTetris) then Exit;
   if (Index < 0) or (Index >= SetupTetrisFrames.Count) then Exit;
   Frame := SetupTetrisFrames[Index];
   if Length(Frame) <> 128 then Exit;
-  SetupTetris.Bitmap.Canvas.Pen.Style := psClear;
-  SetupTetris.Bitmap.Canvas.Brush.Color := SetupCanvasColor;
-  SetupTetris.Bitmap.Canvas.Rectangle(0, 0, SetupTetris.Width, SetupTetris.Height);
+  FillSetupRect(SetupTetris.Bitmap.Canvas, 0, 0, SetupTetris.Width, SetupTetris.Height, SetupCanvasColor);
   for Y := 0 to 15 do
     for X := 0 to 7 do begin
       Left := ScaleX(X * 4); Top := ScaleY(Y * 4);
       Right := ScaleX(X * 4 + 3); Bottom := ScaleY(Y * 4 + 3);
-      SetupTetris.Bitmap.Canvas.Brush.Color := TetrisColor(Frame[Y * 8 + X + 1]);
-      SetupTetris.Bitmap.Canvas.RoundRect(Left, Top, Right, Bottom, ScaleX(2), ScaleY(2));
+      Color := TetrisColor(Frame[Y * 8 + X + 1]);
+      RadiusX := ScaleX(1); RadiusY := ScaleY(1);
+      if ((Right - Left) > 2 * RadiusX) and ((Bottom - Top) > 2 * RadiusY) then begin
+        { Two overlapping spans keep the complete rounded cell center and
+          leave only the four corners empty, even at 96 DPI. }
+        FillSetupRect(SetupTetris.Bitmap.Canvas, Left + RadiusX, Top, Right - RadiusX, Bottom, Color);
+        FillSetupRect(SetupTetris.Bitmap.Canvas, Left, Top + RadiusY, Right, Bottom - RadiusY, Color);
+      end else FillSetupRect(SetupTetris.Bitmap.Canvas, Left, Top, Right, Bottom, Color);
     end;
   SetupTetris.Invalidate;
 end;
@@ -389,8 +407,7 @@ begin
   SetupTrack.Bitmap.Width := Width;
   SetupTrack.Bitmap.Height := Height;
   SetupTrack.Bitmap.Canvas.Pen.Style := psClear;
-  SetupTrack.Bitmap.Canvas.Brush.Color := SetupCanvasColor;
-  SetupTrack.Bitmap.Canvas.Rectangle(0, 0, Width, Height);
+  FillSetupRect(SetupTrack.Bitmap.Canvas, 0, 0, Width, Height, SetupCanvasColor);
   SetupTrack.Bitmap.Canvas.Brush.Color := SetupTrackColor;
   SetupTrack.Bitmap.Canvas.RoundRect(0, 0, Width, Height, Height, Height);
   if FillWidth > 0 then begin
