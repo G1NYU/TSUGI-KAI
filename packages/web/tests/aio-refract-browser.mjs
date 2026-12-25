@@ -18,6 +18,7 @@ export async function verifyAioRefractBrowser({ browser, origin, installDesktopF
   const user = {Id:userId,Name:'Fixture viewer',Configuration:{},Policy:{EnableUserPreferenceAccess:true}};
   const list = Items => ({Items,TotalRecordCount:Items.length,StartIndex:0});
   const errors = [], requests=[];
+  let supportsHistory=true;
   page.on('pageerror', e => errors.push(e.message));
   try {
     await page.addInitScript({content:`(${installDesktopFixture.toString()})();(${installStremioFixture.toString()})(false);`});
@@ -73,7 +74,7 @@ export async function verifyAioRefractBrowser({ browser, origin, installDesktopF
       requests.push({path,search:url.search});
       let json;
       if(path==='/Users/Me')json=user;
-      else if(path==='/System/Info/Public')json={Id:'refract-fixture',ServerName:'AIO Refract fixture',aiostreams:{features:{history:1}}};
+      else if(path==='/System/Info/Public')json={Id:'refract-fixture',ServerName:'AIO Refract fixture',aiostreams:{features:supportsHistory?{history:1}:{}}};
       else if(path==='/UserViews')json=list([{Id:'fixture-view',Name:'Original series',CollectionType:'tvshows'}]);
       else if(path==='/Items'&&url.searchParams.get('Ids')===episode.Id)json=list([episode]);
       else if(path==='/Items/'+episode.Id)json=episode;
@@ -149,6 +150,18 @@ export async function verifyAioRefractBrowser({ browser, origin, installDesktopF
     assert.deepEqual(errors,[]);
     if(screenshotDir)await writeFile(join(screenshotDir,'aio-refract-native-fixture.json'),JSON.stringify(evidence,null,2));
     console.log('PASS: AIO explicit account link, hashed alternate-provider episode, single native receipt across transient status and record retries. Synthetic player/bridge only; no provider credentials or real media.');
+    if(await page.evaluate(()=>document.documentElement.dataset.edition==='kai')){
+      supportsHistory=false;
+      await page.goto(origin+'/#/');await page.reload();
+      await account.click();
+      await card.getByText(/This connected server does not advertise playback-history support/).waitFor();
+      assert.equal(await card.getByRole('button',{name:'Connect Refract',exact:true}).count(),0);
+      assert.equal(await card.getByRole('button',{name:'Link this server account',exact:true}).count(),0);
+      assert.equal(await page.evaluate(()=>window.__stremioFixture.refractProof.status.length),0,'unsupported server never starts native linking');
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-aio-refract-unsupported.png'),animations:'disabled'});
+      console.log('PASS Kai Refract remains discoverable with explicit unsupported-server explanation');
+    }
+
   } catch(error){
     console.error('AIO Refract fixture diagnostic',JSON.stringify({requests:requests.slice(-25),errors,proof:await page.evaluate(()=>window.__stremioFixture?.refractProof),page:await page.locator('body').innerText().then(x=>x.slice(0,1000))}));
     throw error;

@@ -25,6 +25,7 @@ import {
 import { canRefract } from '@/components/shell/glass-surface';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { currentHost } from '@/lib/hosts';
+import { kaiEdition } from '@/lib/edition';
 import { GlobalAppearanceSettings } from '@/components/shell/global-settings';
 import { focusOn, keyboardFocus } from '@/lib/input';
 import { SettingsCard, LocalWatchSettings } from './_components/settings-card';
@@ -59,6 +60,7 @@ export function ThemeSection() {
   );
   const [artGlass, setArtGlass] = useSetting(settings.theme.artGlass);
   const [surface, setSurface] = useSetting(settings.theme.glassSurface);
+  const [transparentSettings,setTransparentSettings] = useSetting(settings.theme.transparentSettings);
   const server = useServerInfo();
   const [draft, setDraft] = React.useState(css);
   const accent = colors.accent ?? DEFAULT_ACCENT;
@@ -212,6 +214,9 @@ export function ThemeSection() {
           />
         )}
       </SettingsCard>
+      {kaiEdition && currentHost().name==='desktop' && <SettingsCard name="settings-transparency" title={t`Settings surfaces`} holds="local">
+        <Switch side="right" label={t`Transparent settings`} help={t`Remove the background panels from the settings navigation and cards, and let the search field show the artwork. Controls and focus indicators remain visible.`} value={transparentSettings} onValueChange={setTransparentSettings}/>
+      </SettingsCard>}
       <SettingsCard name="css" title="CSS" holds="profile">
         {server.css && (
           <Switch

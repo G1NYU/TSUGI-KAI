@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro';
 import { Button } from '@aiostreams/ui/button';
 import { useSession } from '@/lib/jellyfin/session';
 import { useFeature } from '@/lib/jellyfin/server-info';
+import { kaiEdition } from '@/lib/edition';
 import { appBridge } from '@/lib/hosts/shell/bridge';
 import { AddonError, listAddonProfiles, refractServerStatus, refractServerLink, type RefractServerStatus } from '@/lib/hosts/shell/stremio';
 import { serverRefractScope } from '@/lib/playback/server-refract-identity';
@@ -24,7 +25,9 @@ function feedback(error:unknown):string{
  * hashed in the renderer, and no Refract key is copied to the server hub. */
 export function RefractServerSettings(){
   const {client,user}=useSession();
-  const available=useFeature('history')&&appBridge()?.platform==='windows'&&!!appBridge()?.stremioAddons;
+  const hasHistory=useFeature('history');
+  const nativeAvailable=appBridge()?.platform==='windows'&&!!appBridge()?.stremioAddons;
+  const available=hasHistory&&nativeAvailable;
   const [link,setLink]=React.useState<LinkState|null>(null);
   const [busy,setBusy]=React.useState(false);
   const [manage,setManage]=React.useState(false);
@@ -69,7 +72,9 @@ export function RefractServerSettings(){
     }catch(e){if(revision.current===request)setError(feedback(e));}
     finally{if(revision.current===request)setBusy(false);}
   }
-  if(!available)return null;
+  if(!available)return kaiEdition ? <SettingsCard name="refract-server" title={t`Refract tracking`} holds="local">
+    <p role="status" className="text-sm text-[--muted]">{nativeAvailable?<Trans>This connected server does not advertise playback-history support. Refract tracking needs that capability; no link or watch events will be sent.</Trans>:<Trans>Refract tracking requires the native Windows integration. It is not available in this environment.</Trans>}</p>
+  </SettingsCard> : null;
   const profileName=link?.profileName, username=link?.status.username;
   return <SettingsCard name="refract-server" title={t`Refract tracking`} holds="local"
     description={t`Connect Refract to your local profile. Only verified movies and episodes played in this app are tracked.`}>

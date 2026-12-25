@@ -572,6 +572,7 @@ export const settings = {
       }
     ),
     artGlass: device<boolean>('aiostreams-web-theme-art-glass', false),
+    transparentSettings: local(device<boolean>('tsugi-kai-transparent-settings-v1', false)),
   },
   playback: {
     // The same toggle drives all three desktop Watch destinations. Without

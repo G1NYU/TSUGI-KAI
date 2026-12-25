@@ -988,11 +988,84 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-aio-refract-setup-${width}.png`),animations:'disabled'});
           await refract.getByRole('button',{name:'Hide connection setup',exact:true}).click();
           await noHorizontalOverflow(`Kai Refract account ${width}`);
+          assert.ok(await account.getByText('Refract tracking',{exact:true}).isVisible());
+          const legacyCalls=await page.evaluate(()=>window.__stremioFixture.calls.filter(call=>['catalog','stream','watch-history','watch-setup-status'].includes(call.kind)||['catalog','stream','watch-history','watch-setup-status'].includes(call.action?.kind)));
+          assert.deepEqual(legacyCalls,[],'AIO primary flow cannot invoke retired standalone native Watch catalogue/history/playback/setup');
+          // Theme option is explicit, device-local and reversible. Recreate
+          // the maintainer's reported 1280×760 settings viewport and compact.
+          const originalViewport=page.viewportSize();
+          if(width>=1024)await page.setViewportSize({width:1280,height:760});
+          const measurePaint=locator=>locator.evaluate(el=>{const c=getComputedStyle(el);return {fill:c.backgroundColor,image:c.backgroundImage,rim:c.borderTopColor,shadow:c.boxShadow};});
+          const goSettings=async tab=>{
+            const back=settingsPage().getByRole('button',{name:'Back',exact:true});
+            if(await back.isVisible())await back.click();
+            if(tab){await settingsPage().locator(`[data-ui="settings-tab"][data-name="${tab}"]:visible`).click();await settingsPage().locator(`[data-ui="settings-panel"][data-name="${tab}"]:visible`).waitFor();}
+            else await settingsPage().getByRole('searchbox',{name:'Search settings'}).waitFor();
+          };
+          await goSettings('playback');
+          const baselineCard=settingsPage().locator('[data-ui="settings-card"][data-name="versions"]:visible');await baselineCard.waitFor();
+          await page.waitForTimeout(300);
+          const baselineBox=await baselineCard.boundingBox();
+          const baselinePaint=await measurePaint(baselineCard);assert.ok(baselinePaint.fill!=='rgba(0, 0, 0, 0)'||baselinePaint.image!=='none','default retains normal panel material');
+          await goSettings('theme');
+          const transparent=settingsPage().getByRole('switch',{name:'Transparent settings',exact:true});
+          try{await transparent.waitFor();}catch(e){console.error('TRANSPARENT SETTING DIAGNOSTIC',await settingsPage().innerText(),await page.evaluate(()=>location.hash));throw e;}assert.equal(await transparent.getAttribute('aria-checked'),'false');
+          await transparent.click();await settingsPage().locator('.tsugi-settings-transparent').waitFor();
+          await transparent.scrollIntoViewIfNeeded();
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-settings-transparency-toggle-${page.viewportSize().width}.png`),animations:'disabled'});
+          assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tsugi-kai-transparent-settings-v1'))),true);
+          await goSettings('playback');
+          await page.waitForTimeout(300);
+          const samePageBox=await baselineCard.boundingBox();
+          assert.ok(Math.abs(samePageBox.x-baselineBox.x)<2&&Math.abs(samePageBox.width-baselineBox.width)<2,`transparent surfaces retain column geometry ${JSON.stringify({baselineBox,samePageBox})}`);
+          await page.reload();
+          if(!(await settingsPage().isVisible())){
+            if(width>=600)await sidebar().locator('[data-name="settings"]').click();
+            else {await page.locator('[data-ui="mobile-nav"] button[aria-label="Account"]').click();await page.locator('[data-ui="account-menu"] [data-name="settings"]').click();}
+          }
+          await settingsPage().waitFor();
+          if(!(await settingsPage().locator('[data-ui="settings-panel"][data-name="playback"]:visible').isVisible()))await goSettings('playback');
+          const transparentRoot=settingsPage().locator('.tsugi-settings-transparent');await transparentRoot.waitFor();
+          const glassCard=transparentRoot.locator('[data-ui="settings-card"][data-name="versions"]:visible');await glassCard.waitFor();
+          await page.waitForTimeout(300);
+          const transparentBox=await glassCard.boundingBox();
+          const bodyPaint=await measurePaint(glassCard.locator('[data-ui="settings-card-body"]'));assert.equal(bodyPaint.fill,'rgba(0, 0, 0, 0)');assert.equal(bodyPaint.image,'none');
+          const paint=await measurePaint(glassCard);assert.equal(paint.fill,'rgba(0, 0, 0, 0)');assert.equal(paint.image,'none');assert.equal(paint.rim,'rgba(0, 0, 0, 0)');assert.equal(paint.shadow,'none');
+          await noHorizontalOverflow('transparent Playback settings');
+          if(screenshotDir) {
+            await page.screenshot({path:join(screenshotDir,`kai-settings-transparent-playback-${page.viewportSize().width}.png`),animations:'disabled'});
+            // A controlled background witness makes transmission visible instead
+            // of relying on the fixture server's neutral/no-art background.
+            const background=page.locator('[data-ui="page-background"]').first();
+            const existingStyle=await background.getAttribute('style');
+            await background.evaluate(el=>el.style.setProperty('background-image','radial-gradient(ellipse at 70% 8%, #50402b 0%, #27221b 56%, #110f0d 100%)','important'));
+            await page.screenshot({path:join(screenshotDir,`kai-settings-transparent-background-witness-${page.viewportSize().width}.png`),animations:'disabled'});
+            await background.evaluate((el,style)=>style===null?el.removeAttribute('style'):el.setAttribute('style',style),existingStyle);
+          }
+          if(width<1024)await goSettings('');
+          const group=transparentRoot.locator('[data-ui="settings-tab-group"]:visible').first();await group.waitFor();
+          const groupPaint=await measurePaint(group);assert.equal(groupPaint.fill,'rgba(0, 0, 0, 0)');assert.equal(groupPaint.image,'none');assert.equal(groupPaint.rim,'rgba(0, 0, 0, 0)');
+          const searchParent=transparentRoot.locator('[data-tsugi-search]:has(> [data-ui="settings-search"])');await searchParent.waitFor();
+          const searchPaint=await measurePaint(searchParent);const searchAlpha=await searchParent.evaluate(el=>{const c=document.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d');ctx.fillStyle=getComputedStyle(el).backgroundColor;ctx.fillRect(0,0,1,1);return ctx.getImageData(0,0,1,1).data[3]/255;});
+          assert.ok(searchAlpha>0&&searchAlpha<.3,JSON.stringify(searchPaint));assert.equal(searchPaint.image,'none');
+          assert.match(await transparentRoot.locator('[data-ui="settings-tab"][data-name="account"]').innerText(),width>=1024?/^Account$/:/Account & tracking/);
+          if(width>=1024){const selected=transparentRoot.locator('[data-ui="settings-tab"][data-name="playback"]');assert.equal(await selected.getAttribute('data-state'),'active');assert.match((await measurePaint(selected)).fill,/color\(srgb|rgba\(/);}
+          const cdp=await page.context().newCDPSession(page);
+          await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'}]});
+          assert.equal((await measurePaint(group)).fill,'rgba(0, 0, 0, 0)','explicit preference still applies with OS reduction');
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-settings-transparent-index-reduced-${page.viewportSize().width}.png`),animations:'disabled'});
+          const normalFill=await searchParent.evaluate(el=>getComputedStyle(el).getPropertyValue('--tsugi-search-fill').trim());
+          await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'forced-colors',value:'active'}]});
+          assert.notEqual(await searchParent.evaluate(el=>getComputedStyle(el).getPropertyValue('--tsugi-search-fill').trim()),normalFill,'forced colours restore the ordinary accessible materials');
+          await cdp.send('Emulation.setEmulatedMedia',{features:[]});await cdp.detach();
+          await goSettings('theme');await transparent.waitFor();assert.equal(await transparent.getAttribute('aria-checked'),'true');await transparent.click();
+          await transparentRoot.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>localStorage.getItem('tsugi-kai-transparent-settings-v1')),null);
+          await page.setViewportSize(originalViewport);
+          console.log('PASS Kai transparent settings option',JSON.stringify({width:width>=1024?1280:width,baselineBox,samePageBox,transparentBox,paint,bodyPaint,groupPaint,searchAlpha,persisted:true,forcedColors:true}));
           if(width>=600)await sidebar().locator('[data-name="home"]').click();
           else await page.locator('[data-ui="mobile-nav"] button[data-name="home"]').click();
           await home().waitFor();
-          const legacyCalls=await page.evaluate(()=>window.__stremioFixture.calls.filter(call=>['catalog','stream','watch-history','watch-setup-status'].includes(call.kind)||['catalog','stream','watch-history','watch-setup-status'].includes(call.action?.kind)));
-          assert.deepEqual(legacyCalls,[],'AIO primary flow cannot invoke retired standalone native Watch catalogue/history/playback/setup');
+
           console.log('Kai AIO Home, imported rows, exact details, settings',JSON.stringify({width,title:header,search:searchBox,spacing,font:settingsFont}));
         }
       }

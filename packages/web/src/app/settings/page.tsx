@@ -36,6 +36,7 @@ import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { currentHost } from '@/lib/hosts';
+import { kaiEdition } from '@/lib/edition';
 import { shellHost } from '@/lib/hosts/shell';
 import { navigate, to } from '@/lib/paths';
 import { pageOpening } from '@/lib/page-open';
@@ -44,7 +45,7 @@ import { BackButton } from '@/components/back-button';
 import { PageBody } from '@/components/shell/page';
 import { useSession } from '@/lib/jellyfin/session';
 import type { AiostreamsUser, WebActivity } from '@/lib/jellyfin/types';
-import { SettingsLayer, useLayer } from '@/lib/settings';
+import { SettingsLayer, useLayer, settings, useSetting } from '@/lib/settings';
 import { ShortcutSettings } from './_components/shortcut-settings';
 import {
   hasWords,
@@ -73,6 +74,7 @@ type Group = 'watching' | 'look' | 'app';
 interface Section {
   id: string;
   label: string;
+  navLabel?: string;
   description: string;
   icon: IconType;
   group: Group;
@@ -168,8 +170,9 @@ function sections(): Section[] {
         ]),
     {
       id: 'account',
-      label: t`Account`,
-      description: t`Who you are signed in as`,
+      label: kaiEdition ? t`Account & tracking` : t`Account`,
+      navLabel: t`Account`,
+      description: kaiEdition ? t`Your account and Refract tracking` : t`Who you are signed in as`,
       icon: LuUser,
       group: 'app' as const,
       Content: AccountSection,
@@ -384,6 +387,7 @@ function DonateButton({ onClick, align = 'center' }: { onClick(): void; align?: 
 }
 
 interface SettingsProps {
+  transparent?: boolean;
   all: Section[];
   query: string;
   words: readonly string[];
@@ -395,6 +399,7 @@ interface SettingsProps {
 }
 
 function NarrowSettings({
+  transparent,
   all,
   picked,
   query,
@@ -409,7 +414,7 @@ function NarrowSettings({
   const [slidIn] = React.useState(pageOpening);
   if (picked)
     return (
-      <PageBody className="tsugi-settings-surface tsugi-hub-settings">
+      <PageBody className={cn("tsugi-settings-surface tsugi-hub-settings",transparent&&"tsugi-settings-transparent")}>
         <div
           data-ui="settings-panel"
           data-name={picked.id}
@@ -430,7 +435,7 @@ function NarrowSettings({
       </PageBody>
     );
   return (
-    <PageBody className="tsugi-settings-surface tsugi-hub-settings">
+    <PageBody className={cn("tsugi-settings-surface tsugi-hub-settings",transparent&&"tsugi-settings-transparent")}>
       <h1 data-ui="page-title" className="text-3xl font-bold">
         <Trans>Settings</Trans>
       </h1>
@@ -482,6 +487,7 @@ function NarrowSettings({
 }
 
 function WideSettings({
+  transparent,
   all,
   active,
   query,
@@ -524,7 +530,7 @@ function WideSettings({
   };
 
   return (
-    <PageBody className="tsugi-settings-surface tsugi-hub-settings">
+    <PageBody className={cn("tsugi-settings-surface tsugi-hub-settings",transparent&&"tsugi-settings-transparent")}>
       {desktop ? (
         <header className="tsugi-aio-settings-header">
           <h1 data-ui="page-title" className="text-3xl font-bold"><Trans>Settings</Trans></h1>
@@ -591,7 +597,7 @@ function WideSettings({
                     }}
                   >
                     <s.icon className="me-3 text-xl transition-transform duration-200 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
-                    {s.label}
+                    {s.navLabel ?? s.label}
                   </TabsTrigger>
                 ))}
               </Card>
@@ -690,6 +696,7 @@ function WhoseField({
 
 export function SettingsPage({ tab, who }: { tab: string; who: string }) {
   const { client } = useSession();
+  const [transparent] = useSetting(settings.theme.transparentSettings);
   const whose = useWhose(who);
   const layer = useLayer(client, whose.target);
   const all = React.useMemo(sections, []);
@@ -709,6 +716,7 @@ export function SettingsPage({ tab, who }: { tab: string; who: string }) {
   const picked = shown.find((s) => s.id === tab);
   const target = whose.target?.userId;
   const shared = {
+    transparent:kaiEdition&&currentHost().name==='desktop'&&transparent,
     all: shown,
     query,
     words,
