@@ -109,7 +109,7 @@ const
 var
   PinnedBundleFiles: array of TFileStream;
   BundleDecision: array[0..3] of Integer;
-  SetupProgress, SetupStageLabel: TNewStaticText;
+  SetupProgress, SetupStageLabel, SetupFilename: TNewStaticText;
   SetupPill: TPanel;
   SetupTrack, SetupTetris: TBitmapImage;
   SetupTetrisFrames: TStringList;
@@ -492,18 +492,31 @@ begin
   end;
   { Give the real status and filename their own rows. Long names are shortened
     using the font's measured width rather than clipped into the next control. }
+  WizardForm.StatusLabel.AutoSize := False;
   WizardForm.StatusLabel.Top := ScaleY(20);
   WizardForm.StatusLabel.Height := ScaleY(20);
-  WizardForm.FilenameLabel.Top := WizardForm.StatusLabel.Top + WizardForm.StatusLabel.Height + ScaleY(4);
-  WizardForm.FilenameLabel.Height := ScaleY(20);
-  WizardForm.FilenameLabel.ShowHint := True;
+  { Inno writes raw file names to its internal label asynchronously. Keep it
+    as the source, not the visible control, so unshortened paths never flash. }
+  SetupFilename := TNewStaticText.Create(WizardForm);
+  SetupFilename.Parent := WizardForm.InstallingPage;
+  SetupFilename.AutoSize := False;
+  SetupFilename.WordWrap := False;
+  SetupFilename.ShowAccelChar := False;
+  SetupFilename.Font.Assign(WizardForm.FilenameLabel.Font);
+  SetupFilename.SetBounds(WizardForm.FilenameLabel.Left,
+    WizardForm.StatusLabel.Top + WizardForm.StatusLabel.Height + ScaleY(4),
+    WizardForm.FilenameLabel.Width, ScaleY(20));
+  SetupFilename.ShowHint := True;
+  SetupFilename.Caption := '';
+  WizardForm.FilenameLabel.Visible := False;
+  LastSetupFilename := '';
   SetupTrack := TBitmapImage.Create(WizardForm);
   SetupTrack.Parent := WizardForm.InstallingPage;
   SetupTrack.AutoSize := False;
   SetupTrack.Stretch := False;
   SetupTrack.BackColor := SetupCanvasColor;
   SetupTrack.SetBounds(WizardForm.ProgressGauge.Left,
-    WizardForm.FilenameLabel.Top + WizardForm.FilenameLabel.Height + ScaleY(58),
+    SetupFilename.Top + SetupFilename.Height + ScaleY(58),
     WizardForm.ProgressGauge.Width, ScaleY(10));
   SetupPill := TPanel.Create(WizardForm);
   SetupPill.Parent := WizardForm.InstallingPage;
@@ -562,20 +575,43 @@ begin
   AddSetupProgress;
 end;
 
+procedure UpdateSetupFilename;
+var
+  Filename, Display: String;
+  Available: Integer;
+begin
+  if not Assigned(SetupFilename) or not Assigned(SetupTrack) then Exit;
+  { The engine owns the source caption; our fixed-width label only receives a
+    measured, safe display value. Keep the actual full path as the tooltip. }
+  WizardForm.FilenameLabel.Visible := False;
+  Filename := WizardForm.FilenameLabel.Caption;
+  if Filename = LastSetupFilename then Exit;
+  LastSetupFilename := Filename;
+  SetupFilename.Hint := Filename;
+  Available := SetupFilename.Width - ScaleX(12);
+  if Available < 1 then begin SetupFilename.Caption := ''; Exit; end;
+  Display := MinimizePathName(Filename, SetupFilename.Font, Available);
+  SetupTrack.Bitmap.Canvas.Font.Assign(SetupFilename.Font);
+  if SetupTrack.Bitmap.Canvas.TextWidth(Display) > Available then begin
+    { Rare font/measurement disagreement: keep a measured suffix, never clip. }
+    Display := ExtractFileName(Filename);
+    while (Length(Display) > 0) and (SetupTrack.Bitmap.Canvas.TextWidth('...' + Display) > Available) do
+      Delete(Display, 1, 1);
+    if SetupTrack.Bitmap.Canvas.TextWidth('...' + Display) <= Available then
+      Display := '...' + Display
+    else Display := '';
+  end;
+  SetupFilename.Caption := Display;
+end;
+
 procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
 var
   Percent: Integer;
-  Filename: String;
 begin
   if Assigned(SetupClose) then
     SetupClose.Enabled := WizardForm.CancelButton.Visible and WizardForm.CancelButton.Enabled;
   if Assigned(SetupTrack) and not SetupDone and (MaxProgress > 0) then begin
-    Filename := WizardForm.FilenameLabel.Caption;
-    if Filename <> LastSetupFilename then begin
-      WizardForm.FilenameLabel.Hint := Filename;
-      LastSetupFilename := MinimizePathName(Filename, WizardForm.FilenameLabel.Font, WizardForm.FilenameLabel.Width);
-      WizardForm.FilenameLabel.Caption := LastSetupFilename;
-    end;
+    UpdateSetupFilename;
     Percent := Round(100.0 * CurProgress / MaxProgress);
     if Percent < 0 then Percent := 0;
     if Percent > 100 then Percent := 100;

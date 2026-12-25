@@ -172,7 +172,7 @@ function Save-InstallerEvidence($wizard,$controls,$percent) {
     Assert ($status.Bounds.Top -gt $desc.Bottom -and $filename.Bounds.Top -ge $status.Bounds.Bottom+[Math]::Round(3*$scale) -and $pill.Top -ge $filename.Bounds.Bottom+[Math]::Round(8*$scale)) 'Installer status/path/capsule overlap.'
     foreach ($row in $rows) {
         $textBounds=[KaiSetupVisual]::TextBounds($row,$false)
-        Assert ($row.Bounds.Height -ge $textBounds.Height -and $row.Bounds.Width -ge $textBounds.Width) 'Installer status or filename is clipped.'
+        Assert ($row.Bounds.Height -ge $textBounds.Height -and $row.Bounds.Width -ge $textBounds.Width) "Installer status or filename is clipped: '$($row.Text)' bounds=$($row.Bounds.Width)x$($row.Bounds.Height), measured=$($textBounds.Width)x$($textBounds.Height)."
     }
     $trackLeft=$stage.Bounds.Left;$trackWidth=$stage.Bounds.Width
     # The bitmap is non-windowed; its actual painted rectangle lies between
