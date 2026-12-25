@@ -23,7 +23,7 @@ export function ExpressiveSliderMaterial({ min, max, value, step, spectrum, tool
     <span className="tsugi-slider-segment tsugi-slider-segment-active"/>
     <span className="tsugi-slider-segment tsugi-slider-segment-inactive"><span className="tsugi-slider-limit"/></span>
     {ticks.length > 0 && <span className="tsugi-slider-ticks">{ticks.map(({ at, active }) => <i key={at} data-active={active || undefined} style={{ '--tick-position': `${at * 100}%` } as React.CSSProperties}/>)}</span>}
-    <span className="tsugi-slider-handle"/>
+    <span className="tsugi-slider-handle-anchor"><span className="tsugi-slider-handle"/></span>
     {tooltip && <span className="tsugi-slider-tooltip">{tooltipLabel ?? String(value)}</span>}
   </span>;
 }

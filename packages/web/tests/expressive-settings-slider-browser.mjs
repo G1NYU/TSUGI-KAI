@@ -106,7 +106,24 @@ export async function verifyExpressiveSettingsSlidersBrowser({browser,origin,ins
       await page.mouse.move(geometry.material.x+geometry.material.w/2,geometry.material.y+4);await page.mouse.down();await page.waitForTimeout(380);
       geometry=await measure(poster);assert.equal(geometry.value,2);assert.ok(Math.abs(geometry.handle.w-2)<.3,JSON.stringify(geometry));if(geometry.root.w>180){assert.equal(geometry.tooltip,'1');assert.equal(geometry.tooltipHeight,24);}assert.equal(geometry.outlineStyle,'none');await photo('poster-drag');
       await page.mouse.up();await page.waitForTimeout(300);geometry=await measure(poster);assert.equal(geometry.handle.w,3);assert.equal(geometry.handle.h,geometry.root.w>180?24:20);
-      await poster.evaluate(el=>el.closest('[data-ui=settings-slider]').dir='rtl');
+      // Measure every frame during the direction flip, not just the settled
+      // endpoint: logical margin transitions used to drift from the anchor.
+      await poster.press('Home');
+      const flipSamples=await poster.evaluate(async el=>{
+        const w=el.closest('[data-ui=settings-slider]'),m=w.querySelector('.tsugi-slider-material'),h=m.querySelector('.tsugi-slider-handle');
+        const offsets=[];
+        const sample=()=>{
+          const material=m.getBoundingClientRect(),handle=h.getBoundingClientRect();
+          const fraction=(Number(el.value)-Number(el.min))/(Number(el.max)-Number(el.min));
+          const center=getComputedStyle(m).direction==='rtl'?material.right-fraction*material.width:material.left+fraction*material.width;
+          offsets.push(Math.abs(handle.left+handle.width/2-center));
+        };
+        w.dir='rtl';sample();
+        const started=performance.now();
+        do {await new Promise(resolve=>requestAnimationFrame(resolve));sample();} while(performance.now()-started<280);
+        return offsets;
+      });
+      assert.ok(flipSamples.every(offset=>offset<=1),'thumb remains anchored across RTL transition: '+JSON.stringify(flipSamples));
       await poster.press('Home');geometry=await measure(poster);assert.equal(geometry.dir,'rtl');assert.equal(geometry.value,0);
       await poster.press('End');geometry=await measure(poster);assert.equal(geometry.value,4);
       await poster.evaluate(el=>el.closest('[data-ui=settings-slider]').removeAttribute('dir'));

@@ -53,7 +53,12 @@
 .tsugi-slider-ticks{position:absolute;inset:0;mask-image:linear-gradient(var(--slider-direction),#000 0 max(0px,calc(var(--slider-percent) - var(--tsugi-slider-gap))),transparent max(0px,calc(var(--slider-percent) - var(--tsugi-slider-gap))) min(100%,calc(var(--slider-percent) + var(--tsugi-slider-gap))),#000 min(100%,calc(var(--slider-percent) + var(--tsugi-slider-gap))) 100%);}
 .tsugi-slider-ticks i{position:absolute;inset-inline-start:clamp(4px,var(--tick-position),calc(100% - 4px));margin-inline-start:-2px;inset-block-start:50%;translate:0 -50%;width:4px;height:4px;border-radius:50%;background:color-mix(in srgb,var(--slider-accent) 40%,transparent)}
 .tsugi-slider-ticks i[data-active]{background:var(--slider-on-accent)}
-.tsugi-slider-handle{position:absolute;inset-inline-start:var(--slider-percent);inset-block-start:50%;translate:0 -50%;margin-inline-start:calc(var(--slider-handle-width) / -2);width:var(--slider-handle-width);height:var(--slider-handle-height);border-radius:999px;background:var(--slider-accent);z-index:3;transition:width 250ms cubic-bezier(.2,0,0,1),margin-inline-start 250ms cubic-bezier(.2,0,0,1)}
+/* A zero-width logical anchor moves immediately with value and direction.
+   Grid centers the actual animated handle at every width, including while
+   RTL flips. Never transition logical margins: their physical side changes
+   before the transition completes and briefly miscenters the thumb. */
+.tsugi-slider-handle-anchor{position:absolute;inset-inline-start:var(--slider-percent);inset-block-start:50%;translate:0 -50%;display:grid;grid-template-columns:0px;place-items:center;width:0;height:var(--slider-handle-height);z-index:3}
+.tsugi-slider-handle{position:relative;width:var(--slider-handle-width);height:var(--slider-handle-height);border-radius:999px;background:var(--slider-accent);transition:width 250ms cubic-bezier(.2,0,0,1)}
 .tsugi-expressive-slider:active .tsugi-slider-handle{transition-duration:100ms;transition-timing-function:linear}
 .tsugi-slider-handle::before{content:'';position:absolute;inset-block-start:50%;left:50%;width:24px;height:24px;translate:-50% -50%;border-radius:50%;background:var(--slider-accent);opacity:0;scale:.5;transition:opacity 200ms,scale 200ms;z-index:-1}
 .tsugi-expressive-slider:hover .tsugi-slider-handle::before,.tsugi-expressive-slider:focus-within .tsugi-slider-handle::before{opacity:.08;scale:1}

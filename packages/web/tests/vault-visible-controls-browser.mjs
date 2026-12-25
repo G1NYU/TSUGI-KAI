@@ -657,6 +657,10 @@ export async function verifyVaultFolderBrowser({browser,origin,installDesktopFix
       const vault=page.locator('[data-page="vault"]'),deck=vault.locator('[data-ui="glass-folder-deck"]');
       const pending=deck.locator('[data-folder="queued"]'), done=deck.locator('[data-folder="done"]');
       await pending.waitFor();
+      // The exit splash temporarily fixes and clips #root; scroll/focus before
+      // its removal may be lost even after the underlying DOM is visible.
+      await page.locator('#splash').waitFor({state:'detached'});
+      await page.locator('#root:not([data-arriving])').waitFor({state:'attached'});
       assert.equal(await deck.locator('[data-folder="active"]').getAttribute('data-count'),'1');
       assert.equal(await pending.getAttribute('data-count'),'2');
       assert.equal(await done.getAttribute('data-count'),'1');

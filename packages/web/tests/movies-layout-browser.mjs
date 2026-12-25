@@ -805,6 +805,19 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
       });
       const evidence=[];
       for (const [width,height] of [[2560,1440],kaiAioCohesion?[440,900]:[390,844]]) {
+        if(kaiAioCohesion){
+          // The app intentionally scales its complete root during the splash
+          // handoff. Test resize on the settled application, not that launch
+          // presentation (including after a settings reload between widths).
+          // Retain every subsequent animation-frame edge check.
+          const arrival = await page.locator('#root').evaluate(node=>({
+            arriving:node.hasAttribute('data-arriving'),transform:getComputedStyle(node).transform,
+          }));
+          console.log('Kai Home launch presentation before resize',width,JSON.stringify(arrival));
+          await page.locator('#splash').waitFor({state:'detached'});
+          await page.locator('#root:not([data-arriving])').waitFor({state:'attached'});
+          assert.equal(await page.locator('#root').evaluate(node=>getComputedStyle(node).transform),'none','ready app no longer has the splash transform');
+        }
         await page.setViewportSize({width,height});
         const prefix=kaiAioCohesion?'kai-':'';
         if(kaiAioCohesion){
@@ -814,7 +827,21 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
             for(let i=0;i<24;i++){
               await new Promise(resolve=>requestAnimationFrame(resolve));
               const art=node.querySelector('[data-slide="0"] [data-ui="backdrop-frame"]');
-              if(art)frames.push({right:art.getBoundingClientRect().right,width:innerWidth});
+              if(art){
+                const right=art.getBoundingClientRect().right;
+                const frame={right,width:innerWidth};
+                if(Math.abs(right-innerWidth)>1&&!frames.some(previous=>previous.chain)){
+                  frame.chain=[];
+                  for(let el=art;el;el=el.parentElement){
+                    const b=el.getBoundingClientRect(),c=getComputedStyle(el);
+                    frame.chain.push({ui:el.getAttribute('data-ui'),page:el.getAttribute('data-page'),
+                      classes:el.className.toString().slice(0,180),left:b.left,right:b.right,width:b.width,
+                      cssWidth:c.width,scale:c.scale,transform:c.transform,animation:c.animationName,transition:c.transitionProperty,
+                      padding:c.paddingInlineStart,margin:c.marginInlineStart,sideBar:c.getPropertyValue('--side-bar')});
+                  }
+                }
+                frames.push(frame);
+              }
             }
             return frames;
           });
