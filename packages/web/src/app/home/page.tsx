@@ -197,7 +197,7 @@ export function HomePage() {
     </>
   );
 
-  const quickSearch = isKaiHome && typeof appearanceProfile==='string' ? <AppearanceTools kai profile={appearanceProfile} onSearch={query=>navigate(to.search(query),{keepScroll:true})}/> : undefined;
+  const quickSearch = isKaiHome && typeof appearanceProfile==='string' ? <AppearanceTools kai profile={appearanceProfile}/> : undefined;
 
   // Without catalogs the pinned hero would stand empty over the message.
   if (follow && !noCatalogs)

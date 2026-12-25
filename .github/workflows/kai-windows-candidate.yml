@@ -1,14 +1,14 @@
-name: TSUGI Kai v1.0.1 Windows candidate
+name: TSUGI Kai v1.0.2 Windows candidate
 on:
   push:
-    branches: [research/kai-v1.0.1-candidate]
+    branches: [research/kai-v1.0.2-candidate]
 permissions:
   contents: read
 concurrency:
   group: kai-candidate-${{ github.ref }}
-  cancel-in-progress: ${{ (github.event.head_commit.message == 'Build TSUGI Kai v1.0.1 Windows candidate [package kai]' || github.event.head_commit.message == 'Build TSUGI Kai v1.0.1 Windows release [package kai release]') }}
+  cancel-in-progress: ${{ (github.event.head_commit.message == 'Build TSUGI Kai v1.0.2 Windows candidate [package kai]' || github.event.head_commit.message == 'Build TSUGI Kai v1.0.2 Windows release [package kai release]') }}
 env:
-  KAI_VERSION: '1.0.1'
+  KAI_VERSION: '1.0.2'
   TSUGI_EDITION: 'kai'
   TSUGI_READER_WEBVIEW_TRIAL: '1'
   TSUGI_MEDIA_PLANNER_PREVIEW: '1'
@@ -18,7 +18,7 @@ env:
 
 jobs:
   gate:
-    if: github.repository == 'G1NYU/TSUGI-KAI' && (github.event.head_commit.message == 'Build TSUGI Kai v1.0.1 Windows candidate [package kai]' || github.event.head_commit.message == 'Build TSUGI Kai v1.0.1 Windows release [package kai release]')
+    if: github.repository == 'G1NYU/TSUGI-KAI' && (github.event.head_commit.message == 'Build TSUGI Kai v1.0.2 Windows candidate [package kai]' || github.event.head_commit.message == 'Build TSUGI Kai v1.0.2 Windows release [package kai release]')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -65,7 +65,7 @@ jobs:
           export TSUGI_READER_ORIGIN=http://127.0.0.1:4179
           export TSUGI_READER_PLAYWRIGHT="$RUNNER_TEMP/kai-browser/node_modules/playwright/index.mjs"
           export TSUGI_DESIGN_SCREENSHOTS="$RUNNER_TEMP/kai-release-previews"
-          export TSUGI_BROWSER_VERIFIERS=verifyKaiEdition,verifyKaiImportedWatchRows,verifyKaiAioCohesionBrowser,verifyKaiRetainedHubs,verifyKaiEditorialCalendar,verifyAioRefractBrowser,verifyMusicPlayerLayoutBrowser,verifyReaderHeroBrowser,verifyReaderDownloadsBrowser,verifyMusicSettingsDrawerDensityBrowser,verifyReaderSetupBrowser,verifyKaiAioWorkspaceHandoff,verifyKaiHeroVisualBrowser,verifyKaiVersionSelectorAio,verifyKaiVersionSelectorStock,verifyKaiItemActionsMenu,verifyKaiEpisodeBadgesBrowser,verifyKaiVaultGlassSearch,verifyKaiDockedScroll
+          export TSUGI_BROWSER_VERIFIERS=verifyKaiEdition,verifyKaiImportedWatchRows,verifyKaiAioCohesionBrowser,verifyKaiRetainedHubs,verifyKaiEditorialCalendar,verifyAioRefractBrowser,verifyMusicPlayerLayoutBrowser,verifyReaderHeroBrowser,verifyReaderDownloadsBrowser,verifyMusicSettingsDrawerDensityBrowser,verifyReaderSetupBrowser,verifyKaiAioWorkspaceHandoff,verifyKaiHeroVisualBrowser,verifyKaiVersionSelectorAio,verifyKaiVersionSelectorStock,verifyKaiItemActionsMenu,verifyKaiEpisodeBadgesBrowser,verifyKaiVaultGlassSearch,verifyKaiDockedScroll,verifyTsugiUpdaterBrowser
           node packages/web/tests/reader-browser-smoke.mjs
       - uses: actions/upload-artifact@v7
         with:
@@ -281,15 +281,31 @@ jobs:
           if ($bootstrap.ExitCode -ne 0) { throw 'Inno installation failed' }
           ./packages/desktop/scripts/build-tsugi-installer.ps1 -PortableZip $zip -OutputDir installer-output -Compiler (Join-Path $compiler 'ISCC.exe') -Version $env:KAI_VERSION
           $setup = 'installer-output/Tsugi-Kai-windows-x64-setup.exe'
+          ./packages/desktop/scripts/test-kai-installer-visual.ps1 -Installer $setup -EvidenceDir kai-installer-visual-evidence
+          New-Item -ItemType Directory -Force -Path installer-output/native-visual | Out-Null
+          Copy-Item -LiteralPath 'kai-installer-visual-evidence/INSTALLER-VISUAL-INFO.json','kai-installer-visual-evidence/kai-installer-actual-installing.png' -Destination installer-output/native-visual
           ./packages/desktop/scripts/test-tsugi-installer.ps1 -Installer $setup -PortableZip $zip -Version $env:KAI_VERSION
           ./packages/desktop/scripts/test-tsugi-installer.ps1 -Installer $setup -PortableZip $zip -Version $env:KAI_VERSION -AllUsers
-          ./packages/desktop/scripts/test-kai-native-launch.ps1 -PortableZip $zip -EvidenceDir installer-output/native-launch
+          # Validate a real cross-version migration separately; retain both
+          # fresh-install/same-version protection paths above.
+          $previous = Join-Path $env:RUNNER_TEMP 'Tsugi-Kai-v1.0.1-setup.exe'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/G1NYU/TSUGI-KAI/releases/download/v1.0.1/Tsugi-Kai-windows-x64-setup.exe' -OutFile $previous
+          if ((Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'b29cd59c7d2793680cef1bd30bf70b18fb3e16c1384cb142b918d17b7822f326') { throw 'Previous published installer checksum mismatch' }
+          ./packages/desktop/scripts/test-tsugi-installer.ps1 -Installer $setup -PortableZip $zip -Version $env:KAI_VERSION -PreviousInstaller $previous -PreviousVersion '1.0.1'
+          ./packages/desktop/scripts/test-kai-native-launch.ps1 -PortableZip $zip -Version $env:KAI_VERSION -EvidenceDir installer-output/native-launch
           Copy-Item -LiteralPath $zip -Destination installer-output
           $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$zipHash  Tsugi-Kai-windows-x64.zip" | Add-Content -LiteralPath installer-output/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
-          name: kai-v1.0.1-verified-windows-x64
+          name: kai-installer-visual-evidence
+          path: kai-installer-visual-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kai-v1.0.2-verified-windows-x64
           path: installer-output/
           if-no-files-found: error
           retention-days: 14
@@ -297,7 +313,7 @@ jobs:
   # The release marker is deliberately distinct from ordinary test candidates.
   # Only the exact validated package from this workflow can become a release.
   publish:
-    if: github.repository == 'G1NYU/TSUGI-KAI' && github.event.head_commit.message == 'Build TSUGI Kai v1.0.1 Windows release [package kai release]'
+    if: github.repository == 'G1NYU/TSUGI-KAI' && github.event.head_commit.message == 'Build TSUGI Kai v1.0.2 Windows release [package kai release]'
     needs: [gate, web, media-tools, native, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -309,7 +325,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v5
         with:
-          name: kai-v1.0.1-verified-windows-x64
+          name: kai-v1.0.2-verified-windows-x64
           path: verified-release
       - name: Validate release assets and publish the exact Kai tag
         env:
@@ -318,7 +334,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           tag="v$KAI_VERSION"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/research/kai-v1.0.1-candidate" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/research/kai-v1.0.2-candidate" --jq .object.sha)" = "$GITHUB_SHA"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
             echo "Release or tag already exists; refusing to overwrite $tag" >&2
             exit 1
@@ -335,11 +351,15 @@ jobs:
           info=json.loads((root/'native-launch/NATIVE-LAUNCH-INFO.json').read_text(encoding='utf-8-sig'))
           assert info['sourceCommit']==os.environ['GITHUB_SHA'] and info['edition']=='kai' and info['releaseVersion']==os.environ['KAI_VERSION']
           assert info['visibleNativeWindow'] and info['freshPortableProfile'] and info['payloadSha256']==sums['Tsugi-Kai-windows-x64.zip']
+          visual=json.loads((root/'native-visual/INSTALLER-VISUAL-INFO.json').read_text(encoding='utf-8-sig'))
+          assert visual['sourceCommit']==os.environ['GITHUB_SHA'] and visual['installerSha256']==sums['Tsugi-Kai-windows-x64-setup.exe']
+          assert visual['actualInteractiveInstaller'] and visual['dpi']>=96 and 25<=visual['percent']<=85
+          assert visual['screenshot']=='kai-installer-actual-installing.png' and (root/'native-visual'/visual['screenshot']).is_file()
           PYTHON
           notes="$RUNNER_TEMP/kai-release.md"
-          cp docs/releases/v1.0.1-kai.md "$notes"
+          cp docs/releases/v1.0.2-kai.md "$notes"
           printf '\n## Verified candidate\n\n- [Exact CI run](https://github.com/%s/actions/runs/%s)\n- Source: `%s`\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_SHA" >> "$notes"
-          assets=(verified-release/Tsugi-Kai-windows-x64-setup.exe verified-release/Tsugi-Kai-windows-x64.zip verified-release/SHA256SUMS.txt verified-release/native-launch/NATIVE-LAUNCH-INFO.json)
+          assets=(verified-release/Tsugi-Kai-windows-x64-setup.exe verified-release/Tsugi-Kai-windows-x64.zip verified-release/SHA256SUMS.txt verified-release/native-launch/NATIVE-LAUNCH-INFO.json verified-release/native-visual/INSTALLER-VISUAL-INFO.json verified-release/native-visual/kai-installer-actual-installing.png)
           if test -f verified-release/native-launch/kai-native-first-launch.png; then assets+=(verified-release/native-launch/kai-native-first-launch.png); fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "TSUGI Kai $tag" --notes-file "$notes" --draft "${assets[@]}"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish,assets > "$RUNNER_TEMP/kai-release-metadata.json"
@@ -351,6 +371,6 @@ jobs:
           observed={a['name']:a['size'] for a in meta['assets']}
           assert observed==expected, (observed,expected)
           PYTHON
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/research/kai-v1.0.1-candidate" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/research/kai-v1.0.2-candidate" --jq .object.sha)" = "$GITHUB_SHA"
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,url,tagName

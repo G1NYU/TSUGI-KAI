@@ -46,6 +46,17 @@ export function parseTsugiRelease(value:unknown):TsugiRelease {
   return row as TsugiRelease;
 }
 
+/** Release notes may link only to this edition's own GitHub repository. */
+export function safeTsugiReleaseNotesLink(href:string){
+  try{
+    const url=new URL(href);
+    const repository=new URL(TSUGI_RELEASES);
+    const repoPrefix=repository.pathname.slice(0, -'releases'.length);
+    if(url.origin===repository.origin&&!url.username&&!url.password&&url.pathname.startsWith(repoPrefix))return url.href;
+  }catch{}
+  return '';
+}
+
 export function tsugiReleasePage(release:TsugiRelease){
   if(!TAG.test(release.latestTag))throw Error('release-tag');
   return TSUGI_RELEASES+'/tag/'+release.latestTag;

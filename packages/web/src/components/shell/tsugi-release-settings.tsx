@@ -8,7 +8,7 @@ import { useDesktopArea } from '@/lib/desktop-area';
 import {
   checkTsugiRelease,downloadTsugiUpdate,getTsugiReleaseSnapshot,getTsugiUpdateSnapshot,installTsugiUpdate,
   readTsugiAutoCheck,readTsugiInstalledBuild,subscribeTsugiRelease,subscribeTsugiUpdate,supportsTsugiReleaseCheck,supportsTsugiReleaseInstall,
-  tsugiReleasePage,TSUGI_RELEASES,type TsugiUpdate,writeTsugiAutoCheck,
+  safeTsugiReleaseNotesLink,tsugiReleasePage,TSUGI_RELEASES,type TsugiUpdate,writeTsugiAutoCheck,
 } from '@/lib/hosts/shell/tsugi-release';
 import './tsugi-release-settings.css';
 import { StagedProgressBar } from './staged-progress';
@@ -32,13 +32,6 @@ export function TsugiReleaseShortcut({className='',disabled=false}:{className?:s
 }
 
 const mib=(bytes:number)=>new Intl.NumberFormat(undefined,{maximumFractionDigits:1}).format(bytes/1048576);
-function safeNotesLink(href:string){
-  try {
-    const url=new URL(href);
-    if(url.origin==='https://github.com'&&!url.username&&!url.password&&url.pathname.startsWith('/G1NYU/TSUGI/'))return url.href;
-  } catch{}
-  return '';
-}
 function updateError(error:string){
   switch(error){
     case 'update-release-changed':return t`The release changed while downloading. Close this window and check for updates again.`;
@@ -173,7 +166,7 @@ export function TsugiReleaseSettings(){
       <details className="tsugi-release-disclosure">
         <summary><Trans>Release notes</Trans></summary>
         <div className="tsugi-release-notes">
-          {release.notes?<ReactMarkdown skipHtml disallowedElements={['img']} urlTransform={safeNotesLink}
+          {release.notes?<ReactMarkdown skipHtml disallowedElements={['img']} urlTransform={safeTsugiReleaseNotesLink}
             components={{a:({href,children})=>href?<a href={href} target="_blank" rel="noopener noreferrer">{children}</a>:<>{children}</>}}>
             {release.notes}
           </ReactMarkdown>:<p><Trans>No release notes provided.</Trans></p>}

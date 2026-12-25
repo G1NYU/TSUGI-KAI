@@ -407,23 +407,13 @@
   :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent [data-ui='settings-tab']:is([data-state='active'],[aria-current='page']) {
     background:color-mix(in srgb,var(--tsugi-ink) 12%,transparent)!important;
   }
-  /* The opt-in changes the actual grey/brand material, not the switch state,
-     thumb geometry, labels, warnings, focus, or control hit targets. */
+  /* Switch tracks use the shared Kai material regardless of this optional
+     container setting. Keep other settings actions translucent when opted in. */
   :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent {
     --tsugi-pill-finish:none;
     --tsugi-settings-control:color-mix(in srgb,var(--tsugi-ink) 12%,transparent);
     --tsugi-action-bg:var(--tsugi-settings-control);
     --tsugi-action-hover:color-mix(in srgb,var(--tsugi-ink) 18%,transparent);
-    --tsugi-switch-off:color-mix(in srgb,var(--tsugi-ink) 14%,transparent);
-    --tsugi-switch-rim:color-mix(in srgb,var(--tsugi-ink) 28%,transparent);
-  }
-  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent :is(.UI-Switch__root,input.tsugi-settings-switch) {
-    background:var(--tsugi-switch-off)!important;
-    border-color:var(--tsugi-switch-rim)!important;
-  }
-  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent :is(.UI-Switch__root[data-state='checked'],input.tsugi-settings-switch:checked) {
-    background:color-mix(in srgb,var(--tsugi-accent) 32%,transparent)!important;
-    border-color:color-mix(in srgb,var(--tsugi-accent) 70%,transparent)!important;
   }
   :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent :is(.UI-Button__root[data-intent='gray'],.UI-Button__root[data-intent='gray-outline'],.UI-Button__root[data-intent='gray-subtle'],.UI-Button__root[data-intent='white-outline'],.UI-Button__root[data-intent='white-subtle'],.UI-Select__root,.UI-Input__root,textarea) {
     background:var(--tsugi-settings-control)!important;

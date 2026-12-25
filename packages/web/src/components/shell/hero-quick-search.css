@@ -1,5 +1,4 @@
-/* Exactly the existing watch-quick expansion; Kai changes only the anchor and
-   the open material. No extra panel or dark strip is painted across the hero. */
+/* Kai opens the shared Spotlight directly; only the hero button lives here. */
 :root[data-edition='kai'][data-host='desktop'] .kai-hero-quick-tools {
   position:absolute; z-index:4;
   inset-block-start:calc(var(--tsugi-window-strip,36px) + 18px);
@@ -23,33 +22,12 @@
 }
 :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick > button:hover > svg {transform:scale(1.08)}
 :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick > button:active > svg {transform:scale(.88)}
-:root[data-edition='kai'] .kai-hero-quick-tools .watch-quick[data-open=true] {
-  border-radius:22px;
-  background-color:var(--aio-glass-fill);
-  background-image:var(--aio-glass-grain),var(--aio-glass-shine);
-  box-shadow:inset 0 0 0 1px var(--aio-glass-rim),inset 0 1px 0 rgb(255 255 255 / .12),0 12px 32px -12px rgb(0 0 0 / .7);
-  backdrop-filter:blur(24px) saturate(1.8);
-}
-:root[data-edition='kai'] .kai-hero-quick-tools .watch-quick input {
-  color:inherit; font:500 14px/1.35 var(--tsugi-font);
-}
-:root[data-edition='kai'] .kai-hero-quick-tools .watch-quick input::placeholder {color:#d9dde5;opacity:1}
-:root[data-edition='kai'] .kai-hero-quick-tools .watch-quick[data-open=true] input {
-  width:min(20vw,270px); padding-inline-end:12px;
-}
-:root[data-edition='kai']:not([data-pointer-focus]) .kai-hero-quick-tools .watch-quick:has(input:focus-visible) {
-  outline:2px solid var(--tsugi-field-focus);outline-offset:2px;
-}
-@media (max-width:850px) {
-  :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick[data-open=true] input {width:min(36vw,210px)}
-}
 @media (prefers-reduced-motion:reduce) {
   :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick > button > svg {transition:none;transform:none!important}
 }
-/* Kai hero search intentionally stays glass; forced colours still win. */
+/* Keep the trigger legible in forced colours. */
 @media (forced-colors:active) {
   :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick {color:CanvasText}
-  :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick[data-open=true] {background:Canvas;border:1px solid CanvasText;backdrop-filter:none}
 }
 
 /* Flat companion to the approved search button; the same native appearance sheet. */

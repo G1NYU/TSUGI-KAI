@@ -5,7 +5,7 @@ import { WatchIcon } from './watch-icons';
 import { defaults, useAppearance, type Appearance, type AppearanceProfile } from './watch-preferences';
 import { Segments } from './watch-motion';
 import { CompactSearch } from './search-controls';
-import { HeroQuickSearch } from './hero-quick-search';
+import { HeroQuickSearch, KaiHeroSearch } from './hero-quick-search';
 import { settings, useSetting } from '@/lib/settings';
 import { hasWords, searchWords } from '@/app/settings/_components/settings-card';
 import './watch-appearance.css';
@@ -83,7 +83,7 @@ function Preferences({profile,query,homeMatch,kai=false}:{profile:AppearanceProf
   </>;
 }
 
-export function AppearanceTools({profile,homeLayoutMount,kai=false,onSearch}:{profile:AppearanceProfile;homeLayoutMount?:(node:HTMLDivElement|null)=>void;kai?:boolean;onSearch?:(query:string,form:HTMLFormElement)=>void}){
+export function AppearanceTools({profile,homeLayoutMount,kai=false}:{profile:AppearanceProfile;homeLayoutMount?:(node:HTMLDivElement|null)=>void;kai?:boolean}){
   const dialog=React.useRef<HTMLDialogElement>(null);
   const [transparentSettings]=useSetting(settings.theme.transparentSettings);
   const [opened,setOpened]=React.useState(false);
@@ -97,9 +97,9 @@ export function AppearanceTools({profile,homeLayoutMount,kai=false,onSearch}:{pr
     dialog.current?.scrollTo({top:0,behavior:'instant'});
   }
   return <div className={kai?"watch-tools kai-hero-quick-tools":"watch-tools"} onPointerDown={kai?event=>event.stopPropagation():undefined}>
-    <HeroQuickSearch kai={kai} onSearch={onSearch??((query,form)=>{
+    {kai?<KaiHeroSearch/>:<HeroQuickSearch onSearch={(query,form)=>{
       form.closest('.tsugi-watch-hub')?.dispatchEvent(new CustomEvent('watch-search',{detail:query}));
-    })}/>
+    }}/>}
     <button type="button" data-ui={kai?'kai-home-appearance-trigger':undefined} aria-expanded={opened} aria-label={t`Appearance`} title={t`Appearance`} aria-haspopup="dialog" aria-controls={dialogId} onClick={()=>{setOpened(true);dialog.current?.showModal();dialog.current?.scrollTo(0,0);}}><WatchIcon name="SlidersHorizontal"/>{!kai&&<span><Trans>Appearance</Trans></span>}</button>
     <dialog ref={dialog} id={dialogId} className={'watch-panel tsugi-settings-surface'+(kai&&transparentSettings?' tsugi-settings-transparent':'')} aria-labelledby={headingId}
       style={kai?{'--tsugi-watch-art':"url('/design/watch/watch-hero.webp')"} as React.CSSProperties:undefined}

@@ -312,7 +312,7 @@
 
 @media (forced-colors:none) {
   :root[data-edition='kai'][data-host='desktop'] .watch-panel.tsugi-settings-transparent .tsugi-settings-section {background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-  :root[data-edition='kai'][data-host='desktop'] .watch-panel.tsugi-settings-transparent .seg {background:color-mix(in srgb,var(--tsugi-ink) 12%,transparent);box-shadow:none}
-  :root[data-edition='kai'][data-host='desktop'] .watch-panel.tsugi-settings-transparent .seg .glide {background:color-mix(in srgb,var(--tsugi-accent) 32%,transparent)}
-  :root[data-edition='kai'][data-host='desktop'] .watch-panel.tsugi-settings-transparent .seg button[aria-pressed='true'] {color:var(--tsugi-ink)}
+  :root[data-edition='kai'][data-host='desktop'] .watch-panel .seg {--tsugi-pill-finish:none;background:var(--tsugi-switch-off);box-shadow:none}
+  :root[data-edition='kai'][data-host='desktop'] .watch-panel .seg .glide {background:var(--tsugi-switch-on);border:1px solid var(--tsugi-switch-on-rim)}
+  :root[data-edition='kai'][data-host='desktop'] .watch-panel .seg button[aria-pressed='true'] {color:var(--tsugi-ink)}
 }

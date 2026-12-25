@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/G1NYU/TSUGI-KAI/releases/latest"><strong>Download Windows x64</strong></a> &nbsp;·&nbsp;
-  <a href="https://github.com/G1NYU/TSUGI-KAI/tree/research/kai-v1.0.0-candidate">Source</a> &nbsp;·&nbsp;
+  <a href="https://github.com/G1NYU/TSUGI-KAI/tree/research/kai-v1.0.2-candidate">Source</a> &nbsp;·&nbsp;
   <a href="https://github.com/G1NYU/TSUGI-KAI/issues">Issues</a> &nbsp;·&nbsp;
   <a href="LICENSE">AGPL-3.0</a>
 </p>

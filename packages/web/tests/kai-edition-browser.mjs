@@ -75,7 +75,44 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
       const home=page.locator('[data-page="home"]:not([inert])'),trigger=home.locator('[data-ui="kai-home-appearance-trigger"]'),panel=page.locator('dialog.watch-panel[open]');
       await trigger.waitFor();const triggerBox=await trigger.boundingBox();assert.ok(triggerBox.width>=44&&triggerBox.height>=44&&triggerBox.y>=36&&triggerBox.x+triggerBox.width<=width-4,JSON.stringify(triggerBox));
       await trigger.click();await panel.waitFor();assert.equal(await panel.getByRole('switch',{name:'Show Stremio catalogues'}).count(),0);
-      if(width===440){assert.ok(await panel.evaluate(el=>el.classList.contains('tsugi-settings-transparent')));const sw=panel.getByRole('switch',{name:'Focused Card'});const material=await sw.evaluate(el=>{const c=document.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d');const style=getComputedStyle(el);ctx.fillStyle=style.backgroundColor;ctx.fillRect(0,0,1,1);return {alpha:ctx.getImageData(0,0,1,1).data[3]/255,image:style.backgroundImage};});assert.ok(material.alpha<.2&&material.image==='none',JSON.stringify(material));}
+      assert.equal(await panel.evaluate(el=>el.classList.contains('tsugi-settings-transparent')),width===440);
+      // The material must be translucent in the ordinary (default) panel as
+      // well as in opt-in transparent settings. Check the actual track, not
+      // the surrounding card or a single manually enabled fixture.
+      const material=locator=>locator.evaluate(el=>{const c=document.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d');const style=getComputedStyle(el);ctx.fillStyle=style.backgroundColor;ctx.fillRect(0,0,1,1);return {alpha:ctx.getImageData(0,0,1,1).data[3]/255,image:style.backgroundImage,fill:style.backgroundColor,opacity:style.opacity};});
+      const sw=panel.getByRole('switch',{name:'Focused Card'});
+      const off=await material(sw);assert.ok(off.alpha>.04&&off.alpha<.12&&off.image==='none'&&off.opacity==='1',JSON.stringify(off));
+      // Witness actual compositing, rather than only testing the declared CSS:
+      // change the real label background in a controlled fixture and sample an
+      // interior track pixel away from the unchanged thumb.
+      const witness=async checked=>{
+        const label=sw.locator('..'),old=await label.getAttribute('style');
+        const pngs=[];
+        try {
+          for(const fill of ['#1d405c','#74452e']){
+            await label.evaluate((node,color)=>node.style.backgroundColor=color,fill);
+            pngs.push((await sw.screenshot({animations:'disabled'})).toString('base64'));
+          }
+        }finally{await label.evaluate((node,style)=>style===null?node.removeAttribute('style'):node.setAttribute('style',style),old);}
+        const pixels=await page.evaluate(async ({pngs,checked})=>Promise.all(pngs.map(async src=>{
+          const im=new Image();im.src='data:image/png;base64,'+src;await im.decode();
+          const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+          const ctx=c.getContext('2d');ctx.drawImage(im,0,0);
+          return [...ctx.getImageData(checked?Math.floor(im.width*.25):Math.floor(im.width*.75),Math.floor(im.height*.5),1,1).data];
+        })),{pngs,checked});
+        assert.ok(Math.abs(pixels[1][0]-pixels[0][0])>45,'background must remain visible through track: '+JSON.stringify(pixels));
+        return pixels;
+      };
+      const offPixels=width===2048?await witness(false):undefined;
+      await sw.check();await page.waitForTimeout(220);
+      const on=await material(sw);assert.ok(on.alpha>.19&&on.alpha<.25&&on.image==='none'&&on.opacity==='1',JSON.stringify(on));
+      const onPixels=width===2048?await witness(true):undefined;
+      // The segmented controls in this same menu must not contain solid white pills.
+      const activePill=panel.getByRole('group',{name:'Row card style'}).locator('.glide');
+      const pill=await material(activePill);assert.ok(pill.alpha>.19&&pill.alpha<.25&&pill.image==='none',JSON.stringify(pill));
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-home-appearance-translucent-on-${width}.png`),animations:'disabled'});
+      await sw.uncheck();
+      console.log('Kai appearance real control translucency',JSON.stringify({width,containerOptIn:width===440,off,on,pill,offPixels,onPixels}));
       const geometry=await panel.evaluate(el=>{const box=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};const h=el.querySelector('.ph');return {panel:box(el),title:box(h.querySelector('h2')),close:box(h.querySelector('button')),search:box(h.querySelector('[data-tsugi-search]')),overflow:el.scrollWidth-el.clientWidth};});
       assert.ok(geometry.close.w>=44&&geometry.close.h>=44&&geometry.title.right+8<=geometry.close.x&&Math.abs(geometry.title.x-geometry.search.x)<=2&&geometry.search.y-geometry.close.bottom>=6&&geometry.panel.right<=width+1&&geometry.overflow<=1,JSON.stringify(geometry));
       console.log('Kai appearance dialog alignment',JSON.stringify({width,geometry}));

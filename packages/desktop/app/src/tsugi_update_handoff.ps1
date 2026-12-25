@@ -75,6 +75,9 @@ public sealed class TsugiStageTrack : Control {
     public bool Stopped { get; set; }
     public Color PillInk { get; set; }
     public Color MutedColor { get; set; }
+    public Color CompletedColor { get; set; }
+    public Color ErrorColor { get; set; }
+    public Color ErrorInk { get; set; }
     static readonly string[] Labels = { "CLOSE", "VERIFY", "CHECK", "INSTALL", "REOPEN" };
     public TsugiStageTrack() {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
@@ -96,31 +99,37 @@ public sealed class TsugiStageTrack : Control {
     protected override void OnPaint(PaintEventArgs e) {
         base.OnPaint(e);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        // A stage is never a guessed work percentage. Only the active segment pulses.
-        float h = Math.Max(5, Height / 7f);
-        float gap = Math.Max(3, h * 0.45f);
-        float y = Height * 0.52f;
-        float width = (Width - 4 * gap) / 5f;
+        // The reference has a 28px capsule, a 6px gap, a slender round track
+        // and the actual stage labels below. Scale the geometry, not the work.
+        float scale = Height / 64f;
+        float h = 10 * scale;
+        float gap = 2 * scale;
+        float y = 34 * scale;
+        float width = (Width - (Labels.Length - 1) * gap) / Labels.Length;
         if (width <= 0) return;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < Labels.Length; i++) {
             float x = i * (width + gap);
             FillPill(e.Graphics, TrackColor, x, y, width, h);
             if (i == Stage && !Stopped) {
+                // In-flight work is indeterminate: never guess a percentage.
                 float segment = width * .26f;
                 FillPill(e.Graphics, AccentColor, x+(width-segment)*(float)Pulse, y, segment, h);
             }
-            using (var brush = new SolidBrush(i == Stage ? AccentColor : MutedColor))
-                e.Graphics.DrawString(Labels[i], Font, brush, x, y + h + 4);
+            Color labelColor = i < Stage ? CompletedColor : i == Stage ? (Stopped ? ErrorColor : AccentColor) : MutedColor;
+            using (var brush = new SolidBrush(labelColor))
+                e.Graphics.DrawString(Labels[i], Font, brush, x, y + h + 5 * scale);
         }
+        // Completed stages form the continuous measured portion of the track.
         if (Stage > 0) FillPill(e.Graphics, AccentColor, 0, y, Stage * (width + gap) - gap, h);
         if (!String.IsNullOrEmpty(StageLabel)) {
             var size = e.Graphics.MeasureString(StageLabel, Font);
-            float pillWidth = Math.Min(Width, size.Width + 16);
+            float pillWidth = Math.Min(Width, size.Width + 20 * scale);
             float anchor = Math.Max(0, Stage) * (width + gap);
-            float x = Math.Max(0, Math.Min(Width - pillWidth, anchor));
-            FillPill(e.Graphics, AccentColor, x, 0, pillWidth, y - 5);
-            using (var brush = new SolidBrush(PillInk))
-                e.Graphics.DrawString(StageLabel, Font, brush, x + (pillWidth-size.Width)/2, (y-5-size.Height)/2);
+            float x = Math.Max(0, Math.Min(Width - pillWidth, Stage <= 0 ? anchor : anchor - pillWidth));
+            float pillHeight = 28 * scale;
+            FillPill(e.Graphics, Stopped ? ErrorColor : AccentColor, x, 0, pillWidth, pillHeight);
+            using (var brush = new SolidBrush(Stopped ? ErrorInk : PillInk))
+                e.Graphics.DrawString(StageLabel, Font, brush, x + (pillWidth-size.Width)/2, (pillHeight-size.Height)/2);
         }
     }
 }
@@ -156,7 +165,7 @@ public static class TsugiFileLocks {
 '@
     $progress = New-Object Windows.Forms.Form
     $progress.Text = 'Updating TSUGI Kai'
-    $progress.ClientSize = [Drawing.Size]::new(440, 246)
+    $progress.ClientSize = [Drawing.Size]::new(440, 274)
     $progress.StartPosition = 'Manual'
     $progress.FormBorderStyle = 'None'
     $progress.ControlBox = $false
@@ -200,32 +209,42 @@ public static class TsugiFileLocks {
     $version.ForeColor = $muted
 
     $message = New-Object Windows.Forms.Label
-    $message.AutoSize = $true
+    $message.AutoSize = $false
     $message.Location = [Drawing.Point]::new(24, 68)
+    $message.Size = [Drawing.Size]::new(392, 40)
     $titleFont = [Drawing.Font]::new($progress.Font.FontFamily, 17, [Drawing.FontStyle]::Bold)
     $message.Font = $titleFont
     $message.Text = 'Preparing the update'
 
     $detail = New-Object Windows.Forms.Label
     $detail.Location = [Drawing.Point]::new(25, 112)
-    $detail.Size = [Drawing.Size]::new(390, 34)
+    $detail.Size = [Drawing.Size]::new(390, 44)
     $detail.ForeColor = $muted
     $detail.Text = 'Getting ready to close TSUGI Kai safely.'
 
     $bar = New-Object TsugiStageTrack
-    $bar.Location = [Drawing.Point]::new(24, 158)
+    $bar.Location = [Drawing.Point]::new(24, 168)
     $bar.Size = [Drawing.Size]::new(392, 64)
     $bar.StageLabel = 'Preparing'
     $bar.PillInk = $progress.BackColor
     $bar.MutedColor = $muted
     $bar.TrackColor = $track
     $bar.AccentColor = $progress.ForeColor
-    if ($contrast) { $bar.AccentColor = [Drawing.SystemColors]::Highlight; $bar.PillInk = [Drawing.SystemColors]::HighlightText }
+    $bar.CompletedColor = [Drawing.ColorTranslator]::FromHtml('#82C3AA')
+    $bar.ErrorColor = [Drawing.ColorTranslator]::FromHtml('#F2A7AA')
+    $bar.ErrorInk = $progress.BackColor
+    if ($contrast) {
+        $bar.AccentColor = [Drawing.SystemColors]::Highlight
+        $bar.PillInk = [Drawing.SystemColors]::HighlightText
+        $bar.CompletedColor = $progress.ForeColor
+        $bar.ErrorColor = [Drawing.SystemColors]::Highlight
+        $bar.ErrorInk = [Drawing.SystemColors]::HighlightText
+    }
     $bar.Stage = -1
     $bar.Pulse = 0.5
 
     $stage = New-Object Windows.Forms.Label
-    $stage.Location = [Drawing.Point]::new(24, 224)
+    $stage.Location = [Drawing.Point]::new(24, 240)
     $stage.Size = [Drawing.Size]::new(392, 18)
     $stage.Text = 'Preparing'
     $stage.ForeColor = $muted

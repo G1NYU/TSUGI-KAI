@@ -190,10 +190,22 @@ export async function verifyReaderDownloadsBrowser({ browser, origin, installDes
     assert.equal(await queueRow(11).getByRole('progressbar').getAttribute('value'), '0.375');
     await queueRow(13).getByText('Failed', { exact: true }).waitFor();
     assert.equal(await queueRow(11).locator('.tsugi-progress-percent').innerText(),'38%');
-    const checkCapsules=()=>downloads.locator('.tsugi-task-progress').evaluateAll(nodes=>nodes.every(node=>{
-      const track=node.querySelector('progress').getBoundingClientRect(),pill=node.querySelector('.tsugi-progress-pill').getBoundingClientRect();
-      return track.height>=7&&pill.left>=track.left-1&&pill.right<=track.right+1;
-    }));
+    const checkCapsules=(rtl=false)=>downloads.locator('.tsugi-task-progress').evaluateAll((nodes,rtl)=>nodes.every(node=>{
+      const previousDirection=node.getAttribute('dir');
+      if(rtl)node.setAttribute('dir','rtl');
+      try {
+        const progress=node.querySelector('progress'),track=progress.getBoundingClientRect();
+        const capsule=node.querySelector('.tsugi-progress-pill'),pill=capsule.getBoundingClientRect();
+        const position=Math.max(0,progress.position),offset=track.width*position;
+        const start=getComputedStyle(node).direction==='rtl'?track.right-pill.right:pill.left-track.left;
+        const expected=position<.14?Math.min(offset,track.width-pill.width):Math.max(0,offset-pill.width);
+        return track.height===10&&pill.height===28&&track.top-pill.bottom===6
+          &&pill.left>=track.left-1&&pill.right<=track.right+1&&Math.abs(start-expected)<=1
+          &&capsule.dataset.align===(position<.14?'leading':'trailing');
+      } finally {
+        if(rtl)previousDirection===null?node.removeAttribute('dir'):node.setAttribute('dir',previousDirection);
+      }
+    }),rtl);
     assert.equal(await checkCapsules(),true,'all task capsules fit the rounded track');
     assert.match(await queueRow(13).innerText(), /Attempts: 8/);
     const tones = await downloads.locator('[data-download-id]').evaluateAll(rows => rows.map(row => ({ background: getComputedStyle(row).backgroundColor, border: getComputedStyle(row).borderBottomWidth })));
@@ -215,6 +227,7 @@ export async function verifyReaderDownloadsBrowser({ browser, origin, installDes
     if (screenshotDir) await page.screenshot({ path: join(screenshotDir, 'reader-downloads-narrow.png'), animations: 'disabled' });
     await page.setViewportSize({ width: 390, height: 844 }); await frames();
     assert.equal(await checkCapsules(),true,'compact task capsules stay inside their track');
+    assert.equal(await checkCapsules(true),true,'compact task capsules mirror the measured anchor in RTL');
     assert.equal(await artworkDoesNotOverlap(),true,'390px artwork actions never cover copy');
     if (screenshotDir) {
       await page.screenshot({ path: join(screenshotDir, 'reader-downloads-390.png'), animations: 'disabled' });
@@ -333,6 +346,20 @@ export async function verifyReaderDownloadsBrowser({ browser, origin, installDes
     await queueRow(17).getByRole('checkbox').check(); await queueRow(18).getByRole('checkbox').check();
     await downloads.getByRole('button',{name:'Retry selected failed downloads',exact:true}).click(); await idle();
     assert.deepEqual((await calls('retry-downloads')).at(-1),{kind:'retry-downloads',ids:[17]},'only the failed member of the manga batch is retried');
+    await page.evaluate(()=>{const entry=window.__readerDownloadsFixture.queue.find(entry=>entry.id===18);entry.progress=1;});
+    await refresh();
+    assert.equal(await queueRow(18).locator('.tsugi-progress-done-pill').count(),0,'100% alone never claims engine completion');
+    assert.equal(await queueRow(18).locator('.tsugi-progress-percent').innerText(),'100%');
+    const runningHeight=(await queueRow(18).locator('.tsugi-task-progress').boundingBox()).height;
+    await page.evaluate(()=>{const entry=window.__readerDownloadsFixture.queue.find(entry=>entry.id===18);entry.state='FINISHED';entry.isDownloaded=true;});
+    await refresh();
+    const done=queueRow(18).getByRole('progressbar',{name:'Download progress for Chapter 8',exact:true});
+    await done.waitFor();
+    assert.equal(await done.getAttribute('aria-valuetext'),'Finished');
+    assert.equal(await done.getAttribute('aria-valuenow'),'1');
+    assert.equal(await queueRow(18).locator('.tsugi-progress-done-pill').innerText(),'Finished');
+    assert.equal(await queueRow(18).locator('.tsugi-task-track').count(),0);
+    assert.equal((await queueRow(18).locator('.tsugi-task-progress').boundingBox()).height,runningHeight,'confirmed completion does not jump the queue');
     assert.equal((await calls('catalogue')).length, 0);
     assert.equal((await calls('progress')).length, 0);
     assert.equal((await calls('chapter-flags')).length, 0);

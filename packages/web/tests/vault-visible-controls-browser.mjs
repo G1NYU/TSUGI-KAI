@@ -74,6 +74,19 @@ export async function verifyVaultVisibleControlsBrowser({browser,origin,installD
     await page.goto(origin,{waitUntil:'domcontentloaded'});
     const vault=page.locator('[data-page="vault"]'), controls=vault.getByRole('group',{name:'Vault controls'});
     const intake=vault.locator('#kura-link-capture'), search=vault.getByRole('searchbox',{name:'Search downloads'});
+    const checkTransfer=async running=>{
+      await running.getByRole('progressbar',{name:'Download progress for Night Signal.m4a',exact:true}).waitFor();
+      assert.ok(await running.locator('.tsugi-task-progress').evaluate(node=>{
+      const progress=node.querySelector('progress'),track=progress.getBoundingClientRect();
+      const capsule=node.querySelector('.tsugi-progress-pill'),pill=capsule.getBoundingClientRect();
+      const position=Math.max(0,progress.position),offset=track.width*position;
+      const expected=position<.14?Math.min(offset,track.width-pill.width):Math.max(0,offset-pill.width);
+      const start=getComputedStyle(node).direction==='rtl'?track.right-pill.right:pill.left-track.left;
+      return track.height===10&&pill.height===28&&track.top-pill.bottom===6
+        &&pill.left>=track.left-1&&pill.right<=track.right+1&&Math.abs(start-expected)<=1
+        &&capsule.dataset.align===(position<.14?'leading':'trailing');
+    }),'Vault status capsule fits its actual transfer bar');
+    };
     if(kaiSearchOnly){
       await search.waitFor();
       assert.equal(await page.locator('html').getAttribute('data-edition'),'kai');
@@ -83,7 +96,10 @@ export async function verifyVaultVisibleControlsBrowser({browser,origin,installD
         assert.deepEqual(material,['rgba(255, 255, 255, 0.03)','rgba(255, 255, 255, 0.05)','none']);
         await search.fill('Night Signal');await vault.locator('[data-vault-job-id="vault-audio-running"]').waitFor();
         assert.equal(await vault.locator('[data-vault-job-id="vault-book-done"]').count(),0);
+        const running=vault.locator('[data-vault-job-id="vault-audio-running"]');
+        await checkTransfer(running);
         if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-vault-glass-search-${width}.png`),animations:'disabled'});
+        if(screenshotDir){await running.scrollIntoViewIfNeeded();await page.screenshot({path:join(screenshotDir,`kai-vault-transfer-${width}.png`),animations:'disabled'});}
         await search.fill('no matching download');await vault.getByText('No downloads match your search in this view.',{exact:true}).waitFor();
         await vault.getByRole('button',{name:'Clear search',exact:true}).click();assert.equal(await search.inputValue(),'');assert.ok(await search.evaluate(node=>document.activeElement===node));
         console.log('Kai Vault actual filter glass and focus',JSON.stringify({width,material}));
@@ -289,11 +305,7 @@ export async function verifyVaultVisibleControlsBrowser({browser,origin,installD
 
     await search.fill('nIGHT signal');
     await row('vault-audio-running').waitFor();
-    await row('vault-audio-running').getByRole('progressbar',{name:'Download progress for Night Signal.m4a',exact:true}).waitFor();
-    assert.ok(await row('vault-audio-running').locator('.tsugi-task-progress').evaluate(node=>{
-      const track=node.querySelector('progress').getBoundingClientRect(),pill=node.querySelector('.tsugi-progress-pill').getBoundingClientRect();
-      return track.height>=7&&pill.left>=track.left-1&&pill.right<=track.right+1;
-    }),'Vault status capsule fits its actual transfer bar');
+    await checkTransfer(row('vault-audio-running'));
     assert.equal(await row('vault-audio-waiting').count(),0);
     assert.equal(await row('vault-book-done').count(),0);
     assert.ok((await search.boundingBox()).width>=80,'filtering out the completed archive keeps the query input usable');

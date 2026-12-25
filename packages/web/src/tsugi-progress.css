@@ -17,33 +17,58 @@
   min-width: 0;
   width: 100%;
 }
-.tsugi-progress-head { height: 28px; position: relative; margin-bottom: 6px; }
+/* Explicit dir attributes are inherited, including a local direction override.
+   Keep the selector attribute-based: the production CSS compiler rewrites
+   :dir(rtl) into language selectors, which do not honor such overrides. */
+:where([dir='rtl']) { --job-direction: -1; }
+:where([dir='ltr']) { --job-direction: 1; }
+.tsugi-progress-head { height: 28px; position: relative; margin-bottom: 6px; container-type: inline-size; }
 .tsugi-progress-pill {
-  position: absolute; top: 0; display: inline-flex; align-items: center; gap: 6px;
-  max-width: 100%; min-width: 0; height: 28px; padding: 0 10px;
+  position: absolute; inset-block-start: 0; inset-inline-start: var(--job-position);
+  display: inline-flex; align-items: center; gap: 6px;
+  inline-size: max-content; max-inline-size: 100%; min-inline-size: 0;
+  box-sizing: border-box; height: 28px; padding: 0 clamp(4px, 2.4cqw, 10px);
   border-radius: 999px; background: var(--job-fill); color: var(--job-pill-ink);
-  font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden;
-  transition: inset-inline-start .32s cubic-bezier(.22,1,.36,1), transform .32s cubic-bezier(.22,1,.36,1);
+  font-size: 12px; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden;
+  /* Percentages inside translateX are the pill width; cqw are the
+     track width. Clamp at the edges without shrinking a long label to
+     the space before the moving head or measuring on every progress event. */
+  --job-shift: max(-100%, calc(0px - var(--job-before)));
+  transform: translateX(calc(var(--job-shift) * var(--job-direction, 1)));
+  transition: inset-inline-start .5s cubic-bezier(.22,1,.36,1), transform .5s cubic-bezier(.22,1,.36,1);
 }
+.tsugi-progress-pill[data-align='leading'] { --job-shift: min(0px, calc(var(--job-after) - 100%)); }
+/* Keep the queue-row height stable while a finished task becomes a quiet
+   completion badge. Color stays tied to the current theme's accent. */
+.tsugi-progress-done { min-block-size:44px; display:flex; align-items:center; }
+.tsugi-progress-done-pill {
+  display:inline-flex; inline-size:max-content; max-inline-size:100%; min-inline-size:0;
+  align-items:center; gap:6px; height:28px; padding:0 10px 0 8px; padding-inline:8px 10px;
+  background:color-mix(in srgb,var(--tsugi-accent,var(--job-fill)) 15%,transparent);
+  color:var(--tsugi-ink,var(--job-fill)); border-radius:999px; font-size:12px; font-weight:500;
+  white-space:nowrap; overflow:hidden; animation:tsugi-progress-done-in .32s cubic-bezier(.22,1,.36,1);
+}
+.tsugi-progress-done-pill svg { width:16px; height:16px; flex:none; background:var(--tsugi-accent,var(--job-fill)); color:var(--job-pill-ink); border-radius:50%; }
+@keyframes tsugi-progress-done-in { from { transform:scale(.85); opacity:0; } to { transform:scale(1); opacity:1; } }
 .tsugi-progress-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; animation: tsugi-progress-label-in .32s cubic-bezier(.22,1,.36,1); }
-.tsugi-progress-percent { flex-shrink: 0; opacity: .8; font-variant-numeric: tabular-nums; }
+.tsugi-progress-percent { flex-shrink: 0; opacity: .7; font-family: ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
 @keyframes tsugi-progress-label-in { from { transform:translateY(100%); opacity:0; } to { transform:translateY(0); opacity:1; } }
-.tsugi-stage-track { block-size: 8px; position: relative; }
-.tsugi-stage-segments { position: absolute; inset: 0; display: flex; gap: 3px; }
+.tsugi-stage-track { block-size: 10px; position: relative; }
+.tsugi-stage-segments { position: absolute; inset: 0; display: flex; gap: 2px; }
 .tsugi-stage-segments > span { flex: 1 1 0; min-width: 0; border-radius: 999px; background: var(--job-track); overflow: hidden; position: relative; }
-.tsugi-stage-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: var(--job-fill); transition: inline-size .32s cubic-bezier(.22,1,.36,1); }
+.tsugi-stage-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: var(--job-fill); transition: inline-size .5s cubic-bezier(.22,1,.36,1); }
 .tsugi-stage-pulse { position: absolute; inset-block: 0; inset-inline-start: 0; width: 26%; border-radius: 999px; background: var(--job-fill); animation: tsugi-stage-scan 1.4s ease-in-out infinite alternate; }
-@keyframes tsugi-stage-scan { to { transform: translateX(285%); } }
-.tsugi-stage-labels { display: flex; gap: 3px; margin: 7px 0 0; padding: 0; list-style: none; }
-.tsugi-stage-labels > li { flex: 1 1 0; min-width: 0; font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--tsugi-muted); overflow-wrap: anywhere; }
+@keyframes tsugi-stage-scan { to { transform: translateX(calc(285% * var(--job-direction, 1))); } }
+.tsugi-stage-labels { display: flex; gap: 2px; margin: 6px 0 0; padding: 0; list-style: none; }
+.tsugi-stage-labels > li { flex: 1 1 0; min-width: 0; font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--tsugi-muted); overflow-wrap: anywhere; }
 .tsugi-stage-labels > li[data-stage-state='active'] { color: var(--tsugi-ink); }
 .tsugi-stage-labels > li[data-stage-state='complete'] { color: var(--tsugi-accent); }
 :root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track {
-  display:block; appearance:none; width:100%; max-width:none; height:8px; margin:0;
+  display:block; appearance:none; width:100%; max-width:none; height:10px; margin:0;
   border:0; border-radius:999px; background:var(--job-track); overflow:hidden;
 }
 :root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-webkit-progress-bar { background:var(--job-track); border-radius:999px; }
-:root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-webkit-progress-value { background:var(--job-fill); border-radius:999px; transition:width .32s cubic-bezier(.22,1,.36,1); }
+:root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-webkit-progress-value { background:var(--job-fill); border-radius:999px; transition:width .5s cubic-bezier(.22,1,.36,1); }
 :root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-moz-progress-bar { background:var(--job-fill); border-radius:999px; }
 :root[data-host='desktop'] .tsugi-task-progress[data-state='running'] progress.tsugi-task-track:indeterminate { background:var(--job-track); }
 :root[data-host='desktop'] .tsugi-task-progress[data-state='running'] progress.tsugi-task-track:indeterminate::-webkit-progress-bar { background:linear-gradient(90deg,transparent 0 38%,var(--job-fill) 38% 62%,transparent 62% 100%) 0 0 / 160% 100%,var(--job-track); animation:tsugi-indeterminate 1.4s ease-in-out infinite alternate; }
@@ -56,7 +81,7 @@
 [data-ui='progress-bar'], [data-ui='progress-bar-fill'], .tsugi-hero-resume-progress, .tsugi-hero-resume-progress > span { border-radius: 999px; }
 @media(prefers-reduced-motion:reduce) {
   .tsugi-progress-pill,.tsugi-stage-fill,:root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-webkit-progress-value {transition:none}
-  .tsugi-progress-label,.tsugi-stage-pulse, :root[data-host='desktop'] .tsugi-task-progress[data-state='running'] progress.tsugi-task-track:indeterminate::-webkit-progress-bar {animation:none}
+  .tsugi-progress-done-pill,.tsugi-progress-label,.tsugi-stage-pulse, :root[data-host='desktop'] .tsugi-task-progress[data-state='running'] progress.tsugi-task-track:indeterminate::-webkit-progress-bar {animation:none}
 }
 @media(forced-colors:active) {
   .tsugi-task-progress[data-state],.tsugi-staged-progress[data-state] {--job-fill:Highlight;--job-pill-ink:HighlightText;--job-track:Canvas}
@@ -64,5 +89,5 @@
   .tsugi-stage-segments>span, :root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track {border:1px solid CanvasText}
   :root[data-host='desktop'] .tsugi-task-progress progress.tsugi-task-track::-webkit-progress-value {background:Highlight;forced-color-adjust:none}
 }
-:root:not([data-host='desktop']) .tsugi-task-track { width:100%; height:8px; accent-color:var(--job-fill); }
+:root:not([data-host='desktop']) .tsugi-task-track { width:100%; height:10px; accent-color:var(--job-fill); }
 .tsugi-novel-batch-progress .tsugi-task-progress {max-width:320px}

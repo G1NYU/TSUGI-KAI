@@ -25,6 +25,15 @@ export type SpotlightGroup = {
   items: BaseItemDto[];
 };
 
+function canRestoreFocus(element: HTMLElement | null): element is HTMLElement {
+  return !!element?.isConnected && !!element.getClientRects().length && !element.closest('[inert]');
+}
+
+function railSearchOpener() {
+  return [...document.querySelectorAll<HTMLElement>('[data-rail-primary="search"],[data-ui="mobile-nav-item"][data-name="search"]')]
+    .find(canRestoreFocus) ?? null;
+}
+
 export function AioSpotlight({
   term, query, loading, groups, peopleFirst, voice, listening, onTerm, onChoose,
   onResult, suggestions, history,
@@ -62,8 +71,7 @@ export function AioSpotlight({
     if(consumeHeroSearchInvoker()) heroInvoker.current=true;
     if(!opener.current?.isConnected){
       const active=document.activeElement;
-      opener.current=active instanceof HTMLElement&&active!==document.body&&!active.closest('[inert]')?active:
-        [...document.querySelectorAll<HTMLElement>('[data-rail-primary="search"],[data-ui="mobile-nav-item"][data-name="search"]')].find(element=>element.getClientRects().length&&!element.closest('[inert]'))??null;
+      opener.current=active instanceof HTMLElement&&active!==document.body&&canRestoreFocus(active)?active:railSearchOpener();
     }
     if(!node.open) node.showModal();
     input.current?.focus({preventScroll:true});
@@ -76,16 +84,16 @@ export function AioSpotlight({
         const wasDismissing=dismissing.current;
         dismissing.current=false;
         const previous=opener.current;
-        if(shouldRestoreHero) {
-          // Native dialog removal and compact navigation can remount Home.
-          // Restore only if Home is the active page, not when opening a result.
-          requestAnimationFrame(()=>{
-            const trigger=document.querySelector<HTMLElement>('[data-page="home"]:not([inert]) [data-ui="hero-quick-search"] button');
-            if(trigger?.getClientRects().length && !document.querySelector('dialog[data-aio-search][open]')){
-              trigger.focus({preventScroll:true});
-            } else if(wasDismissing&&previous?.isConnected&&previous.getClientRects().length&&!previous.closest('[inert]')) previous.focus({preventScroll:true});
-          });
-        } else if(previous?.isConnected&&previous.getClientRects().length&&!previous.closest('[inert]'))previous.focus({preventScroll:true});
+        // Native dialog removal can remount compact navigation or Home.
+        // Restore after the active underlay has returned, not on a result page.
+        requestAnimationFrame(()=>{
+          if(document.querySelector('dialog[data-aio-search][open]'))return;
+          const trigger=shouldRestoreHero
+            ? document.querySelector<HTMLElement>('[data-page="home"]:not([inert]) [data-ui="hero-quick-search"] button')
+            : null;
+          if(canRestoreFocus(trigger))trigger.focus({preventScroll:true});
+          else if(wasDismissing)(canRestoreFocus(previous)?previous:railSearchOpener())?.focus({preventScroll:true});
+        });
       }
     };
   },[shown]);

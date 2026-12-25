@@ -1,7 +1,7 @@
 import { describe,expect,it,vi } from 'vitest';
 const bridge=vi.hoisted(()=>({appBridge:vi.fn(),ask:vi.fn()}));
 vi.mock('../src/lib/hosts/shell/bridge',()=>bridge);
-import { parseTsugiRelease,tsugiReleasePage,checkTsugiRelease,getTsugiReleaseSnapshot,subscribeTsugiRelease } from '../src/lib/hosts/shell/tsugi-release';
+import { parseTsugiRelease,tsugiReleasePage,safeTsugiReleaseNotesLink,checkTsugiRelease,getTsugiReleaseSnapshot,subscribeTsugiRelease } from '../src/lib/hosts/shell/tsugi-release';
 const row={latestTag:'v0.1.0',latestCommit:'a'.repeat(40),currentCommit:'a'.repeat(40),status:'same-build',packageBytes:1000,sha256:'b'.repeat(64),notes:'Official release'};
 describe('Tsugi release discovery',()=>{
   it('shares confirmed metadata with subscribers and preserves it when a later check fails',async()=>{
@@ -44,4 +44,21 @@ describe('Tsugi installer session',()=>{
     for(const invalid of [{...newer,status:'different-build'},{...newer,packageName:'Tsugi-windows-x64.zip'},{...newer,currentVersion:'0.0.9-preview'},{...newer,canDownload:'true'}])
       expect(()=>parseTsugiRelease(invalid)).toThrow('release-response');
   });
+});
+
+it('allows release notes links only in the current edition repository',()=>{
+  const base='https://github.com/G1NYU/TSUGI';
+  expect(safeTsugiReleaseNotesLink(base+'/releases/tag/v1.0.0')).toBe(base+'/releases/tag/v1.0.0');
+  expect(safeTsugiReleaseNotesLink(base+'/commit/abc')).toBe(base+'/commit/abc');
+  for(const unsafe of [
+    'https://github.com/G1NYU/TSUGI-KAI/releases/tag/v1.0.0',
+    base+'-lookalike/releases/tag/v1.0.0',
+    base+'/../unrelated/releases/tag/v1.0.0',
+    'https://github.com.example.test/G1NYU/TSUGI/releases',
+    base.replace('github.com','someone@github.com')+'/releases',
+    base.replace('https:','http:')+'/releases',
+    '/G1NYU/TSUGI/releases',
+    'javascript:alert(1)',
+    'data:text/html,test',
+  ])expect(safeTsugiReleaseNotesLink(unsafe)).toBe('');
 });

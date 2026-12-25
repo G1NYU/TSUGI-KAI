@@ -251,10 +251,19 @@ export async function verifyReaderHeroBrowser({browser,origin,installDesktopFixt
     await read.getByRole('button',{name:'Settings',exact:true}).click();
     await read.getByRole('button',{name:/Reader Set the default reading layout/}).click();
     const coverSwitch=read.getByRole('checkbox',{name:/Find missing library covers/});
-    const coverSwitchFinish=()=>coverSwitch.evaluate(node=>getComputedStyle(node).backgroundImage);
-    assert.match(await coverSwitchFinish(),/^linear-gradient\(168deg,/, 'Reader uses the same pill finish while off');
+    const coverSwitchFinish=()=>coverSwitch.evaluate(node=>{
+      const style=getComputedStyle(node),c=document.createElement('canvas');c.width=c.height=1;
+      const ctx=c.getContext('2d');ctx.fillStyle=style.backgroundColor;ctx.fillRect(0,0,1,1);
+      return {image:style.backgroundImage,alpha:ctx.getImageData(0,0,1,1).data[3]/255,kai:document.documentElement.dataset.edition==='kai'};
+    });
+    const checkFinish=async checked=>{
+      const finish=await coverSwitchFinish();
+      if(finish.kai)assert.ok(finish.image==='none'&&(checked?finish.alpha>.19&&finish.alpha<.25:finish.alpha>.04&&finish.alpha<.12),JSON.stringify(finish));
+      else assert.match(finish.image,/^linear-gradient\(168deg,/, 'Reader retains the regular TSUGI pill finish');
+    };
+    await checkFinish(false);
     await coverSwitch.check();
-    assert.match(await coverSwitchFinish(),/^linear-gradient\(168deg,/, 'Reader retains the same finish while on');
+    await checkFinish(true);
     await read.getByRole('button',{name:'Library',exact:true}).click();
     await hero.getByRole('heading',{name:'ZZ Missing Fixture',exact:true}).waitFor();
     const heroJacket=hero.locator('.tsugi-spotlight-source-cover img[data-cover-origin="metadata"]');

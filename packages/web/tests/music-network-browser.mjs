@@ -280,6 +280,27 @@ export async function verifyMusicSettingsDrawerDensityBrowser({ browser, origin,
       await tab('Playback & desktop').press('Enter');
       const fade=dialog.getByRole('checkbox',{name:'Fade on manual pause',exact:true});
       const original=await fade.isChecked();
+      const checkSwitchMaterial=async checked=>{
+        const material=await fade.evaluate(node=>{
+          const style=getComputedStyle(node),c=document.createElement('canvas');c.width=c.height=1;
+          const ctx=c.getContext('2d');ctx.fillStyle=style.backgroundColor;ctx.fillRect(0,0,1,1);
+          return {kai:document.documentElement.dataset.edition==='kai',alpha:ctx.getImageData(0,0,1,1).data[3]/255,image:style.backgroundImage};
+        });
+        if(material.kai)assert.ok(material.image==='none'&&(checked?material.alpha>.19&&material.alpha<.25:material.alpha>.04&&material.alpha<.12),JSON.stringify({width,checked,material}));
+        if(material.kai&&checked){
+          const scope=fade.locator('..'),oldStyle=await scope.getAttribute('style');
+          try {
+            await scope.evaluate(node=>node.style.setProperty('--tsugi-accent','#468bbd'));
+            const rgba=await fade.evaluate(node=>{
+              const c=document.createElement('canvas');c.width=c.height=1;
+              const ctx=c.getContext('2d');ctx.fillStyle=getComputedStyle(node).backgroundColor;ctx.fillRect(0,0,1,1);
+              return [...ctx.getImageData(0,0,1,1).data];
+            });
+            assert.ok(Math.abs(rgba[0]-70)<=4&&Math.abs(rgba[1]-139)<=4&&Math.abs(rgba[2]-189)<=4&&rgba[3]>48&&rgba[3]<64,JSON.stringify(rgba));
+          } finally {await scope.evaluate((node,style)=>style===null?node.removeAttribute('style'):node.setAttribute('style',style),oldStyle);}
+        }
+      };
+      await checkSwitchMaterial(original);
       await dialog.getByRole('combobox',{name:'Windows output device',exact:true}).waitFor();
       await dialog.getByRole('checkbox',{name:'Hardware acceleration',exact:true}).waitFor();
       await dialog.getByRole('heading',{name:'DLNA speakers',exact:true}).waitFor();
@@ -293,6 +314,7 @@ export async function verifyMusicSettingsDrawerDensityBrowser({ browser, origin,
       }
       await fade.press('Space');
       assert.notEqual(await fade.isChecked(),original,'keyboard setting remains operable');
+      await checkSwitchMaterial(!original);
       await dialog.evaluate(node=>{node.scrollTop=0;});
       await tab('Installed sources').press('Enter');
       await dialog.getByRole('region',{name:'Connected music sources',exact:true}).waitFor();

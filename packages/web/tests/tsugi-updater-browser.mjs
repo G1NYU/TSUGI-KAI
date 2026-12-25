@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 
-function installUpdaterFixture(){
+function installUpdaterFixture(kai){
   if(window.top!==window)return;
   localStorage.setItem('tsugi-onboarding-complete-v1','true');
   localStorage.setItem('tsugi-startup-area-v1',JSON.stringify('welcome'));
@@ -18,6 +18,7 @@ function installUpdaterFixture(){
   host.tsugiInstalledCommit='b'.repeat(40);
   const fixture=window.__updaterFixture={checks:0,status:'same-build',downloads:[],installs:[],last:null,installError:'update-shutdown-blocked'};
   const total=120*1048576,tag='v0.9.3',sha256='a'.repeat(64);
+  const repository=kai?'TSUGI-KAI':'TSUGI';
   fixture.emitProgress=(phase,bytesDownloaded,request=fixture.last)=>emit({
     type:'tsugi-update-progress',request,phase,bytesDownloaded,totalBytes:total,speed:14*1048576,
   });
@@ -34,8 +35,8 @@ function installUpdaterFixture(){
       emit({type:'tsugi-release-result',request:message.request,error:null,data:{
         latestTag:same?'v0.9.2':tag,latestCommit:'a'.repeat(40),currentCommit:(same?'a':'b').repeat(40),
         currentVersion:'0.9.2',status:fixture.status,packageBytes:total,sha256,canDownload:!same,
-        packageName:'Tsugi-windows-x64-setup.exe',
-        notes:'### What changed\n\n- **Fixed** background updates.\n- [Release details](https://github.com/G1NYU/TSUGI/releases/tag/v0.9.3)\n\n<img src="https://example.test/a">\n\n[No outside link](https://example.test/escape)\n[Unsafe scheme](javascript:window.__bad=1)',
+        packageName:kai?'Tsugi-Kai-windows-x64-setup.exe':'Tsugi-windows-x64-setup.exe',
+        notes:'### What changed\n\n- **Fixed** background updates.\n- [Release details](https://github.com/G1NYU/'+repository+'/releases/tag/v0.9.3)\n\n<img src="https://example.test/a">\n\n[No outside link](https://example.test/escape)\n[Unsafe scheme](javascript:window.__bad=1)',
       }});return;
     }
     if(message.type==='tsugi-update-download'){
@@ -50,12 +51,14 @@ function installUpdaterFixture(){
 }
 
 export async function verifyTsugiUpdaterBrowser({browser,origin,installDesktopFixture,screenshotDir}){
+  const kai=process.env.TSUGI_EDITION==='kai';
+  const releasePage='https://github.com/G1NYU/'+(kai?'TSUGI-KAI':'TSUGI')+'/releases/tag/v0.9.3';
   const page=await browser.newPage({viewport:{width:2560,height:1440},locale:'en-GB',reducedMotion:'reduce'});
   page.setDefaultTimeout(18_000);
   const errors=[];
   page.on('pageerror',error=>errors.push(String(error)));
   try{
-    await page.addInitScript({content:'('+installDesktopFixture.toString()+')();('+installUpdaterFixture.toString()+')();'});
+    await page.addInitScript({content:'('+installDesktopFixture.toString()+')();('+installUpdaterFixture.toString()+')('+JSON.stringify(kai)+');'});
     await page.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
     await page.goto(origin);
     await page.waitForFunction(()=>window.__updaterFixture.checks===1);
@@ -85,7 +88,7 @@ export async function verifyTsugiUpdaterBrowser({browser,origin,installDesktopFi
     const renderedNotes=region.locator('.tsugi-release-notes');
     await renderedNotes.getByRole('heading',{name:'What changed',exact:true}).waitFor();
     assert.equal(await renderedNotes.locator('img').count(),0);
-    assert.deepEqual(await renderedNotes.getByRole('link').evaluateAll(nodes=>nodes.map(link=>link.href)),['https://github.com/G1NYU/TSUGI/releases/tag/v0.9.3']);
+    assert.deepEqual(await renderedNotes.getByRole('link').evaluateAll(nodes=>nodes.map(link=>link.href)),[releasePage]);
     assert.match(await renderedNotes.innerText(),/No outside link/);
     assert.match(await renderedNotes.innerText(),/Unsafe scheme/);
     await notes.click();
@@ -107,29 +110,50 @@ export async function verifyTsugiUpdaterBrowser({browser,origin,installDesktopFi
     assert.deepEqual(closeRing,{active:true,visible:true,outline:closeRing.accent,offset:'-3px',accent:closeRing.accent},'the keyboard close ring uses the inset theme accent');
     await page.evaluate(()=>window.__updaterFixture.emitProgress('downloading',88*1048576,'stale-request'));
     assert.equal(await popup.getByRole('progressbar').getAttribute('aria-valuenow'),'0');
-    await page.evaluate(()=>window.__updaterFixture.emitProgress('downloading',52*1048576));
-    await popup.getByText('52 of 120 MiB',{exact:true}).waitFor();
-    assert.equal(await popup.getByRole('progressbar').getAttribute('aria-valuenow'),String(52*1048576));
     const stageCheck=async(expected,percent)=>{
       const result=await popup.locator('.tsugi-staged-progress').evaluate(node=>{
         const track=node.querySelector('.tsugi-stage-track').getBoundingClientRect();
-        const head=node.querySelector('.tsugi-progress-pill').getBoundingClientRect();
+        const capsule=node.querySelector('.tsugi-progress-pill'),head=capsule.getBoundingClientRect();
+        const fillWidth=node.querySelector('.tsugi-stage-fill').getBoundingClientRect().width;
+        const direction=getComputedStyle(node).direction;
+        const start=direction==='rtl'?track.right-head.right:head.left-track.left;
+        const leading=fillWidth/track.width<.14;
+        const expectedStart=leading?Math.min(fillWidth,track.width-head.width):Math.max(0,fillWidth-head.width);
         return {stage:node.querySelector('[data-stage-state=active]')?.getAttribute('data-stage'),
           text:node.querySelector('.tsugi-progress-percent')?.textContent??null,
           fit:head.left>=track.left-1&&head.right<=track.right+1&&node.scrollWidth<=node.clientWidth,
-          fill:node.querySelector('.tsugi-stage-fill').getBoundingClientRect().width/track.width};
+          fill:fillWidth/track.width,alignment:capsule.dataset.align,leading,anchorError:Math.abs(start-expectedStart),
+          trackHeight:track.height,capsuleHeight:head.height,gap:track.top-head.bottom,
+          segmentGap:parseFloat(getComputedStyle(node.querySelector('.tsugi-stage-segments')).gap)};
       });
       assert.equal(result.stage,expected);
       assert.equal(result.text,percent);
       assert.equal(result.fit,true,'stage capsule fits the measured track');
+      assert.equal(result.alignment,result.leading?'leading':'trailing','reference flips the capsule at 14%');
+      assert.ok(result.anchorError<=1,'capsule follows measured fill with edge clamp: '+JSON.stringify(result));
+      assert.deepEqual([result.trackHeight,result.capsuleHeight,result.gap,result.segmentGap],[10,28,6,2],'reference progress geometry');
       assert.deepEqual(await popup.locator('.tsugi-stage-labels li').allTextContents(),['Download','Verify','Install']);
       return result.fill;
     };
+    await page.evaluate(()=>window.__updaterFixture.emitProgress('downloading',18*1048576));
+    await popup.getByText('18 of 120 MiB',{exact:true}).waitFor();
+    assert.ok(Math.abs(await stageCheck('download','15%')-18/120/3)<.01,'near-start head follows the active measured segment');
+    await page.evaluate(()=>window.__updaterFixture.emitProgress('downloading',52*1048576));
+    await popup.getByText('52 of 120 MiB',{exact:true}).waitFor();
+    assert.equal(await popup.getByRole('progressbar').getAttribute('aria-valuenow'),String(52*1048576));
     assert.ok(Math.abs(await stageCheck('download','43%')-52/120/3)<.01,'download fraction is scoped to the download stage');
     await capture('03-downloading');
     await page.setViewportSize({width:390,height:844});
     await stageCheck('download','43%');
     await capture('03-downloading-compact');
+    const staged=popup.locator('.tsugi-staged-progress');
+    const previousDirection=await staged.getAttribute('dir');
+    try {
+      await staged.evaluate(node=>node.setAttribute('dir','rtl'));
+      await stageCheck('download','43%');
+    } finally {
+      await staged.evaluate((node,dir)=>dir===null?node.removeAttribute('dir'):node.setAttribute('dir',dir),previousDirection);
+    }
     await page.setViewportSize({width:2560,height:1440});
     await page.keyboard.press('Escape');
     await popup.waitFor({state:'detached'});
@@ -208,7 +232,7 @@ export async function verifyTsugiUpdaterBrowser({browser,origin,installDesktopFi
     await region.getByRole('button',{name:'Check for updates',exact:true}).click();
     await region.getByText('Update available',{exact:true}).waitFor();
     assert.equal(await region.getByRole('button',{name:'Download and install',exact:true}).count(),0,'portable mode never offers installation');
-    assert.equal(await region.getByRole('link',{name:'View release on GitHub',exact:true}).getAttribute('href'),'https://github.com/G1NYU/TSUGI/releases/tag/v0.9.3');
+    assert.equal(await region.getByRole('link',{name:'View release on GitHub',exact:true}).getAttribute('href'),releasePage);
     await page.evaluate(()=>localStorage.setItem('aiokai-desktop-player-theme-v1','"dune"'));
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.setViewportSize({width:390,height:844});
@@ -221,7 +245,7 @@ export async function verifyTsugiUpdaterBrowser({browser,origin,installDesktopFi
     await popup.getByRole('heading',{name:'Downloading update',exact:true}).waitFor();
     await page.evaluate(()=>window.__updaterFixture.emitProgress('downloading',88*1048576));
     await popup.getByText('88 of 120 MiB',{exact:true}).waitFor();
-    await popup.locator('.tsugi-stage-fill').evaluate(node=>Promise.all(node.getAnimations().map(anim=>anim.finished.catch(()=>{}))));
+    await popup.locator('.tsugi-staged-progress').evaluate(node=>Promise.all(node.getAnimations({subtree:true}).filter(anim=>anim.effect?.target?.matches('.tsugi-stage-fill,.tsugi-progress-pill')).map(anim=>anim.finished.catch(()=>{}))));
     assert.ok(Math.abs(await stageCheck('download','73%')-88/120/3)<.01,'animated progress reaches correct final value');
     await capture('08-dead-black-compact');
     await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'});

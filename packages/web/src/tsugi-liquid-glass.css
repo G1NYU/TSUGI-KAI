@@ -45,6 +45,41 @@
     background-color:var(--tsugi-switch-thumb-off);
   }
 
+  /* Kai's actual track material is glass by default, independently of the
+   * optional transparent-settings containers. One source for shared Radix,
+   * native appearance switches and the Music preferences switches. Do not
+   * fade the thumb or apply an opaque gradient over the translucent track. */
+  :root[data-edition='kai'][data-host='desktop'] :is(
+    .UI-Switch__root,input.tsugi-settings-switch,.tsugi-player-preferences input[type='checkbox'],.watch-panel
+  ) {
+    /* Resolve at the consumer, not on the document root: Music can inherit
+       an artwork-specific accent from its own workspace. */
+    --tsugi-switch-off:color-mix(in srgb,var(--tsugi-ink) 8%,transparent);
+    --tsugi-switch-rim:color-mix(in srgb,var(--tsugi-ink) 30%,transparent);
+    --tsugi-switch-on:color-mix(in srgb,var(--tsugi-accent) 22%,transparent);
+    --tsugi-switch-on-rim:color-mix(in srgb,var(--tsugi-accent) 60%,transparent);
+  }
+  :root[data-edition='kai'][data-host='desktop'] :is(
+    .UI-Switch__root,input.tsugi-settings-switch,.tsugi-player-preferences input[type='checkbox']
+  ) {
+    background:var(--tsugi-switch-off)!important;
+  }
+  :root[data-edition='kai'][data-host='desktop'] :is(
+    .UI-Switch__root,input.tsugi-settings-switch,.tsugi-player-preferences input[type='checkbox']
+  ):not([data-error='true']) {
+    border-color:var(--tsugi-switch-rim)!important;
+  }
+  :root[data-edition='kai'][data-host='desktop'] :is(
+    .UI-Switch__root[data-state='checked'],input.tsugi-settings-switch:checked,.tsugi-player-preferences input[type='checkbox']:checked
+  ) {
+    background:var(--tsugi-switch-on)!important;
+  }
+  :root[data-edition='kai'][data-host='desktop'] :is(
+    .UI-Switch__root[data-state='checked'],input.tsugi-settings-switch:checked,.tsugi-player-preferences input[type='checkbox']:checked
+  ):not([data-error='true']) {
+    border-color:var(--tsugi-switch-on-rim)!important;
+  }
+
   :where(.jellyfin-web, [data-tsugi-floating]) input[type='range']:not(:disabled, [data-no-liquid-glass], [data-no-liquid-glass] *)::-webkit-slider-thumb {
     background-image: linear-gradient(155deg, #ffffff4d, transparent 62%);
   }
