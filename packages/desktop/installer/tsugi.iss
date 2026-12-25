@@ -114,7 +114,7 @@ var
   SetupTrack, SetupTetris: TBitmapImage;
   SetupTetrisFrames: TStringList;
   SetupTetrisFrame: Integer;
-  SetupTetrisTimer: UINT_PTR;
+  SetupTetrisTimer: Longword;
   OriginalHeaderHeight, OriginalNotebookTop, OriginalNotebookHeight: Integer;
   LastSetupPercent: Integer;
   LastSetupFilename: String;
@@ -245,12 +245,14 @@ begin
     WizardForm.InnerNotebook.Width, OriginalNotebookHeight - Delta);
 end;
 
-{ Win32 timer follows Inno's documented CreateCallback pattern and runs only
+{ Win32 timer follows the pinned Inno Setup 6.7.4 Examples/CodeDll.iss
+  Longword ABI (the compiler targets 32-bit Setup, even in x64 install mode).
+  It runs only
   while interactive Setup is on Installing. No sleep, download or game logic
   executes in the native UI thread. }
-function SetSetupTimer(Window: HWND; ID: UINT_PTR; Interval: UINT; Callback: NativeInt): UINT_PTR;
+function SetSetupTimer(Window, ID, Interval, Callback: Longword): Longword;
   external 'SetTimer@user32.dll stdcall';
-function KillSetupTimer(Window: HWND; ID: UINT_PTR): BOOL;
+function KillSetupTimer(Window, ID: Longword): BOOL;
   external 'KillTimer@user32.dll stdcall';
 function SetupForegroundWindow: HWND;
   external 'GetForegroundWindow@user32.dll stdcall';
@@ -308,7 +310,7 @@ begin
   if Assigned(SetupTetris) then SetupTetris.Visible := False;
 end;
 
-procedure SetupTetrisTick(Window: HWND; MessageID: UINT; TimerID: UINT_PTR; Time: DWORD);
+procedure SetupTetrisTick(Window, MessageID, TimerID, Time: Longword);
 begin
   if (SetupTetrisTimer = 0) or (TimerID <> SetupTetrisTimer) or SetupDone then Exit;
   if SetupWindowMinimized(WizardForm.Handle) or (SetupForegroundWindow <> WizardForm.Handle) then Exit;
