@@ -16,8 +16,11 @@ import {
 } from 'react-icons/lu';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
-import { clock, clockTime, itemSubtitle, itemTitle } from '@/lib/format';
+import { clock, clockTime, itemSubtitle, itemTitle, episodeCode } from '@/lib/format';
 import { currentHost } from '@/lib/hosts';
+import { kaiEdition } from '@/lib/edition';
+import { useOptionalSession } from '@/lib/jellyfin/session';
+import { kaiAppearanceProfile,useAppearance } from '@/components/shell/watch-preferences';
 import { appBridge } from '@/lib/hosts/shell/bridge';
 import type { PlayerController } from '@/lib/playback/controller';
 import { settings, useSetting } from '@/lib/settings';
@@ -138,6 +141,12 @@ export function PlayerControls({
   showAtOpen?: boolean;
 }) {
   const { state } = player;
+  const session=useOptionalSession();
+  const base=session?.client.base,userId=session?.user.Id;
+  const scope=React.useMemo(()=>kaiEdition&&base&&userId?kaiAppearanceProfile(base,userId):-1,[base,userId]);
+  const [kaiAppearance]=useAppearance(scope);
+  const customKai=typeof scope==='string';
+  const reverseKai=customKai&&!kaiAppearance.series&&item.Type==='Episode'&&!!item.Name&&!!item.SeriesName&&displayTitle===undefined&&caption===undefined;
   const [pauseSynopsis] = useSetting(settings.controls.pauseSynopsis);
   const latest = useLatest(player);
   const tv = !!currentHost().tv;
@@ -416,9 +425,11 @@ export function PlayerControls({
     caption ??
     (channel
       ? channel.programme?.Name
-      : isEpisode
-        ? itemSubtitle(item)
-        : undefined);
+      : reverseKai
+        ? [episodeCode(item.ParentIndexNumber,item.IndexNumber),item.SeriesName].filter(Boolean).join(' · ')
+        : isEpisode
+          ? itemSubtitle(item)
+          : undefined);
   const spinner = <LuLoaderCircle className="animate-spin" />;
   const buttons: Record<string, Transport | false> = {
     previous: !!stepping && {
@@ -539,10 +550,11 @@ export function PlayerControls({
         </ControlButton>
         <div
           data-ui="player-title"
+          style={customKai&&kaiAppearance.player!==26?{fontSize:kaiAppearance.player}:undefined}
           className="min-w-0 text-[length:var(--title)]"
         >
           <p data-name="name" className="truncate font-semibold">
-            {displayTitle ?? itemTitle(item)}
+            {displayTitle ?? (reverseKai?item.Name:itemTitle(item))}
           </p>
           {subtitle && (
             <p

@@ -41,6 +41,7 @@ export function HeroQuickSearch({ onSearch, kai = false }: {
   return <form ref={form} className="watch-quick" data-open={open} data-ui={kai ? 'hero-quick-search' : undefined}
     onPointerDown={kai ? event => event.stopPropagation() : undefined}
     onBlur={kai ? event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); } : undefined}
+    onKeyDown={event=>{if(open&&event.key==='Escape'&&!event.nativeEvent.isComposing){event.preventDefault();event.stopPropagation();close();}}}
     onSubmit={event => {
       event.preventDefault();
       const query = input.current?.value.trim() ?? '';
@@ -62,7 +63,6 @@ export function HeroQuickSearch({ onSearch, kai = false }: {
         }
       }}><WatchIcon name="Search" /></button>
     <input id={id} type="search" maxLength={512} tabIndex={open ? 0 : -1} aria-hidden={!open || undefined}
-      ref={input} aria-label={t`Search titles`} placeholder={t`Search titles`} autoComplete="off" enterKeyHint="search"
-      onKeyDown={event => { if (event.key === 'Escape' && !event.nativeEvent.isComposing) { event.preventDefault(); event.stopPropagation(); close(); } }} />
+      ref={input} aria-label={t`Search titles`} placeholder={t`Search titles`} autoComplete="off" enterKeyHint="search" />
   </form>;
 }

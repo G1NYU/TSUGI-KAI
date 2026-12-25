@@ -287,3 +287,32 @@
     padding-inline:4px 5px;
   }
 }
+
+/* Reuse the approved Watch artwork in the appearance preview. The Kai hero
+   does not inherit the standalone Watch header's artwork token. */
+:root[data-edition='kai'][data-host='desktop'] .kai-hero-quick-tools .watch-panel .sample > div {flex:none;box-shadow:0 6px 16px #0005}
+
+/* Kai Home uses the same appearance options on real server rows, scoped to
+   the catalogue area. Preserve the AIO standard width and responsive title. */
+:root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance] {--kai-home-wide:calc(var(--watch-card)*1.59)}
+:root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance] :is([data-ui='poster-card-image'],[data-ui='wide-card-image']) {border-radius:var(--watch-radius)}
+:root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance]:not([data-heading='21']) [data-ui='media-row-title'] {font-size:var(--watch-heading)}
+:root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance]:not([data-size='2']) [data-row^='view:'][data-shape='poster'] [data-ui='media-row-item']:not([data-open],[data-opening]) {flex-basis:var(--watch-card)}
+:root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance]:not([data-size='2']) [data-row^='view:'][data-shape='wide'] [data-ui='media-row-item']:not([data-open],[data-opening]) {flex-basis:var(--kai-home-wide)}
+:root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance][data-effect='2'] [data-ui='artwork'] {transition-property:transform}
+@media(prefers-reduced-motion:no-preference) {
+  :root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance][data-effect='0'] [data-ui='artwork']:is(.opacity-100,[data-artwork-loaded='true']) {animation:watch-blur .42s ease-out}
+  :root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance][data-effect='1'] [data-ui='artwork']:is(.opacity-100,[data-artwork-loaded='true']) {animation:watch-fade .25s ease-out}
+}
+:root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance][data-focus-cards] [data-row^='view:']:has([data-ui='poster-card']:is(:hover,:focus-visible)) [data-ui='media-row-item']:not(:has([data-ui='poster-card']:is(:hover,:focus-visible))) {opacity:.45;filter:blur(1.3px)}
+@media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) {
+  :root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance][data-dock] [data-row^='view:'] [data-ui='media-row-item']:not([data-open],[data-opening]):is(:has(+[data-ui='media-row-item']:hover),[data-ui='media-row-item']:hover+*) {scale:1.036}
+  :root[data-edition='kai'][data-host='desktop'] [data-kai-home-appearance][data-dock] [data-row^='view:'] [data-ui='media-row-item']:hover:not([data-open],[data-opening]) {scale:1.075}
+}
+
+@media (forced-colors:none) {
+  :root[data-edition='kai'][data-host='desktop'] .watch-panel.tsugi-settings-transparent .tsugi-settings-section {background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+  :root[data-edition='kai'][data-host='desktop'] .watch-panel.tsugi-settings-transparent .seg {background:color-mix(in srgb,var(--tsugi-ink) 12%,transparent);box-shadow:none}
+  :root[data-edition='kai'][data-host='desktop'] .watch-panel.tsugi-settings-transparent .seg .glide {background:color-mix(in srgb,var(--tsugi-accent) 32%,transparent)}
+  :root[data-edition='kai'][data-host='desktop'] .watch-panel.tsugi-settings-transparent .seg button[aria-pressed='true'] {color:var(--tsugi-ink)}
+}

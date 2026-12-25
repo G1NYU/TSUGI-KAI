@@ -11,6 +11,7 @@ export async function verifyAioRefractBrowser({ browser, origin, installDesktopF
   const base = origin + '/__aio_refract';
   const userId = 'c0ffee00112233445566778899001122';
   const bindingId = 'a0aa0000-0000-4000-8000-000000000001';
+  const appearanceKey='tsugi-watch-appearance-v1:kai:'+createHash('sha256').update(JSON.stringify([base,userId])).digest('hex');
   const baseline = process.env.TSUGI_AIO_REFRACT_BASELINE==='1';
   const packed = (kind, provider, media, id, season=65535, episode=65535) => `a1${kind}${provider}0${media}${id.toString(16).padStart(12,'0')}${season.toString(16).padStart(4,'0')}${episode.toString(16).padStart(4,'0')}000000`;
   const sharedEpisode = 'b2'+'1'.repeat(30);
@@ -22,11 +23,12 @@ export async function verifyAioRefractBrowser({ browser, origin, installDesktopF
   page.on('pageerror', e => errors.push(e.message));
   try {
     await page.addInitScript({content:`(${installDesktopFixture.toString()})();(${installStremioFixture.toString()})(false);`});
-    await page.addInitScript(({base,userId,bindingId,baseline})=>{
+    await page.addInitScript(({base,userId,bindingId,baseline,appearanceKey})=>{
       if(window.top!==window)return;
       const put=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
       put('aiostreams-web-servers',[{base,name:'AIO Refract fixture',logo:null,lastUsed:1}]);
       put('aiostreams-web-server',base);
+      put(appearanceKey,{player:40,series:false});
       put('jellyfin_credentials',{Servers:[{Id:'refract-fixture',ManualAddress:base,AccessToken:'fixture-only',UserId:userId,DateLastAccessed:1,LastConnectionMode:2}]});
       put(`aiostreams-web-picked-user:${base}`,userId);
       put('tsugi-onboarding-complete-v1',true);put('tsugi-startup-area-v1','video');put('tsugi-streaming-destination-v1','server');put('aiostreams-web-interface-desktop-navigation','sidebar');
@@ -65,7 +67,7 @@ export async function verifyAioRefractBrowser({ browser, origin, installDesktopF
         }
         return reply({...profile.refract,bindingId:p.link?.scope===action.scope?p.link.bindingId:null,profileId:profile.profileId});
       };
-    },{base,userId,bindingId,baseline});
+    },{base,userId,bindingId,baseline,appearanceKey});
     await page.routeWebSocket(u=>u.pathname.startsWith('/__aio_refract/'),()=>{});
     await page.route('**/*',async route=>{
       const url=new URL(route.request().url());
@@ -136,6 +138,14 @@ export async function verifyAioRefractBrowser({ browser, origin, installDesktopF
       return;
     }
     await page.waitForFunction(()=>window.__stremioFixture.refractProof.records.length===2);
+    if(await page.evaluate(()=>document.documentElement.dataset.edition==='kai')){
+      await page.mouse.move(400,200);
+      const title=page.locator('[data-ui="player-title"]').first();await title.waitFor();
+      assert.equal(await title.locator('[data-name="name"]').innerText(),episode.Name);
+      assert.match(await title.locator('[data-name="detail"]').innerText(),/Original series/);
+      assert.equal(await title.evaluate(el=>getComputedStyle(el).fontSize),'40px');
+      console.log('PASS Kai appearance player title size and episode-first order');
+    }
     const evidence = await page.evaluate(()=>window.__stremioFixture.refractProof);
     assert.equal(evidence.records.length,2);
     assert.deepEqual(evidence.records[0],evidence.records[1],'retry uses identical scope, binding and viewing id');

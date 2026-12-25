@@ -769,7 +769,7 @@ export function Hero({
   );
 
   if (loading) return <HeroSkeleton />;
-  if (!featured[index]) return null;
+  if (!featured[index]) return quickSearch ? <div data-ui="hero-quick-tools-empty" className="relative min-h-[104px]">{quickSearch}</div> : null;
   // In a fixed order, so a landing never moves their nodes.
   const slides = (swipeable ? [0, 1, 2] : [slots[1]]).map((key) => {
     const role = slots.indexOf(key) - 1;
@@ -797,7 +797,7 @@ export function Hero({
       }}
       onFocus={(e) => {
         setFocused(true);
-        if (e.target.closest('[data-ui="hero-quick-search"]')) {
+        if (e.target.closest('[data-ui="hero-quick-search"],.kai-hero-quick-tools')) {
           setChosen(false);
           return;
         }

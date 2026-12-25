@@ -458,8 +458,12 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
               await dialog.waitFor({state:'hidden'});
               if(glass){
                 await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'},{name:'forced-colors',value:'active'}]});
-                await qtrigger.click();assert.equal((await qmaterial()).blur,'none','forced colours override hero glass');
-                await page.keyboard.press('Escape');assert.equal(await qtrigger.getAttribute('aria-expanded'),'false');
+                await qtrigger.click();await page.waitForFunction(()=>document.querySelector('[data-ui="hero-quick-search"] button')?.getAttribute('aria-expanded')==='true');assert.equal((await qmaterial()).blur,'none','forced colours override hero glass');
+                // Escape must work even before the requestAnimationFrame focus
+                // transfer or when keyboard focus is on the expanded trigger.
+                await qtrigger.focus();await page.keyboard.press('Escape');
+                await page.waitForFunction(()=>document.querySelector('[data-ui="hero-quick-search"] button')?.getAttribute('aria-expanded')==='false');
+                assert.equal(await qtrigger.getAttribute('aria-expanded'),'false');
                 await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'}]});
               }
             }
@@ -1032,6 +1036,37 @@ export async function verifyMoviesLayoutBrowser({ browser, origin, installDeskto
           const bodyPaint=await measurePaint(glassCard.locator('[data-ui="settings-card-body"]'));assert.equal(bodyPaint.fill,'rgba(0, 0, 0, 0)');assert.equal(bodyPaint.image,'none');
           const paint=await measurePaint(glassCard);assert.equal(paint.fill,'rgba(0, 0, 0, 0)');assert.equal(paint.image,'none');assert.equal(paint.rim,'rgba(0, 0, 0, 0)');assert.equal(paint.shadow,'none');
           await noHorizontalOverflow('transparent Playback settings');
+          const materialAlpha=locator=>locator.evaluate(el=>{const style=getComputedStyle(el);const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d');ctx.fillStyle=style.backgroundColor;ctx.fillRect(0,0,1,1);return {alpha:ctx.getImageData(0,0,1,1).data[3]/255,image:style.backgroundImage};});
+          const offSwitch=glassCard.getByRole('switch',{name:'Auto-play the first version',exact:true});
+          const editButton=glassCard.getByRole('button',{name:'Edit',exact:true}).first();
+          assert.equal(await offSwitch.getAttribute('aria-checked'),'false');
+          const offMaterial=await materialAlpha(offSwitch),editMaterial=await materialAlpha(editButton);
+          assert.ok(offMaterial.alpha>0&&offMaterial.alpha<.2&&offMaterial.image==='none',JSON.stringify(offMaterial));
+          assert.ok(editMaterial.alpha>0&&editMaterial.alpha<.25&&editMaterial.image==='none',JSON.stringify(editMaterial));
+          await offSwitch.focus();await page.keyboard.press('Space');
+          await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-checked')==='true');
+          await page.waitForTimeout(220);
+          const onMaterial=await materialAlpha(offSwitch);assert.ok(onMaterial.alpha>.2&&onMaterial.alpha<.4&&onMaterial.image==='none',JSON.stringify(onMaterial));
+          assert.equal(await offSwitch.getAttribute('aria-checked'),'true');
+          await page.keyboard.press('Space');await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-checked')==='false');
+          const compactNav=page.locator('[data-kai-flat-nav]:visible');
+          if(width<1024){
+            await compactNav.waitFor();assert.equal(await compactNav.locator('svg filter').count(),0);
+            const navPaint=await measurePaint(compactNav);assert.equal(navPaint.fill,'rgba(0, 0, 0, 0)');assert.equal(navPaint.image,'none');assert.equal(navPaint.shadow,'none');
+            const navItem=compactNav.locator('[data-ui="mobile-nav-item"][aria-current="page"]').first();await navItem.waitFor();
+            assert.equal((await measurePaint(navItem)).fill,'rgba(0, 0, 0, 0)');
+            const navBounds=await navItem.boundingBox();assert.ok(navBounds.height>=44&&navBounds.width>=44,JSON.stringify(navBounds));
+            await page.setViewportSize({width:355,height:735});await page.waitForTimeout(300);
+            await noHorizontalOverflow('reported compact settings');
+            if(screenshotDir){
+              const bg=page.locator('[data-ui="page-background"]').first(),existingStyle=await bg.getAttribute('style');
+              await bg.evaluate(el=>el.style.setProperty('background-image','radial-gradient(ellipse at 70% 8%, #50402b 0%, #27221b 56%, #110f0d 100%)','important'));
+              await page.screenshot({path:join(screenshotDir,'kai-settings-transparent-controls-flat-355.png'),animations:'disabled'});
+              await bg.evaluate((el,style)=>style===null?el.removeAttribute('style'):el.setAttribute('style',style),existingStyle);
+            }
+            await page.setViewportSize(originalViewport);
+          }
+          console.log('Kai transparent switch and action materials',JSON.stringify({width,offMaterial,onMaterial,editMaterial,flatCompact:width<1024}));
           if(screenshotDir) {
             await page.screenshot({path:join(screenshotDir,`kai-settings-transparent-playback-${page.viewportSize().width}.png`),animations:'disabled'});
             // A controlled background witness makes transmission visible instead

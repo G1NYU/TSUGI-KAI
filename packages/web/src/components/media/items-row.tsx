@@ -2,7 +2,7 @@ import React from 'react';
 import { BiChevronRight } from 'react-icons/bi';
 import { useSession } from '@/lib/jellyfin/session';
 import { useItemPages, type ItemPagesOptions } from '@/lib/jellyfin/queries';
-import { cardImages, cardShape, animatedPosterOf } from '@/lib/artwork/urls';
+import { cardImages, cardShape, animatedPosterOf, landscapeUrls } from '@/lib/artwork/urls';
 import { itemSubtitle, progressOf } from '@/lib/format';
 import { href, itemPath } from '@/lib/paths';
 import { useNear } from '@/hooks/use-in-view';
@@ -10,6 +10,7 @@ import { Anchor } from '@/components/anchor';
 import { MediaRow } from './media-row';
 import { PosterCard } from './cards';
 import { ItemMenu } from './item-menu';
+import type { Appearance } from '@/components/shell/watch-preferences';
 
 export const ROW_PAGE = 20;
 
@@ -27,6 +28,7 @@ export function ItemsRow({
   link,
   first,
   showUnwatched = true,
+  appearance,
 }: {
   id: string;
   parentId: string;
@@ -36,6 +38,7 @@ export function ItemsRow({
   link: string;
   first: boolean;
   showUnwatched?: boolean;
+  appearance?: Appearance;
 }) {
   const { client } = useSession();
   const [ref, near] = useNear<HTMLElement>('400px', first);
@@ -48,9 +51,9 @@ export function ItemsRow({
     () => pages.data?.pages.flatMap((p) => p.Items ?? []) ?? [],
     [pages.data]
   );
-  const landscape =
-    items.length > 0 &&
-    items.filter((i) => cardShape(i) === 'landscape').length > items.length / 2;
+  const tv=appearance?.tv,quality=appearance?.quality;
+  const landscape = !!tv || (items.length > 0 &&
+    items.filter((i) => cardShape(i) === 'landscape').length > items.length / 2);
   // Made again only with the items, as the row renders for its paging too.
   const cards = React.useMemo(
     () =>
@@ -58,16 +61,16 @@ export function ItemsRow({
       items.map((item) => (
         <ItemMenu key={item.Id} item={item}>
           <PosterCard
+            key={quality}
             href={href(itemPath(item))}
             shape={landscape ? 'landscape' : cardShape(item)}
-            image={(width) =>
-              cardImages(
-                client,
-                item,
-                landscape ? 'landscape' : cardShape(item),
-                { maxWidth: width }
-              )
-            }
+            image={quality===2
+              ? (tv?landscapeUrls(client,item):cardImages(client,item,landscape?'landscape':cardShape(item)))
+              : width=>{
+                const maxWidth=quality===0?Math.max(1,Math.round(width*.65)):width;
+                return tv?landscapeUrls(client,item,{maxWidth}):cardImages(client,item,landscape?'landscape':cardShape(item),{maxWidth});
+              }}
+            nativeArtwork={quality===0||quality===2}
             animated={animatedPosterOf(item)}
             title={item.Name ?? ''}
             subtitle={itemSubtitle(item)}
@@ -79,7 +82,7 @@ export function ItemsRow({
           />
         </ItemMenu>
       )),
-    [near, items, landscape, client, showUnwatched]
+    [near, items, landscape, client, showUnwatched,tv,quality]
   );
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = pages;
   const more = React.useCallback(() => {

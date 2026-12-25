@@ -3,6 +3,8 @@ import { t } from '@lingui/core/macro';
 import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
 import { GlassSurface } from '@/components/shell/glass-surface';
+import { kaiEdition } from '@/lib/edition';
+import { currentHost } from '@/lib/hosts';
 import { useScrollAway } from '@/components/shell/page-scroll';
 import { NavTab, onBar, select } from './common';
 import { AccountMenu, YouIcon } from './account';
@@ -29,6 +31,8 @@ export function MobileNav({
     'gap-0.5 rounded-full px-1 text-[0.65rem]',
     named ? 'flex-1 py-1.5' : 'w-12 py-3'
   );
+  const flat = kaiEdition && currentHost().name === 'desktop';
+  const Surface = flat ? 'div' : GlassSurface;
   const nav = React.useRef<HTMLElement>(null);
   const [away, show] = useScrollAway(nav, true);
   return (
@@ -43,7 +47,9 @@ export function MobileNav({
         !wide && 'lg:hidden'
       )}
     >
-      <GlassSurface
+      <Surface
+        data-kai-flat-nav={flat || undefined}
+        data-no-liquid-glass={flat || undefined}
         className={cn(
           'pointer-events-auto flex items-center gap-1 rounded-full p-1.5',
           named && 'w-full max-w-md'
@@ -81,7 +87,7 @@ export function MobileNav({
             />
           }
         />
-      </GlassSurface>
+      </Surface>
     </nav>
   );
 }

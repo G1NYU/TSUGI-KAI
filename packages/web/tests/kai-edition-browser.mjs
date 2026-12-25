@@ -11,6 +11,7 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
   const homeArtwork=await readFile(new URL('../public/design/anime/art-neon.webp',import.meta.url));
   for (const width of [2048,1440,440]) {
     const page=await browser.newPage({viewport:{width,height:width===2048?1124:900},locale:'en-GB',reducedMotion:'reduce'});
+    const neighbourRequests=[];
     try {
       await page.addInitScript({content:'('+installDesktopFixture.toString()+')();('+installStremioFixture.toString()+')(false);('+function(){
         const base=location.origin+'/fixture-api';
@@ -20,6 +21,7 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
         localStorage.setItem('tsugi-sidebar-v1','expanded');
         // Test the card itself, not the optional delayed AIO preview overlay.
         localStorage.setItem('aiostreams-web-interface-card-previews','false');
+        if(innerWidth<=440)localStorage.setItem('tsugi-kai-transparent-settings-v1','true');
         localStorage.setItem('aiostreams-web-servers',JSON.stringify([{base,name:'Fixture AIO',logo:null,lastUsed:Date.now()}]));
         localStorage.setItem('aiostreams-web-server',JSON.stringify(base));
         localStorage.setItem('jellyfin_credentials',JSON.stringify({Servers:[{Id:'fixture',ManualAddress:base,AccessToken:'fixture-token',UserId:'fixture-user',DateLastAccessed:Date.now(),LastConnectionMode:2}]}));
@@ -46,10 +48,10 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
           if(path.endsWith('/System/Info/Public'))return json({Id:'fixture',ServerName:'Fixture AIO',aiostreams:{features:{}}});
           if(path.endsWith('/UserItems/Resume'))return json({Items:[{Id:'episode-anime-4',Type:'Episode',Name:'Exact anime chapter',SeriesName:'Kai AIO anime resume',SeriesId:'series-anime-1',SeasonId:'season-anime-1',ParentIndexNumber:1,IndexNumber:4,ProviderIds:{MyAnimeList:'1234'},ImageTags:{Primary:'resume-still'},RunTimeTicks:1200000000,UserData:{PlaybackPositionTicks:420000000}}],TotalRecordCount:1});
 
-          if(path.includes('/Images/'))return route.fulfill({contentType:'image/webp',body:path.includes('movie-home-wash')?homeArtwork:artwork});
+          if(path.includes('/Images/')){if(path.includes('movie-row-neighbour'))neighbourRequests.push({path,requestedWidth:url.searchParams.get('maxWidth')});return route.fulfill({contentType:'image/webp',body:path.includes('movie-home-wash')?homeArtwork:artwork});}
           if(path.endsWith('/UserViews'))return json({Items:[{Id:'movie-catalog',Name:'Fixture movies',Type:'CollectionFolder',CollectionType:'movies'}],TotalRecordCount:1});
           if(path.includes('/DisplayPreferences/'))return json({CustomPrefs:{saved:'1',artBackground:'1',heroSeconds:'30'}});
-          if(path.endsWith('/Items')&&url.searchParams.get('ParentId')==='movie-catalog')return json({Items:[{Id:'movie-home-wash',Name:'Distinct AIO home artwork',Type:'Movie',ImageTags:{Primary:'home-poster'},BackdropImageTags:['home-neon']}],TotalRecordCount:1});
+          if(path.endsWith('/Items')&&url.searchParams.get('ParentId')==='movie-catalog'){const Items=[{Id:'movie-home-wash',Name:'Distinct AIO home artwork',Type:'Movie',ImageTags:{Primary:'home-poster'},BackdropImageTags:['home-neon']}];if(width===2048&&url.searchParams.has('StartIndex'))Items.push({Id:'movie-row-neighbour',Name:'Neighbour artwork witness',Type:'Movie',ImageTags:{Primary:'neighbour-poster'},BackdropImageTags:['neighbour-backdrop']});return json({Items,TotalRecordCount:Items.length});}
           if(path.includes('/Views'))return json({Items:[],TotalRecordCount:0});
           if(path.endsWith('/Items')&&url.searchParams.get('Filters')==='IsPlayed')return json({Items:[{Id:'movie-taste-proof',Name:'Kai watched fixture',Type:'Movie',Genres:['Drama'],ImageTags:{Primary:'taste-fixture'},BackdropImageTags:['taste-fixture'],UserData:{Played:true,LastPlayedDate:'2026-12-24T11:00:00Z'},RunTimeTicks:1200000000}],TotalRecordCount:1});
           if(path.includes('/Items'))return json({Items:[],TotalRecordCount:0});
@@ -70,6 +72,43 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
       console.log('Rail',width,await rail.innerText(),await page.evaluate(()=>location.hash));
       await assertKaiCardMotion(page,page.locator('[data-row=resume] [data-ui=wide-card] button[data-focus=own]:visible').first(),'home-resume',screenshotDir);
       await assertKaiCardMotion(page,page.locator('[data-ui=home-rows] [data-ui=poster-card]:visible').first(),'home-poster',screenshotDir);
+      const home=page.locator('[data-page="home"]:not([inert])'),trigger=home.locator('[data-ui="kai-home-appearance-trigger"]'),panel=page.locator('dialog.watch-panel[open]');
+      await trigger.waitFor();const triggerBox=await trigger.boundingBox();assert.ok(triggerBox.width>=44&&triggerBox.height>=44&&triggerBox.y>=36&&triggerBox.x+triggerBox.width<=width-4,JSON.stringify(triggerBox));
+      await trigger.click();await panel.waitFor();assert.equal(await panel.getByRole('switch',{name:'Show Stremio catalogues'}).count(),0);
+      if(width===440){assert.ok(await panel.evaluate(el=>el.classList.contains('tsugi-settings-transparent')));const sw=panel.getByRole('switch',{name:'Focused Card'});const material=await sw.evaluate(el=>{const c=document.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d');const style=getComputedStyle(el);ctx.fillStyle=style.backgroundColor;ctx.fillRect(0,0,1,1);return {alpha:ctx.getImageData(0,0,1,1).data[3]/255,image:style.backgroundImage};});assert.ok(material.alpha<.2&&material.image==='none',JSON.stringify(material));}
+      const geometry=await panel.evaluate(el=>{const box=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};const h=el.querySelector('.ph');return {panel:box(el),title:box(h.querySelector('h2')),close:box(h.querySelector('button')),search:box(h.querySelector('[data-tsugi-search]')),overflow:el.scrollWidth-el.clientWidth};});
+      assert.ok(geometry.close.w>=44&&geometry.close.h>=44&&geometry.title.right+8<=geometry.close.x&&Math.abs(geometry.title.x-geometry.search.x)<=2&&geometry.search.y-geometry.close.bottom>=6&&geometry.panel.right<=width+1&&geometry.overflow<=1,JSON.stringify(geometry));
+      console.log('Kai appearance dialog alignment',JSON.stringify({width,geometry}));
+      const sample=panel.locator('.sample > div');const preview=await sample.evaluate(el=>({image:getComputedStyle(el).backgroundImage,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));assert.match(preview.image,/watch-hero\.webp/);assert.ok(Math.abs(preview.width/preview.height-2/3)<.03,JSON.stringify(preview));
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-home-appearance-menu-${width}.png`),animations:'disabled'});
+      await panel.getByRole('group',{name:'Row card style'}).getByRole('button',{name:'TV',exact:true}).click();
+      await panel.getByRole('slider',{name:'Poster size'}).press('End');await panel.getByRole('slider',{name:'Corner radius'}).press('End');await panel.getByRole('slider',{name:'Home headings'}).press('End');
+      await panel.getByRole('group',{name:'Load effect'}).getByRole('button',{name:'Fade',exact:true}).click();await panel.getByRole('group',{name:'Quality'}).getByRole('button',{name:'Maximum',exact:true}).click();
+      await panel.getByRole('switch',{name:'Focused Card'}).check();await panel.getByRole('switch',{name:'Poster dock magnification'}).check();
+      await panel.getByRole('switch',{name:'Expanding Cards'}).check();assert.notEqual(await page.evaluate(()=>localStorage.getItem('aiostreams-web-interface-card-previews')),'false');
+      await panel.getByRole('switch',{name:'Expanding Cards'}).uncheck();
+      await panel.getByRole('slider',{name:'Player title'}).press('End');await panel.getByRole('switch',{name:'Series name first'}).uncheck();
+      await panel.getByRole('button',{name:'Close settings'}).click();await panel.waitFor({state:'hidden'});
+      const card=home.locator('[data-row="view:movie-catalog"] [data-ui="poster-card"]').first();await card.waitFor();
+      const frame=card.locator('[data-ui="poster-card-image"]');await page.waitForFunction(()=>document.querySelector('[data-row="view:movie-catalog"] [data-ui="poster-card"]')?.getAttribute('data-shape')==='landscape');
+      const metrics=await frame.evaluate(el=>({r:el.getBoundingClientRect().width/el.getBoundingClientRect().height,radius:getComputedStyle(el).borderRadius,width:el.getBoundingClientRect().width}));assert.ok(Math.abs(metrics.r-16/9)<.02,JSON.stringify(metrics));assert.equal(metrics.radius,'40px');
+      assert.equal(await home.locator('[data-row="view:movie-catalog"] [data-ui="media-row-title"]').evaluate(el=>getComputedStyle(el).fontSize),'32px');
+      const rows=home.locator('[data-kai-home-appearance]');assert.equal(await rows.getAttribute('data-effect'),'1');assert.equal(await rows.getAttribute('data-size'),'4');assert.equal(await rows.getAttribute('data-focus-cards'),'true');assert.equal(await rows.getAttribute('data-dock'),'true');
+      if(width===2048){
+        const neighbour=home.locator('[data-row="view:movie-catalog"] [data-ui="poster-card"]').nth(1);await neighbour.waitFor();await card.scrollIntoViewIfNeeded();
+        await page.emulateMedia({reducedMotion:'no-preference'});await card.hover();await page.waitForTimeout(300);
+        const motion=await neighbour.evaluate(el=>{const s=getComputedStyle(el.closest('[data-ui="media-row-item"]'));return {opacity:s.opacity,scale:s.scale};});
+        assert.ok(Number(motion.opacity)<.6&&Number(motion.scale)>1,JSON.stringify(motion));
+        await frame.locator('[data-ui="artwork"]:is(.opacity-100,[data-artwork-loaded="true"])').waitFor();assert.equal(await frame.locator('[data-ui="artwork"]:is(.opacity-100,[data-artwork-loaded="true"])').evaluate(el=>getComputedStyle(el).animationName),'watch-fade');
+        await neighbour.locator('[data-ui="artwork"]:is(.opacity-100,[data-artwork-loaded="true"])').waitFor();assert.ok(neighbourRequests.some(r=>r.path.includes('/Backdrop/')&&r.requestedWidth===null),JSON.stringify(neighbourRequests));
+        await page.mouse.move(2,2);await page.emulateMedia({reducedMotion:'reduce'});
+        console.log('Kai actual neighbour focus/dock, artwork fade and original-quality request',JSON.stringify({motion,neighbourRequests}));
+      }
+      const prefs=await page.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith('tsugi-watch-appearance-v1:kai:')).map(key=>JSON.parse(localStorage.getItem(key))));assert.ok(prefs.some(v=>v.tv&&v.quality===2&&v.player===40&&!v.series));
+      if(screenshotDir){await card.scrollIntoViewIfNeeded();await page.screenshot({path:join(screenshotDir,`kai-home-appearance-tv-${width}.png`),animations:'disabled'});}
+      await page.reload();await trigger.waitFor();await card.waitFor();assert.equal(await card.getAttribute('data-shape'),'landscape');assert.equal(await frame.evaluate(el=>getComputedStyle(el).borderRadius),'40px');
+      await trigger.click();await panel.waitFor();await panel.getByRole('button',{name:'Reset appearance'}).click();await panel.getByRole('switch',{name:'Expanding Cards'}).uncheck();await panel.getByRole('button',{name:'Close settings'}).click();await panel.waitFor({state:'hidden'});await card.waitFor();assert.equal(await card.getAttribute('data-shape'),'poster');
+      console.log('Kai real appearance controls',JSON.stringify({width,triggerBox,metrics,persisted:true,reset:true}));
       assert.equal(await page.locator('[data-page="direct-watch"]').count(),0);
       assert.equal(await rail.locator('[data-name="streaming-hubs"]').count(),0);
       for(const [id,pane,content] of [['anime','anime','Kai anime fixture'],['discover','discover','Kai series fixture'],['asian-drama','drama','Drama KR']]){

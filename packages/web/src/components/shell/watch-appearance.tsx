@@ -2,12 +2,14 @@ import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { WatchIcon } from './watch-icons';
-import { defaults, useAppearance, type Appearance } from './watch-preferences';
+import { defaults, useAppearance, type Appearance, type AppearanceProfile } from './watch-preferences';
 import { Segments } from './watch-motion';
 import { CompactSearch } from './search-controls';
 import { HeroQuickSearch } from './hero-quick-search';
+import { settings, useSetting } from '@/lib/settings';
 import { hasWords, searchWords } from '@/app/settings/_components/settings-card';
 import './watch-appearance.css';
+import '@/app/settings/hub-settings-blueprint.css';
 
 function Group({icon,title,description,hidden,children}:{icon:React.ComponentProps<typeof WatchIcon>['name'];title:string;description:string;hidden:boolean;children:React.ReactNode}){
   const id=React.useId();
@@ -17,8 +19,9 @@ function Group({icon,title,description,hidden,children}:{icon:React.ComponentPro
   </section>;
 }
 
-function Preferences({profile,query,homeMatch}:{profile:number;query:string;homeMatch:boolean}){
+function Preferences({profile,query,homeMatch,kai=false}:{profile:AppearanceProfile;query:string;homeMatch:boolean;kai?:boolean}){
   const [a,save]=useAppearance(profile);
+  const [preview,setPreview]=useSetting(settings.interface.cardPreview);
   const [error,setError]=React.useState(false);
   const helpId=React.useId();
   const update=(patch:Partial<Appearance>)=>setError(!save(patch));
@@ -28,9 +31,10 @@ function Preferences({profile,query,homeMatch}:{profile:number;query:string;home
     return <label className="range tsugi-settings-row"><span>{label}</span><output>{value}</output><input type="range" min={min} max={max} value={a[key]} aria-label={label} aria-valuetext={value} onChange={e=>update({[key]:e.target.valueAsNumber})}/></label>;
   }
   function toggle(label:string,key:'focus'|'expand'|'dock'|'series'|'addons',help?:string){
+    const checked=kai&&key==='expand'?preview:a[key];
     return <label className="setting tsugi-settings-row"><span>{label}{help&&<small id={helpId+'-'+key}>{help}</small>}</span>
       <input type="checkbox" className="tsugi-settings-switch" role="switch" aria-label={label} aria-describedby={help?helpId+'-'+key:undefined}
-        aria-checked={a[key]} checked={a[key]} onChange={event=>update({[key]:event.target.checked})}/>
+        aria-checked={checked} checked={checked} onChange={event=>{if(kai&&key==='expand')setPreview(event.target.checked);else update({[key]:event.target.checked});}}/>
     </label>;
   }
   function options(label:string,key:'effect'|'quality'|'tv',choices:string[]){
@@ -47,7 +51,7 @@ function Preferences({profile,query,homeMatch}:{profile:number;query:string;home
       fields:[t`Show Stremio catalogues`]},
   ];
   const words=searchWords(query);
-  const matches=groups.map(({title,description,fields})=>hasWords([title,description,...fields].join(' '),words));
+  const matches=groups.map(({title,description,fields},index)=>(!kai||index!==3)&&hasWords([title,description,...fields].join(' '),words));
   return <>
     {error&&<p role="alert"><Trans>Changes apply for this session only. Storage is unavailable.</Trans></p>}
     <p className="watch-settings-empty" role="status" hidden={matches.some(Boolean)||homeMatch}><Trans>No setting matches.</Trans></p>
@@ -60,11 +64,11 @@ function Preferences({profile,query,homeMatch}:{profile:number;query:string;home
       {slider(t`Corner radius`,'radius',0,40)}
       {options(t`Load effect`,'effect',[t`Blur up`,t`Fade`,t`Instant`])}
       {options(t`Quality`,'quality',[t`Balanced`,t`High`,t`Maximum`])}
-      <p><Trans>Balanced requests smaller TMDB images. High uses the supplied size. Maximum requests originals.</Trans></p>
+      <p>{kai?<Trans>Balanced requests smaller server images. High uses the drawn size. Maximum requests originals.</Trans>:<Trans>Balanced requests smaller TMDB images. High uses the supplied size. Maximum requests originals.</Trans>}</p>
     </Group>
     <Group icon="Layers" title={groups[1].title} description={groups[1].description} hidden={!matches[1]}>
       {toggle(t`Focused Card`,'focus',t`Soften surrounding posters on focus.`)}
-      {toggle(t`Expanding Cards`,'expand',t`Use Tab or the arrow keys to expand a poster.`)}
+      {toggle(t`Expanding Cards`,'expand',kai?t`Preview cards when you rest on them or use keyboard focus.`:t`Use Tab or the arrow keys to expand a poster.`)}
       {toggle(t`Poster dock magnification`,'dock',t`Magnify nearby posters as the pointer moves.`)}
     </Group>
     <Group icon="Keyboard" title={groups[2].title} description={groups[2].description} hidden={!matches[2]}>
@@ -72,15 +76,16 @@ function Preferences({profile,query,homeMatch}:{profile:number;query:string;home
       {slider(t`Player title`,'player',18,40)}
       {toggle(t`Series name first`,'series')}
     </Group>
-    <Group icon="WelcomeMat" title={groups[3].title} description={groups[3].description} hidden={!matches[3]}>
+    {!kai&&<Group icon="WelcomeMat" title={groups[3].title} description={groups[3].description} hidden={!matches[3]}>
       {toggle(t`Show Stremio catalogues`,'addons',t`Add catalogue rows to Home. Your playback sources stay connected either way.`)}
-    </Group>
-    {!words.length&&<button className="glass watch-settings-reset" type="button" onClick={()=>update({...defaults,addons:a.addons})}><WatchIcon name="RotateCcw"/><Trans>Reset appearance</Trans></button>}
+    </Group>}
+    {!words.length&&<button className="glass watch-settings-reset" type="button" onClick={()=>{update({...defaults,addons:a.addons});if(kai)setPreview(true);}}><WatchIcon name="RotateCcw"/><Trans>Reset appearance</Trans></button>}
   </>;
 }
 
-export function AppearanceTools({profile,homeLayoutMount}:{profile:number;homeLayoutMount?:(node:HTMLDivElement|null)=>void}){
+export function AppearanceTools({profile,homeLayoutMount,kai=false,onSearch}:{profile:AppearanceProfile;homeLayoutMount?:(node:HTMLDivElement|null)=>void;kai?:boolean;onSearch?:(query:string,form:HTMLFormElement)=>void}){
   const dialog=React.useRef<HTMLDialogElement>(null);
+  const [transparentSettings]=useSetting(settings.theme.transparentSettings);
   const [opened,setOpened]=React.useState(false);
   const [query,setQuery]=React.useState('');
   const [tab,setTab]=React.useState(0);
@@ -91,12 +96,13 @@ export function AppearanceTools({profile,homeLayoutMount}:{profile:number;homeLa
     setQuery(value);
     dialog.current?.scrollTo({top:0,behavior:'instant'});
   }
-  return <div className="watch-tools">
-    <HeroQuickSearch onSearch={(query,form)=>{
+  return <div className={kai?"watch-tools kai-hero-quick-tools":"watch-tools"} onPointerDown={kai?event=>event.stopPropagation():undefined}>
+    <HeroQuickSearch kai={kai} onSearch={onSearch??((query,form)=>{
       form.closest('.tsugi-watch-hub')?.dispatchEvent(new CustomEvent('watch-search',{detail:query}));
-    }}/>
-    <button type="button" aria-label={t`Appearance`} title={t`Appearance`} aria-haspopup="dialog" aria-controls={dialogId} onClick={()=>{setOpened(true);dialog.current?.showModal();dialog.current?.scrollTo(0,0);}}><WatchIcon name="SlidersHorizontal"/><span><Trans>Appearance</Trans></span></button>
-    <dialog ref={dialog} id={dialogId} className="watch-panel tsugi-settings-surface" aria-labelledby={headingId}
+    })}/>
+    <button type="button" data-ui={kai?'kai-home-appearance-trigger':undefined} aria-expanded={opened} aria-label={t`Appearance`} title={t`Appearance`} aria-haspopup="dialog" aria-controls={dialogId} onClick={()=>{setOpened(true);dialog.current?.showModal();dialog.current?.scrollTo(0,0);}}><WatchIcon name="SlidersHorizontal"/>{!kai&&<span><Trans>Appearance</Trans></span>}</button>
+    <dialog ref={dialog} id={dialogId} className={'watch-panel tsugi-settings-surface'+(kai&&transparentSettings?' tsugi-settings-transparent':'')} aria-labelledby={headingId}
+      style={kai?{'--tsugi-watch-art':"url('/design/watch/watch-hero.webp')"} as React.CSSProperties:undefined}
       onClose={()=>{setOpened(false);setQuery('');setTab(0);}}
       onScroll={event=>event.currentTarget.toggleAttribute('data-settings-scrolled',event.currentTarget.scrollTop>1)}
       onClick={event=>{
@@ -114,7 +120,7 @@ export function AppearanceTools({profile,homeLayoutMount}:{profile:number;homeLa
       {opened&&homeLayoutMount&&<div className="watch-settings-destinations">
         <Segments label={t`Appearance sections`} choices={[t`Appearance`,t`Home layout`]} value={tab} change={next=>{setTab(next);filter('');}}/>
       </div>}
-      {opened&&(!homeLayoutMount||tab===0||!!words.length)&&<Preferences profile={profile} query={query} homeMatch={homeMatch}/>}
+      {opened&&(!homeLayoutMount||tab===0||!!words.length)&&<Preferences profile={profile} query={query} homeMatch={homeMatch} kai={kai}/>}
       {opened&&homeLayoutMount&&(words.length?homeMatch:tab===1)&&<div ref={homeLayoutMount} data-ui="watch-appearance-home"/>}
     </dialog>
   </div>;

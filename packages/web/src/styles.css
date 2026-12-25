@@ -2666,6 +2666,28 @@ html[data-host='desktop']:has(.tsugi-chapter-reader[data-active='true'][data-foc
   padding-block-start:calc(var(--tsugi-window-strip,36px) + 24px);
 }
 
+/* Kai's compact AIO navigation is flat, like the desktop rail. Keep the
+   existing scroll-away position and targets; avoid creating a glass lens. */
+@media (forced-colors:none) {
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell [data-kai-flat-nav] {
+    background:transparent!important;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+  }
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell [data-kai-flat-nav] [data-ui='mobile-nav-item'] {
+    background:transparent!important;
+    box-shadow:none;
+    color:var(--tsugi-muted);
+  }
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell [data-kai-flat-nav] [data-ui='mobile-nav-item']:is(:hover,:focus-visible) {
+    color:var(--tsugi-ink);
+  }
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell [data-kai-flat-nav] [data-ui='mobile-nav-item'][aria-current='page'] {
+    color:var(--tsugi-accent);
+  }
+}
+
 /* The compact AIO settings page ends before the floating dock, not behind it.
    Use the shell's existing dock reservation even while the dock glides away. */
 @media (width < 1024px) {

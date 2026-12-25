@@ -215,7 +215,7 @@ export function ThemeSection() {
         )}
       </SettingsCard>
       {kaiEdition && currentHost().name==='desktop' && <SettingsCard name="settings-transparency" title={t`Settings surfaces`} holds="local">
-        <Switch side="right" label={t`Transparent settings`} help={t`Remove the background panels from the settings navigation and cards, and let the search field show the artwork. Controls and focus indicators remain visible.`} value={transparentSettings} onValueChange={setTransparentSettings}/>
+        <Switch side="right" label={t`Transparent settings`} help={t`Let the artwork show through navigation, cards, search, buttons and switches. Labels, switch state and focus indicators remain visible.`} value={transparentSettings} onValueChange={setTransparentSettings}/>
       </SettingsCard>}
       <SettingsCard name="css" title="CSS" holds="profile">
         {server.css && (

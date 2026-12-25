@@ -51,3 +51,9 @@
   :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick {color:CanvasText}
   :root[data-edition='kai'] .kai-hero-quick-tools .watch-quick[data-open=true] {background:Canvas;border:1px solid CanvasText;backdrop-filter:none}
 }
+
+/* Flat companion to the approved search button; the same native appearance sheet. */
+:root[data-edition='kai'] .kai-hero-quick-tools > [data-ui='kai-home-appearance-trigger'] {inline-size:44px;min-inline-size:44px;block-size:44px;padding:0;border:0!important;background:transparent!important;color:#f3f4f6;box-shadow:none!important;}
+:root[data-edition='kai'] .kai-hero-quick-tools > [data-ui='kai-home-appearance-trigger'] > svg {filter:drop-shadow(0 1px 3px #000);}
+
+@media (forced-colors:active) { :root[data-edition='kai'] .kai-hero-quick-tools > [data-ui='kai-home-appearance-trigger'] {color:CanvasText;} }

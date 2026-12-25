@@ -387,16 +387,16 @@
    or hit targets. No additional backdrop layers/readback. Forced colours keep
    the ordinary accessible surfaces and indicators. */
 @media (forced-colors:none) {
-  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell [data-page='settings'] .tsugi-settings-transparent :is([data-ui='settings-card'],[data-ui='settings-card-body'],[data-ui='settings-tab-group']) {
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent :is([data-ui='settings-card'],[data-ui='settings-card-body'],[data-ui='settings-tab-group'],.tsugi-settings-section) {
     background:transparent!important;
     border-color:transparent!important;
     box-shadow:none!important;
     backdrop-filter:none!important;
   }
-  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell [data-page='settings'] .tsugi-settings-transparent .tsugi-aio-settings-header {
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent .tsugi-aio-settings-header {
     border-block-end-color:transparent;
   }
-  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell [data-page='settings'] .tsugi-settings-transparent [data-tsugi-search]:has(> [data-ui='settings-search']) {
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent [data-tsugi-search]:has(> [data-ui='settings-search']) {
     --tsugi-search-fill:color-mix(in srgb,var(--tsugi-canvas) 18%,transparent);
     --tsugi-search-border:var(--tsugi-settings-rim);
     --tsugi-pill-finish:none;
@@ -404,7 +404,41 @@
     box-shadow:none!important;
     backdrop-filter:none!important;
   }
-  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell [data-page='settings'] .tsugi-settings-transparent [data-ui='settings-tab']:is([data-state='active'],[aria-current='page']) {
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent [data-ui='settings-tab']:is([data-state='active'],[aria-current='page']) {
     background:color-mix(in srgb,var(--tsugi-ink) 12%,transparent)!important;
   }
+  /* The opt-in changes the actual grey/brand material, not the switch state,
+     thumb geometry, labels, warnings, focus, or control hit targets. */
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent {
+    --tsugi-pill-finish:none;
+    --tsugi-settings-control:color-mix(in srgb,var(--tsugi-ink) 12%,transparent);
+    --tsugi-action-bg:var(--tsugi-settings-control);
+    --tsugi-action-hover:color-mix(in srgb,var(--tsugi-ink) 18%,transparent);
+    --tsugi-switch-off:color-mix(in srgb,var(--tsugi-ink) 14%,transparent);
+    --tsugi-switch-rim:color-mix(in srgb,var(--tsugi-ink) 28%,transparent);
+  }
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent :is(.UI-Switch__root,input.tsugi-settings-switch) {
+    background:var(--tsugi-switch-off)!important;
+    border-color:var(--tsugi-switch-rim)!important;
+  }
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent :is(.UI-Switch__root[data-state='checked'],input.tsugi-settings-switch:checked) {
+    background:color-mix(in srgb,var(--tsugi-accent) 32%,transparent)!important;
+    border-color:color-mix(in srgb,var(--tsugi-accent) 70%,transparent)!important;
+  }
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent :is(.UI-Button__root[data-intent='gray'],.UI-Button__root[data-intent='gray-outline'],.UI-Button__root[data-intent='gray-subtle'],.UI-Button__root[data-intent='white-outline'],.UI-Button__root[data-intent='white-subtle'],.UI-Select__root,.UI-Input__root,textarea) {
+    background:var(--tsugi-settings-control)!important;
+    border-color:var(--tsugi-settings-rim)!important;
+  }
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent .UI-Button__root:is([data-intent='primary'],[data-intent='primary-outline'],[data-intent='primary-subtle']) {
+    background:color-mix(in srgb,var(--tsugi-accent) 25%,transparent)!important;
+    color:var(--tsugi-ink);
+    border-color:color-mix(in srgb,var(--tsugi-accent) 55%,transparent)!important;
+  }
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent :is([data-ui='settings-card-item'],[data-ui='settings-tab']):hover {
+    background-color:color-mix(in srgb,var(--tsugi-ink) 6%,transparent);
+  }
+  :root[data-host='desktop'][data-edition='kai'] .tsugi-video-shell .tsugi-settings-transparent :is(.UI-Button__root[data-intent='gray'],.UI-Button__root[data-intent='gray-outline'],.UI-Button__root[data-intent='gray-subtle'],.UI-Button__root[data-intent='white-outline'],.UI-Button__root[data-intent='white-subtle']):hover:not(:disabled) {
+    background:var(--tsugi-action-hover)!important;
+  }
+
 }

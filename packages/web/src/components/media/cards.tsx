@@ -116,7 +116,7 @@ export function Artwork({
   eager?: boolean;
   highPriority?: boolean;
   cataloguePoster?: boolean;
-  /** Use browser-native lazy decode for a fixed URL, without measuring/shrinking it. */
+  /** Use browser-native lazy decode; fixed URLs also skip box measurement. */
   nativeImage?: boolean;
   resumeKey?: string;
 }) {
@@ -135,6 +135,9 @@ export function Artwork({
   // What an earlier card drew of the image, shown before this one is measured,
   // so a page built again shows its artwork at once.
   const [early] = React.useState(() => {
+    // An explicitly sized native source must not start from a width-insensitive
+    // shrink-cache entry produced for a different quality setting.
+    if(nativeImage&&typeof src==='function')return null;
     const first = firstOf(typeof src === 'function' ? src(1) : src);
     const kept = first ? drawnArtwork(first) : undefined;
     return kept && first ? { key: artworkKey(first), src: kept.src } : null;
@@ -159,7 +162,7 @@ export function Artwork({
   // Fixed images already know their box. Reveal their decoded pixels without
   // a synchronous geometry read and another React update for every image.
   const nativeFixed = nativeImage && typeof src !== 'function';
-  const direct = nativeFixed || (cataloguePoster && !eager && typeof src !== 'function' &&
+  const direct = nativeImage || (cataloguePoster && !eager && typeof src !== 'function' &&
     current?.startsWith('http://tsugi-addon-art.localhost/poster/'));
   const imageClass = cn(
     // A focus's scale keeps up with focus; a loaded image fades in slower.
@@ -191,7 +194,7 @@ export function Artwork({
   }
   return (
     <>
-      {!nativeFixed && !eager && canShrink && plain !== current && !current?.startsWith('http://tsugi-addon-art.localhost/poster/') ? (
+      {!nativeImage && !eager && canShrink && plain !== current && !current?.startsWith('http://tsugi-addon-art.localhost/poster/') ? (
         <ShrunkImage
           src={current}
           early={early?.src}
@@ -218,7 +221,7 @@ export function Artwork({
           decoding="async"
           draggable={false}
           onLoad={(e) => {
-            if (direct) e.currentTarget.style.opacity = '1';
+            if (direct) {e.currentTarget.style.opacity = '1';e.currentTarget.dataset.artworkLoaded='true';}
             else onLoad(e.currentTarget);
           }}
           onError={() =>

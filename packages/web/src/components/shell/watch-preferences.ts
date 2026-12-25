@@ -1,4 +1,11 @@
 import { createContext, useSyncExternalStore } from 'react';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+
+export type AppearanceProfile = number | string;
+export function kaiAppearanceProfile(base:string,userId:string):string {
+  return 'kai:'+bytesToHex(sha256(utf8ToBytes(JSON.stringify([base,userId]))));
+}
 
 export const defaults = {
   tv:false, align:0, size:2, radius:12, effect:2, quality:1,
@@ -30,11 +37,11 @@ export function normalizeAppearance(raw:unknown){
   return next;
 }
 
-const snapshots=new Map<number,Appearance>();
+const snapshots=new Map<AppearanceProfile,Appearance>();
 const listeners=new Set<()=>void>();
 function subscribe(listener:()=>void){listeners.add(listener);return ()=>{listeners.delete(listener);};}
-const storageKey=(profile:number)=>'tsugi-watch-appearance-v1:'+profile;
-function read(profile:number){
+const storageKey=(profile:AppearanceProfile)=>'tsugi-watch-appearance-v1:'+profile;
+function read(profile:AppearanceProfile){
   const cached=snapshots.get(profile);
   if(cached)return cached;
   let value=defaults;
@@ -43,7 +50,7 @@ function read(profile:number){
   snapshots.set(profile,value);
   return value;
 }
-export function useAppearance(profile:number){
+export function useAppearance(profile:AppearanceProfile){
   const value=useSyncExternalStore(subscribe,()=>read(profile),()=>defaults);
   function save(changes:Partial<Appearance>){
     const next=normalizeAppearance({...read(profile),...changes});
