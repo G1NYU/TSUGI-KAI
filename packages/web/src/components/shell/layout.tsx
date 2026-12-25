@@ -86,7 +86,7 @@ import { Logo, onBar } from './nav/common';
 import { SidebarAccount, YouIcon } from './nav/account';
 import { TsugiRail } from './tsugi-rail';
 import { MovieIcons } from '@/components/movie-icons';
-import { WatchIcon, referenceGlyphs } from './watch-icons';
+import { WatchIcon, TasteKeyIcon, referenceGlyphs } from './watch-icons';
 import { TsugiWorkspaceSettingsIcon } from '@/components/tsugi-icons';
 import { MobileNav } from './nav/mobile-nav';
 import { TouchRail } from './nav/touch-rail';
@@ -261,7 +261,6 @@ export function WebLayout() {
       id, name: label, iconType: id === 'music' ? TsugiMusicIcon : id === 'vault' ? TsugiVaultIcon : TsugiReadIcon, isCurrent: false, onClick: open,
     })) : []),
     ...(kaiEdition ? [
-      {id:'taste',name:t`Your Taste`,iconType:MovieIcons.heart,isCurrent:pathname==='/kai/taste',onClick:()=>navigate('/kai/taste')},
       {id:'anime',name:t`Anime`,iconType:MovieIcons.anime,isCurrent:pathname==='/kai/anime',onClick:()=>navigate('/kai/anime')},
       {id:'discover',name:t`Discover`,iconType:MovieIcons.discover,isCurrent:pathname==='/kai/discover',onClick:()=>navigate('/kai/discover')},
       {id:'asian-drama',name:t`Asian Drama`,iconType:MovieIcons.tv,isCurrent:pathname==='/kai/drama',onClick:()=>navigate('/kai/drama')},
@@ -292,6 +291,7 @@ export function WebLayout() {
     calendar,
     activity,
     playlists,
+    ...(kaiEdition ? [{id:'taste',name:t`Your Taste`,iconType:TasteKeyIcon,isCurrent:pathname==='/kai/taste',onClick:()=>navigate('/kai/taste')}] : []),
     ...hubItems,
     together,
     ...(downloads ? [downloads] : []),
@@ -315,7 +315,7 @@ export function WebLayout() {
     iconType: desktopArea ? MovieIcons.switch : BiTransferAlt,
     onClick: switchUser,
   };
-  const exploreIds = new Set(['home','anime','discover','taste','asian-drama','live','calendar']);
+  const exploreIds = new Set(['home','anime','discover','asian-drama','live','calendar']);
   const workspaceToolIds = new Set(['streaming-hubs','party']);
   const renderRailItem = (item: SidebarItem) => {
     const Icon = item.iconType;
@@ -498,12 +498,13 @@ export function WebLayout() {
               items={items}
               places={[
                 ...hubItems,
-                ...(kaiEdition ? items.filter(item => item.id === 'anime' || item.id === 'asian-drama' || item.id === 'taste') : []),
+                ...(kaiEdition ? items.filter(item => item.id === 'anime' || item.id === 'asian-drama') : []),
                 ...(live ? [live] : []),
                 ...(downloads ? [downloads] : []),
                 activity,
                 calendar,
                 playlists,
+                ...(kaiEdition ? items.filter(item => item.id === 'taste') : []),
                 together,
                 ...mediaItems,
                 ...items.filter(onBar),

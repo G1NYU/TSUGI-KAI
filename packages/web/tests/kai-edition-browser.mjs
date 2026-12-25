@@ -77,6 +77,15 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
       await page.goto(origin);
       const rail=page.locator(width>=1024?'[data-ui="tsugi-desktop-rail"]:visible':'[data-ui="mobile-nav"]:visible').first();
       await rail.waitFor({timeout:20000});
+      if(width>=1024&&screenshotDir){
+        await page.locator('#splash').waitFor({state:'detached'});
+        await page.locator('#root:not([data-arriving])').waitFor({state:'attached'});
+        await page.locator('[data-ui="hero-title"]:visible').first().waitFor();
+        await rail.locator('[data-name=taste]').hover();
+        await page.locator('.tsugi-rail-tip').filter({hasText:'Your Taste'}).waitFor();
+        await page.screenshot({path:join(screenshotDir,'kai-taste-sidebar-home-'+width+'.png'),animations:'disabled'});
+        await page.mouse.move(width/2,80);
+      }
       console.log('Rail',width,await rail.innerText(),await page.evaluate(()=>location.hash));
       await assertKaiCardMotion(page,page.locator('[data-row=resume] [data-ui=wide-card] button[data-focus=own]:visible').first(),'home-resume',screenshotDir);
       await assertKaiCardMotion(page,page.locator('[data-ui=home-rows] [data-ui=poster-card]:visible').first(),'home-poster',screenshotDir);
@@ -324,8 +333,26 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
       console.log('PASS',width,'AIO search handoff; old Watch shell, catalogue/history/playback not mounted');
       await page.keyboard.press('Escape');
       await page.locator('dialog[data-aio-search]').waitFor({state:'hidden'});
-      if(width>=1024)await rail.locator('[data-name=taste]').click();
-      else {await rail.getByRole('button',{name:'Account'}).click();await page.locator('[data-ui="account-menu"] [data-name=taste]').click();}
+      if(width>=1024){
+        const tasteNav=rail.locator('[data-name=taste]');
+        const playlistNav=rail.locator('[data-name=playlists]');
+        const downloadNav=rail.locator('[data-name=downloads]');
+        assert.equal(await tasteNav.locator('svg[data-tsugi-icon=TasteKey]').count(),1);
+        assert.equal(await rail.locator('[data-name=favourites] svg[data-tsugi-icon=Heart]').count(),1);
+        const [tasteBounds,playlistBounds,downloadBounds]=await Promise.all([tasteNav.boundingBox(),playlistNav.boundingBox(),downloadNav.boundingBox()]);
+        assert.ok(tasteBounds&&playlistBounds&&downloadBounds&&tasteBounds.y>playlistBounds.y&&tasteBounds.y<downloadBounds.y,'Your Taste sits between Playlists and Downloads');
+        assert.ok(Math.abs(tasteBounds.x-playlistBounds.x)<=1&&Math.abs(tasteBounds.width-playlistBounds.width)<=1&&Math.abs(tasteBounds.height-playlistBounds.height)<=1,'Your Taste shares the rail geometry');
+        await tasteNav.hover();
+        await page.locator('.tsugi-rail-tip').filter({hasText:'Your Taste'}).waitFor();
+        if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-taste-sidebar-'+width+'.png'),animations:'disabled'});
+        await tasteNav.focus();
+        await page.keyboard.press('Enter');
+      } else {
+        await rail.getByRole('button',{name:'Account'}).click();
+        const tasteNav=page.locator('[data-ui="account-menu"] [data-name=taste]');
+        assert.equal(await tasteNav.locator('svg[data-tsugi-icon=TasteKey]').count(),1);
+        await tasteNav.click();
+      }
       const taste=page.locator('[data-kai-pane=taste]:visible');
       await taste.getByText('Kai watched fixture',{exact:true}).first().waitFor({timeout:20000});
       assert.equal(await taste.locator('[data-ui="taste-crt-monitor"]').count(),1);

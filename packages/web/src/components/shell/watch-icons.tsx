@@ -76,6 +76,7 @@ const glyphs = {
   Back: <path d="M20 12H4m7-7-7 7 7 7"/>,
   Image: <><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m6 21 9-10 6 6"/></>,
   Theme: <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>,
+  TasteKey: <><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8 8.5h8M12 8.5v7"/></>,
   Keyboard: <><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.2M10 10h.2M14 10h.2M18 10h.2M8 15h8"/></>,
 
   Menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
@@ -112,6 +113,10 @@ export function WatchIcon({name, rail, ...props}: {name: SidebarIconName; rail?:
   return <svg {...props} data-tsugi-icon={name} aria-hidden="true" focusable="false" data-rail-glyph={rail} viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{glyphs[name]}</svg>;
 }
 
+export function TasteKeyIcon(props: import('react').SVGProps<SVGSVGElement>) {
+  return <WatchIcon {...props} name="TasteKey"/>;
+}
+
 export const heartPath='M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.3l8.8-8.8a5.5 5.5 0 0 0 0-7.8Z';
 const navigation={
   anime:'ToriiGate',following:'Bookmark',home:'WelcomeMat',discover:'Compass',tv:'TvMinimal',amv:'Clapperboard',
@@ -130,7 +135,7 @@ export const mediaIcons = { video: 'Clapperboard', music: 'MusicNotes', read: 'B
 export const referenceGlyphs: Partial<Record<string, SidebarIconName>> = {
   home:'WelcomeMat', discover:'Compass', search:'Search', favourites:'Heart', 'streaming-hubs':'Layers',
   calendar:'CalendarDays', history:'History', live:'TvMinimal', queue:'Queue', activity:'History',
-  downloads:'Download', party:'People', playlists:'List', 'switch-user':'Migrate',
+  downloads:'Download', party:'People', playlists:'List', taste:'TasteKey', 'switch-user':'Migrate',
 };
 export const readerIcons = {
   library: 'Library', history: 'History', updates: 'Bell', downloads: 'Download', categories: 'Folder', migrate: 'Migrate', batch: 'Batch'
