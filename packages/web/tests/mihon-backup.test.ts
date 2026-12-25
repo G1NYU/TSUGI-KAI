@@ -205,11 +205,26 @@ describe('Mihon malformed and bounded decoding', () => {
     ]) await expect(parseMihonBackup(mihonFixture({ manga: [manga] }))).rejects.toThrow();
   });
 
-  it('bounds files, expanded gzip, nested messages and collection counts', async () => {
+  it('rejects oversized backup files', async () => {
     await expect(parseMihonBackup(new Uint8Array(MIHON_BACKUP_LIMIT + 1))).rejects.toThrow('mihon-size');
+  });
+
+  // The actual 32 MiB expansion must be exercised; it is a correctness/size
+  // guard rather than a latency benchmark. Concurrent browser/build checks
+  // can starve the native decompression stream beyond Vitest's default 5 s.
+  it('bounds expanded gzip before parsing', async () => {
     await expect(parseMihonBackup(gzipSync(new Uint8Array(MIHON_EXPANDED_LIMIT + 1)))).rejects.toThrow('mihon-expanded-size');
+  }, 15_000);
+
+  it('rejects oversized nested messages', async () => {
     await expect(parseMihonBackup(message(1, new Uint8Array(8 * 1024 * 1024 + 1)))).rejects.toThrow('mihon-field-size');
+  });
+
+  it('bounds imported title counts', async () => {
     await expect(parseMihonBackup(mihonFixture({ manga: Array.from({ length: 1001 }, () => mangaWire({ chapters: [], history: [] })) }))).rejects.toThrow('mihon-title-limit');
+  });
+
+  it('bounds imported chapter counts', async () => {
     await expect(parseMihonBackup(mihonFixture({ manga: [mangaWire({ chapters: Array.from({ length: 10001 }, () => fixtureChapters[0]), history: [] })] }))).rejects.toThrow('mihon-chapter-limit');
   });
 });

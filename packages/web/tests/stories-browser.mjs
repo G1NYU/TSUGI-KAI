@@ -158,11 +158,12 @@ export async function verifyStoriesBrowser({browser,origin,installDesktopFixture
     await overviewHero.waitFor();
     const heroArt=await overviewHero.evaluate(async stage=>{
       const background=getComputedStyle(stage,'::before').backgroundImage;
-      const image=new Image();image.src='/design/stories/night-train.webp';await image.decode();
-      return {background,width:image.naturalWidth,height:image.naturalHeight};
+      const kai=document.documentElement.dataset.edition==='kai';
+      const image=new Image();image.src=kai?'/design/gradients/stories.webp':'/design/stories/night-train.webp';await image.decode();
+      return {background,width:image.naturalWidth,height:image.naturalHeight,kai};
     });
-    assert.ok(heroArt.background.includes('/design/stories/night-train.webp'),'the full-bleed hero keeps its existing artwork');
-    assert.deepEqual([heroArt.width,heroArt.height],[2172,724],'the replacement panoramic story art decodes at its full bundled resolution');
+    assert.ok(heroArt.background.includes(heroArt.kai?'/design/gradients/stories.webp':'/design/stories/night-train.webp'),'the full-bleed hero keeps its edition-specific local artwork');
+    assert.deepEqual([heroArt.width,heroArt.height],heroArt.kai?[3072,1024]:[2172,724],'the replacement panoramic story art decodes at its full bundled resolution');
     const savedShortcut=overviewHero.locator('[data-ui="story-saved-shortcut"]');
     const assertHeroLayout=async()=>{
       const geometry=await overviewHero.evaluate(stage=>{

@@ -63,6 +63,8 @@ DialogFontSize=9
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
+; User-approved @yura Tetris loader frame sequence (native bitmap, no browser).
+Source: "tetris-frames.txt"; Flags: dontcopy
 ; Private process-local fonts for the interactive Setup wizard only. Keep the
 ; small entries first so ExtractTemporaryFile never decompresses the payload.
 Source: "{#StageDir}\current\web\native-fonts\Onest-Regular.ttf"; Flags: dontcopy skipifsourcedoesntexist
@@ -109,7 +111,10 @@ var
   BundleDecision: array[0..3] of Integer;
   SetupProgress, SetupStageLabel: TNewStaticText;
   SetupPill: TPanel;
-  SetupTrack: TBitmapImage;
+  SetupTrack, SetupTetris: TBitmapImage;
+  SetupTetrisFrames: TStringList;
+  SetupTetrisFrame: Integer;
+  SetupTetrisTimer: UINT_PTR;
   OriginalHeaderHeight, OriginalNotebookTop, OriginalNotebookHeight: Integer;
   LastSetupPercent: Integer;
   LastSetupFilename: String;
@@ -240,6 +245,96 @@ begin
     WizardForm.InnerNotebook.Width, OriginalNotebookHeight - Delta);
 end;
 
+{ Win32 timer follows Inno's documented CreateCallback pattern and runs only
+  while interactive Setup is on Installing. No sleep, download or game logic
+  executes in the native UI thread. }
+function SetSetupTimer(Window: HWND; ID: UINT_PTR; Interval: UINT; Callback: NativeInt): UINT_PTR;
+  external 'SetTimer@user32.dll stdcall';
+function KillSetupTimer(Window: HWND; ID: UINT_PTR): BOOL;
+  external 'KillTimer@user32.dll stdcall';
+function SetupForegroundWindow: HWND;
+  external 'GetForegroundWindow@user32.dll stdcall';
+function SetupWindowMinimized(Window: HWND): BOOL;
+  external 'IsIconic@user32.dll stdcall';
+function SetupAnimationPreference(Action, Param: UINT; var Enabled: BOOL; Flags: UINT): BOOL;
+  external 'SystemParametersInfoW@user32.dll stdcall';
+
+function TetrisColor(Value: Char): TColor;
+begin
+  { Exact sRGB conversions of the seven dark-mode OKLCH tokens in the supplied
+    demo. Empty = foreground 10%; clear = foreground; dead = foreground 45%. }
+  case Value of
+    '1': Result := $00EED321; { #21D3EE }
+    '2': Result := $0016CCFA; { #FACC16 }
+    '3': Result := $00FA8BA7; { #A78BFA }
+    '4': Result := $0080DE4A; { #4ADE80 }
+    '5': Result := $007171F8; { #F87171 }
+    '6': Result := $00FAA560; { #60A5FA }
+    '7': Result := $003C92FB; { #FB923C }
+    '8': Result := SetupInkColor;
+    '9': Result := $0070777B;
+    else Result := $0034302E;
+  end;
+end;
+
+procedure PaintSetupTetris(Index: Integer);
+var
+  Frame: String;
+  X, Y, Left, Top, Right, Bottom: Integer;
+begin
+  if not Assigned(SetupTetrisFrames) or not Assigned(SetupTetris) then Exit;
+  if (Index < 0) or (Index >= SetupTetrisFrames.Count) then Exit;
+  Frame := SetupTetrisFrames[Index];
+  if Length(Frame) <> 128 then Exit;
+  SetupTetris.Bitmap.Canvas.Pen.Style := psClear;
+  SetupTetris.Bitmap.Canvas.Brush.Color := SetupCanvasColor;
+  SetupTetris.Bitmap.Canvas.Rectangle(0, 0, SetupTetris.Width, SetupTetris.Height);
+  for Y := 0 to 15 do
+    for X := 0 to 7 do begin
+      Left := ScaleX(X * 4); Top := ScaleY(Y * 4);
+      Right := ScaleX(X * 4 + 3); Bottom := ScaleY(Y * 4 + 3);
+      SetupTetris.Bitmap.Canvas.Brush.Color := TetrisColor(Frame[Y * 8 + X + 1]);
+      SetupTetris.Bitmap.Canvas.RoundRect(Left, Top, Right, Bottom, ScaleX(2), ScaleY(2));
+    end;
+  SetupTetris.Invalidate;
+end;
+
+procedure StopSetupTetris;
+begin
+  if SetupTetrisTimer <> 0 then begin
+    KillSetupTimer(0, SetupTetrisTimer);
+    SetupTetrisTimer := 0;
+  end;
+  if Assigned(SetupTetris) then SetupTetris.Visible := False;
+end;
+
+procedure SetupTetrisTick(Window: HWND; MessageID: UINT; TimerID: UINT_PTR; Time: DWORD);
+begin
+  if (SetupTetrisTimer = 0) or (TimerID <> SetupTetrisTimer) or SetupDone then Exit;
+  if SetupWindowMinimized(WizardForm.Handle) or (SetupForegroundWindow <> WizardForm.Handle) then Exit;
+  SetupTetrisFrame := (SetupTetrisFrame + 1) mod SetupTetrisFrames.Count;
+  PaintSetupTetris(SetupTetrisFrame);
+end;
+
+procedure StartSetupTetris;
+var
+  Animation: BOOL;
+begin
+  if not Assigned(SetupTetris) or not Assigned(SetupTetrisFrames) then Exit;
+  if SetupTetrisFrames.Count = 0 then Exit;
+  if SetupTetrisTimer <> 0 then Exit;
+  SetupTetris.Visible := True;
+  { SPI_GETCLIENTAREAANIMATION, respects Windows accessibility preference. }
+  Animation := False;
+  if not SetupAnimationPreference($1042, 0, Animation, 0) or not Animation then begin
+    PaintSetupTetris(Round(SetupTetrisFrames.Count * 0.55));
+    Exit;
+  end;
+  SetupTetrisFrame := 0;
+  PaintSetupTetris(SetupTetrisFrame);
+  SetupTetrisTimer := SetSetupTimer(0, 0, 40, CreateCallback(@SetupTetrisTick));
+end;
+
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if Assigned(SetupClose) then begin
@@ -253,7 +348,8 @@ begin
       { The original gauge is still updated by Setup. Only its paint is replaced. }
       WizardForm.ProgressGauge.Visible := False;
       SetupTrack.Visible := True;
-    end;
+      StartSetupTetris;
+    end else StopSetupTetris;
   end;
 end;
 
@@ -340,10 +436,43 @@ begin
 end;
 
 procedure AddSetupProgress;
+var
+  LoaderWidth, LoaderHeight, TextLeft, TextWidth: Integer;
 begin
+  { The reference demo is 8 columns × 16 rows, 3px cells with 1px gaps.
+    Scale exact cell coordinates at the actual Windows DPI. The existing
+    real status/path and measured progress remain separate and truthful. }
+  LoaderWidth := ScaleX(31);
+  LoaderHeight := ScaleY(63);
+  try
+    ExtractTemporaryFile('tetris-frames.txt');
+    SetupTetrisFrames := TStringList.Create;
+    SetupTetrisFrames.LoadFromFile(ExpandConstant('{tmp}\tetris-frames.txt'));
+    if SetupTetrisFrames.Count > 0 then begin
+      SetupTetris := TBitmapImage.Create(WizardForm);
+      SetupTetris.Parent := WizardForm.InstallingPage;
+      SetupTetris.AutoSize := False;
+      SetupTetris.Stretch := False;
+      SetupTetris.BackColor := SetupCanvasColor;
+      SetupTetris.SetBounds(WizardForm.ProgressGauge.Left, ScaleY(10), LoaderWidth, LoaderHeight);
+      SetupTetris.Bitmap.AlphaFormat := afIgnored;
+      SetupTetris.Bitmap.Width := LoaderWidth;
+      SetupTetris.Bitmap.Height := LoaderHeight;
+      SetupTetris.Visible := False;
+      TextLeft := SetupTetris.Left + LoaderWidth + ScaleX(20);
+      TextWidth := WizardForm.ProgressGauge.Left + WizardForm.ProgressGauge.Width - TextLeft;
+      WizardForm.StatusLabel.Left := TextLeft;
+      WizardForm.StatusLabel.Width := TextWidth;
+      WizardForm.FilenameLabel.Left := TextLeft;
+      WizardForm.FilenameLabel.Width := TextWidth;
+    end;
+  except
+    { A decorative asset must never stop installation. }
+    Log('Optional Tetris loader could not be initialized.');
+  end;
   { Give the real status and filename their own rows. Long names are shortened
     using the font's measured width rather than clipped into the next control. }
-  WizardForm.StatusLabel.Top := ScaleY(10);
+  WizardForm.StatusLabel.Top := ScaleY(20);
   WizardForm.StatusLabel.Height := ScaleY(20);
   WizardForm.FilenameLabel.Top := WizardForm.StatusLabel.Top + WizardForm.StatusLabel.Height + ScaleY(4);
   WizardForm.FilenameLabel.Height := ScaleY(20);
@@ -354,7 +483,7 @@ begin
   SetupTrack.Stretch := False;
   SetupTrack.BackColor := SetupCanvasColor;
   SetupTrack.SetBounds(WizardForm.ProgressGauge.Left,
-    WizardForm.FilenameLabel.Top + WizardForm.FilenameLabel.Height + ScaleY(48),
+    WizardForm.FilenameLabel.Top + WizardForm.FilenameLabel.Height + ScaleY(58),
     WizardForm.ProgressGauge.Width, ScaleY(10));
   SetupPill := TPanel.Create(WizardForm);
   SetupPill.Parent := WizardForm.InstallingPage;
@@ -439,8 +568,10 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   { A full file bar is not a completion signal while Setup still runs its
     other operations. Collapse only once the real post-install step starts. }
-  if (CurStep = ssPostInstall) and Assigned(SetupTrack) then
+  if (CurStep = ssPostInstall) and Assigned(SetupTrack) then begin
+    StopSetupTetris;
     RenderSetupProgress(100, True);
+  end;
 end;
 
 function ContainsFiles(Directory: String): Boolean;
@@ -589,6 +720,8 @@ end;
 
 procedure DeinitializeSetup;
 begin
+  StopSetupTetris;
+  if Assigned(SetupTetrisFrames) then SetupTetrisFrames.Free;
   ReleaseBundleFiles(0);
   if OutfitRegistered then RemovePrivateFont(OutfitPath, $10, 0);
   if OnestRegistered then RemovePrivateFont(OnestPath, $10, 0);

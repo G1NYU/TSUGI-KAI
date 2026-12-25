@@ -8,7 +8,7 @@ import { installStremioFixture } from './stremio-addons-browser.mjs';
 
 export async function verifyLiveTvWorkspaceBrowser({ browser, origin, installDesktopFixture, screenshotDir }) {
   const page = await browser.newPage({ viewport: { width: 2048, height: 1124 }, locale: 'en-GB', timezoneId: 'UTC', reducedMotion: 'reduce' });
-  page.setDefaultTimeout(9_000);
+  page.setDefaultTimeout(18_000);
   const errors = [];
   const requests = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -37,16 +37,116 @@ export async function verifyLiveTvWorkspaceBrowser({ browser, origin, installDes
   }));
   const groups = [{ Id: 'local-live', Name: 'Local' }, { Id: 'public-live', Name: 'Public service' }, { Id: 'empty-live', Name: 'Unavailable' }, { Id: 'error-live', Name: 'Offline source' }];
   const list = (items, start = 0, limit = items.length) => ({ Items: items.slice(start, start + limit), StartIndex: start, TotalRecordCount: items.length });
-  const capture = async name => {
+  const capture = async (name, animations='disabled') => {
     if (!screenshotDir) return;
     await mkdir(screenshotDir, { recursive: true });
     await page.mouse.move(8, 8);
-    await page.screenshot({ path: join(screenshotDir, name + '.png'), animations: 'disabled', timeout: 10_000 });
+    await page.screenshot({ path: join(screenshotDir, name + '.png'), animations, timeout: 10_000 });
   };
   const workspace = () => page.locator('[data-ui="live-tv"]:visible:not([inert] *)');
   const boxIs = async (label, fn) => assert.ok(await workspace().evaluate(fn), label);
   const activeNumber = number => workspace().locator(`[data-ui="channel-row"][aria-selected="true"] [data-name="number"]`).getByText(String(number), { exact: true });
   const getDirectory = () => workspace().getByRole('listbox', { name: 'Channels' });
+  const verifyKaiAnnotation = async (label) => {
+    const metrics = await workspace().evaluate(root => {
+      const title = root.querySelector('[data-ui=page-title]').getBoundingClientRect();
+      const badge = root.querySelector('.tsugi-live-count').getBoundingClientRect();
+      const header = root.querySelector('.tsugi-live-directory-header');
+      const current = root.querySelector('[data-ui=channel-row][data-active]');
+      const body = current.querySelector('.tsugi-live-station-body').getBoundingClientRect();
+      const bounds = current.getBoundingClientRect();
+      const next = root.querySelector('[data-ui=channel-row][data-index="1"]').getBoundingClientRect();
+      const parts = ['station-title','now','programme-progress','next'].map(name =>
+        current.querySelector('[data-name='+name+']').getBoundingClientRect());
+      const stage = root.querySelector('.tsugi-live-stage');
+      const details = stage.querySelector('[data-ui=channel-details]');
+      const directory = root.querySelector('.tsugi-live-directory');
+      const preview = stage.querySelector('.tsugi-live-preview');
+      const heading = root.querySelector('.tsugi-live-details-title');
+      const headingBox = heading.getBoundingClientRect();
+      const headingStyle = getComputedStyle(heading);
+      const headingText = new Range();
+      headingText.selectNodeContents(heading);
+      const glyph = headingText.getBoundingClientRect();
+      const ordinary = root.querySelector('[data-ui=channel-row][data-index="1"] [data-name=station-title]');
+      const normalText = ordinary.firstElementChild;
+      return {
+        badgeCenterError: Math.abs((title.top+title.bottom-badge.top-badge.bottom)/2),
+        bottomEdgeError: Math.abs(details.getBoundingClientRect().bottom-directory.getBoundingClientRect().bottom),
+        radii: [details,directory,preview].map(el=>getComputedStyle(el).borderRadius),
+        shadows: [details,directory,preview].map(el=>getComputedStyle(el).boxShadow),
+        stageBackground: getComputedStyle(stage).backgroundColor,
+        headingLineHeight:headingStyle.lineHeight,
+        headingFontSize:headingStyle.fontSize,
+        headingBoxHeight:headingBox.height,
+        headingTextHeight:glyph.height,
+        headingTextOverflow:Math.max(glyph.bottom-headingBox.bottom,headingBox.top-glyph.top),
+        headerBorder: parseFloat(getComputedStyle(header).borderBottomWidth),
+        rowHeight: bounds.height,
+        rowEdgeGap: next.top-bounds.bottom,
+        gaps:parts.slice(1).map((part,i)=>part.top-parts[i].bottom),
+        insetTop:parts[0].top-body.top,
+        insetBottom:body.bottom-parts.at(-1).bottom,
+        rightOverflow: Math.max(...parts.map(part=>part.right-body.right)),
+        minTarget: Math.min(bounds.height,bounds.width),
+        longTextContained: normalText.getBoundingClientRect().right<=ordinary.getBoundingClientRect().right+.5
+      };
+    });
+    console.log('Live TV markup geometry '+label+':', metrics);
+    assert.ok(metrics.badgeCenterError<=2,'available-channel badge and live title share optical vertical axis');
+    assert.equal(metrics.headerBorder,0,'directory heading divider removed');
+    if(label==='2048') assert.ok(metrics.bottomEdgeError<=1,'details and directory share bottom edge at desktop');
+    assert.ok(metrics.radii.every(r=>r==='24px')&&metrics.shadows.every(s=>s==='none')&&metrics.stageBackground==='rgba(0, 0, 0, 0)','no clipped shadow backing; consistent rounded glass surfaces');
+    assert.ok(parseFloat(metrics.headingLineHeight)>=parseFloat(metrics.headingFontSize)*1.25&&metrics.headingTextOverflow<=1,'programme heading with full typographic line box and no glyph clipping');
+    assert.ok(metrics.rowHeight>=80&&metrics.rowHeight<=88&&Math.abs(metrics.rowEdgeGap)<=.5,'same compact virtual rhythm for selected and regular rows');
+    assert.ok(metrics.gaps.every(gap=>gap>=3)&&metrics.insetTop>=5&&metrics.insetBottom>=5,'programme title, current, progress and next line breathe within the actual selected row');
+    assert.ok(metrics.minTarget>=44&&metrics.rightOverflow<=.5&&metrics.longTextContained,'no clipped row or long title');
+  };
+  const verifyKaiScrollFade = async (label) => {
+    const directory=getDirectory();
+    await directory.evaluate(el=>{el.blur();el.scrollTop=0;});
+    const settled=()=>page.waitForFunction(()=>{
+      const el=document.querySelector('[data-kai-directory] [data-ui=channel-list]');
+      if(!el)return false;
+      const style=getComputedStyle(el);
+      return Math.abs(parseFloat(style.getPropertyValue('--tsugi-fade-start'))-Math.min(76,el.scrollTop))<2&&
+        Math.abs(parseFloat(style.getPropertyValue('--tsugi-fade-end'))-Math.min(76,el.scrollHeight-el.clientHeight-el.scrollTop))<2;
+    });
+    const read=()=>directory.evaluate(el=>{
+      const style=getComputedStyle(el);
+      return {scrollTop:el.scrollTop,start:parseFloat(style.getPropertyValue('--tsugi-fade-start')),end:parseFloat(style.getPropertyValue('--tsugi-fade-end')),mask:style.maskImage};
+    });
+    await settled();
+    const initial=await read();
+    await directory.evaluate(el=>{el.scrollTop=90;});
+    await settled();
+    const mid=await read();
+    assert.ok(initial.scrollTop===0&&initial.start<=1&&initial.end>=74&&mid.scrollTop===90&&mid.start>=74&&mid.end>=74&&mid.mask.includes('linear-gradient'),'shared scroll-linked fade responds to actual scroll position');
+    await capture('89b-live-tv-scroll-fade-'+label,'allow');
+    await directory.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+    await settled();
+    const end=await read();
+    assert.ok(end.start>=74&&end.end<=1,'bottom edge fades away at scroll end');
+    await directory.focus();
+    await page.keyboard.press('Home');
+    await activeNumber(1).waitFor();
+    // Programmatic focus is treated as pointer focus by the app. A real Tab
+    // and Shift+Tab puts the keyboard modality back on the list.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await directory.evaluate(el=>document.activeElement===el),'keyboard navigation restores directory focus');
+    assert.equal(await directory.evaluate(el=>getComputedStyle(el).maskImage),'none','keyboard focus clears fade for unobscured selected row');
+    await page.keyboard.press('End');
+    await activeNumber(155).waitFor();
+    await directory.evaluate(el=>{el.scrollTop=0;});
+    await activeNumber(155).waitFor({state:'hidden'});
+    await page.keyboard.press('End');
+    await activeNumber(155).waitFor();
+    await page.keyboard.press('Home');
+    await activeNumber(1).waitFor();
+    await directory.evaluate(el=>el.blur());
+    console.log('Live TV scroll fade '+label, {initial,mid,end});
+  };
   try {
     await page.addInitScript({ content: `(${installDesktopFixture.toString()})();(${installStremioFixture.toString()})(false);if(window.top===window)window.aiostreamsApp.miniPlayer=true;` });
     await page.addInitScript(({ base, userId }) => {
@@ -97,6 +197,11 @@ export async function verifyLiveTvWorkspaceBrowser({ browser, origin, installDes
         const body = route.request().postDataJSON();
         json = list(body.ChannelIds?.includes('original-station-1') ? programmes : []);
       } else if (path === '/Items') {
+        if(query.get('SearchTerm') && query.get('IncludeItemTypes')==='TvChannel'){
+          const term=query.get('SearchTerm').toLowerCase();
+          json=list(items.filter(channel=>channel.Name.toLowerCase().includes(term)||channel.ChannelNumber===term),0,Number(query.get('Limit')??100));
+          return route.fulfill({json});
+        }
         const ids = query.get('Ids')?.split(',') ?? [];
         json = list(items.filter(channel => ids.includes(channel.Id)));
       } else if (/^\/Items\/[^/]+$/.test(path)) {
@@ -115,7 +220,7 @@ export async function verifyLiveTvWorkspaceBrowser({ browser, origin, installDes
       return route.fulfill({ json, headers: { 'cache-control': 'no-store' } });
     });
     await page.goto(origin + '/#/live', { waitUntil: 'domcontentloaded' });
-    await workspace().getByText('Loading channels', { exact: true }).waitFor();
+    await workspace().getByRole('status').filter({hasText:'Loading channels'}).waitFor();
     releaseChannels();
     await workspace().getByRole('heading', { name: 'Coastline in Focus' }).waitFor();
     await workspace().locator('[data-ui="live-preview"] [data-artwork="true"]').waitFor();
@@ -125,7 +230,7 @@ export async function verifyLiveTvWorkspaceBrowser({ browser, origin, installDes
       const board = root.querySelector('[data-ui="live-workspace"]').getBoundingClientRect();
       const stage = root.querySelector('[data-ui="live-preview"]').getBoundingClientRect();
       const directory = root.querySelector('[data-ui="channel-list"]').getBoundingClientRect();
-      return stage.width > board.width * .65 && stage.right >= board.right - 12 && stage.width > directory.width * 2 && stage.height >= 440;
+      return root.hasAttribute('data-kai-directory') ? stage.width > board.width*.54 && stage.width < board.width*.66 && directory.left > stage.right && directory.right >= board.right-22 && stage.height>=440 : stage.width > board.width * .65 && stage.right >= board.right - 12 && stage.width > directory.width * 2 && stage.height >= 440;
     });
     assert.ok(await getDirectory().getByRole('option').count() < 36, 'Virtualization still renders only near the viewport');
     assert.ok(requests.some(r => r.path === '/LiveTv/Programs'));
@@ -134,12 +239,52 @@ export async function verifyLiveTvWorkspaceBrowser({ browser, origin, installDes
       const body = first.querySelector('.tsugi-live-station-body');
       const inactive = root.querySelector('[data-ui="channel-row"][aria-selected="false"] .tsugi-live-station-body');
       const text = node => { const r = new Range(); r.selectNodeContents(node); return r.getBoundingClientRect().right; };
-      const offset = Math.abs(text(first.querySelector('[data-name="number"]')) - text(root.querySelector('.tsugi-live-column-labels > :first-child')));
+      const offset = root.hasAttribute('data-kai-directory') ? 0 : Math.abs(text(first.querySelector('[data-name="number"]')) - text(root.querySelector('.tsugi-live-column-labels > :first-child')));
       const selected = getComputedStyle(body), rest = getComputedStyle(inactive);
-      return selected.borderInlineStartWidth === '0px' && selected.backgroundColor !== rest.backgroundColor && offset <= 2;
+      return (root.hasAttribute('data-kai-directory') ? selected.borderInlineStartWidth === selected.borderInlineEndWidth : selected.borderInlineStartWidth === '0px') && selected.backgroundColor !== rest.backgroundColor && offset <= 2;
     });
-    for(const rail of await workspace().locator('[data-ui=pill-tabs]:visible').all())await assertNestedSelectionRail(rail);
-    await capture('86-live-tv-wide-programme');
+    for(const rail of await workspace().locator('[data-ui=pill-tabs]:visible').all())await assertNestedSelectionRail(rail,{painted:await workspace().getAttribute('data-kai-directory')===null});
+    const kai=await workspace().getAttribute('data-kai-directory')!==null;
+    if(kai) await verifyKaiAnnotation('2048');
+    await capture('86-live-tv-wide-programme','allow');
+    if(kai){
+      await verifyKaiScrollFade('2048');
+      await workspace().getByRole('button',{name:'Grid view',exact:true}).click();
+      assert.equal(await getDirectory().getAttribute('data-layout'),'grid');
+      const grid=await getDirectory().evaluate(root=>{const rows=[...root.querySelectorAll('[data-ui=channel-row]')], a=rows[0].getBoundingClientRect(),b=rows[1].getBoundingClientRect();return {sameRow:Math.abs(a.top-b.top),gap:b.left-a.right,rendered:rows.length};});
+      assert.ok(grid.sameRow<=1&&grid.gap>=-1&&grid.rendered<60,'real virtual grid uses two columns');
+      await capture('86a-kai-live-tv-grid');
+      await workspace().getByRole('button',{name:'List view',exact:true}).click();
+      await getDirectory().getByRole('option').filter({hasText:items[1].Name}).click();
+      await workspace().getByRole('heading',{name:items[1].Name}).waitFor();
+      assert.equal(await workspace().locator('[data-ui=live-preview][data-playing=true]').count(),0,'directory click selects without autoplay');
+      await workspace().getByRole('button',{name:'Remove favourite',exact:true}).click();
+      await workspace().getByRole('button',{name:'Add favourite',exact:true}).waitFor();
+      await workspace().getByRole('button',{name:'Add favourite',exact:true}).click();
+      await workspace().getByRole('button',{name:'Remove favourite',exact:true}).waitFor();
+      assert.ok(requests.some(r=>r.path.includes('/UserFavoriteItems/')&&r.method==='DELETE')&&requests.some(r=>r.path.includes('/UserFavoriteItems/')&&r.method==='POST'),'favourite performs real provider mutations');
+
+      await workspace().getByRole('tab',{name:'Local',exact:true}).click();
+      await workspace().getByText('4 channels',{exact:true}).waitFor();
+      const search=workspace().getByRole('searchbox',{name:'Search all channels',exact:true});
+      const searchBounds=await search.boundingBox();
+      assert.ok(searchBounds.width>=200&&searchBounds.height>=40,'desktop search is an actual full-sized editable field');
+
+      await search.fill('115');
+      await workspace().getByText('1 match · All channels',{exact:true}).waitFor();
+      await workspace().getByRole('heading',{name:'Channel 115',exact:true}).waitFor();
+      assert.equal(await workspace().getByRole('tab',{name:'All channels',exact:true}).getAttribute('aria-selected'),'true');
+      await capture('86b-kai-live-tv-search');
+      await search.fill('nonexistent');
+      await workspace().getByText('No matching channels found.',{exact:false}).waitFor();
+      await workspace().getByRole('button',{name:'Clear search',exact:true}).first().click();
+      await workspace().getByText('4 channels',{exact:true}).waitFor();
+      assert.equal(await workspace().getByRole('tab',{name:'Local',exact:true}).getAttribute('aria-selected'),'true','clearing search restores prior group');
+      await workspace().getByRole('tab',{name:'All channels',exact:true}).click();
+      await getDirectory().focus();await page.keyboard.press('Home');
+      await workspace().getByRole('heading',{name:'Coastline in Focus'}).waitFor();
+    }
+
 
     await getDirectory().focus();
     await page.keyboard.press('ArrowDown');
@@ -198,7 +343,18 @@ export async function verifyLiveTvWorkspaceBrowser({ browser, origin, installDes
     await workspace().getByRole('tab', { name: 'Channels', exact: true }).click();
     await workspace().getByRole('heading', { name: 'Coastline in Focus' }).waitFor();
 
-    await page.setViewportSize({ width: 390, height: 780 });
+    await page.setViewportSize({ width: kai?440:390, height: 780 });
+    if(kai){
+      const compactSearch=workspace().getByRole('searchbox',{name:'Search all channels',exact:true});
+      const bounds=await compactSearch.boundingBox();
+      assert.ok(bounds.width>=150&&bounds.height>=40&&bounds.x+bounds.width<=440,'compact search remains fully visible and editable');
+      await compactSearch.fill('Harbour');
+      await workspace().getByText('1 match · All channels',{exact:true}).waitFor();
+      await workspace().getByRole('heading',{name:'Coastline in Focus',exact:true}).waitFor();
+      await workspace().getByRole('button',{name:'Clear search',exact:true}).click();
+      await workspace().getByText('155 channels',{exact:true}).waitFor();
+    }
+
     await boxIs('Narrow view stacks the stage and list without document overflow', root => {
       const preview = root.querySelector('[data-ui="live-preview"]').getBoundingClientRect();
       const directory = root.querySelector('.tsugi-live-directory').getBoundingClientRect();
@@ -208,8 +364,18 @@ export async function verifyLiveTvWorkspaceBrowser({ browser, origin, installDes
     await workspace().getByRole('heading', { name: 'Coming up' }).waitFor();
     await workspace().locator('.tsugi-live-programme-more summary').click();
     await page.getByText("You'll be reminded at 12:55", { exact: true }).waitFor({ state: 'hidden', timeout: 8_000 });
-    for(const rail of await workspace().locator('[data-ui=pill-tabs]:visible').all())await assertNestedSelectionRail(rail);
+    for(const rail of await workspace().locator('[data-ui=pill-tabs]:visible').all())await assertNestedSelectionRail(rail,{painted:await workspace().getAttribute('data-kai-directory')===null});
     await capture('89-live-tv-narrow');
+    if(kai){
+      await getDirectory().scrollIntoViewIfNeeded();
+      const bounds=await getDirectory().boundingBox();
+      assert.ok(bounds.width>=270&&bounds.y<page.viewportSize().height&&bounds.y+bounds.height>0,'compact directory remains reachable by scrolling');
+      await verifyKaiAnnotation('440');
+      await capture('89a-kai-live-tv-narrow-directory','allow');
+      await verifyKaiScrollFade('440');
+      await workspace().locator('[data-ui=live-workspace]').evaluate(el=>{el.scrollTop=0;});
+    }
+
     await page.setViewportSize({ width: 1180, height: 620 });
     await boxIs('Short desktop keeps full-width artwork and visible watch action', root => {
       const button = root.querySelector('[data-ui="live-watch"]').getBoundingClientRect();

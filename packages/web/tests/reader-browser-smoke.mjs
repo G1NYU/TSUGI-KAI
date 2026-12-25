@@ -1,3 +1,8 @@
+import { verifyKaiProfileGlassDock } from './kai-profile-glass-dock-browser.mjs';
+import { verifyKaiDetailReadability } from './kai-detail-readability-browser.mjs';
+import { verifyKaiPageFiltersBrowser } from './aio-page-filters-browser.mjs';
+import { verifyKaiPlaylistDrawerBrowser } from './kai-playlists-drawer-browser.mjs';
+import { verifyExpressiveSettingsSlidersBrowser } from './expressive-settings-slider-browser.mjs';
 import { verifyKaiItemActionsMenu } from './kai-item-actions-menu-browser.mjs';
 import { verifyKaiEpisodeBadgesBrowser } from './kai-episode-badges-browser.mjs';
 import { verifyKaiAioWorkspaceHandoff } from './kai-aio-workspace-handoff-browser.mjs';
@@ -71,7 +76,8 @@ import { verifyEpubNotebookBrowser } from './epub-notebook-browser.mjs';
 import { verifyReadingNotebookBrowser } from './reading-notebook-browser.mjs';
 import { verifySmartPlaylistsBrowser } from './smart-playlists-browser.mjs';
 import { verifyVaultQueueControlBrowser } from './vault-queue-control-browser.mjs';
-import { verifyVaultVisibleControlsBrowser } from './vault-visible-controls-browser.mjs';
+import { verifyKaiDownloadFoldersBrowser } from './kai-download-folders-browser.mjs';
+import { verifyVaultVisibleControlsBrowser, verifyVaultFolderBrowser } from './vault-visible-controls-browser.mjs';
 import { verifyVaultVideoBrowser } from './vault-offline-video-browser.mjs';
 import { verifyReaderCategoryCardBrowser } from './reader-category-card-browser.mjs';
 import { verifyVaultYouTubePlaylistBrowser } from './vault-youtube-playlist-browser.mjs';
@@ -142,6 +148,7 @@ import { verifyNovelReadingBrowser } from './novel-reading-browser.mjs';
 import { verifyNovelReadingWorkspaceBrowser } from './novel-reading-workspace-browser.mjs';
 import { verifyBooksReaderDeskBrowser } from './books-reader-desk-browser.mjs';
 import { verifyBooksHeroBrowser } from './books-hero-browser.mjs';
+import { verifyBooksCarouselBrowser } from './books-carousel-browser.mjs';
 import { verifyNarrationFollowBrowser } from './reader-pocket-browser.mjs';
 import { verifyStartupSplashBrowser } from './startup-splash-browser.mjs';
 import { verifyLightNovelShelfBrowser } from './light-novel-browser.mjs';
@@ -847,6 +854,7 @@ readerSmoke: try {
   const independentFailures = [];
   const attemptedVerifiers = new Set();
   const independentVerifiers = [
+    ['verifyExpressiveSettingsSlidersBrowser', browser => verifyExpressiveSettingsSlidersBrowser({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifyKaiEditorialCalendar', browser => verifyKaiEditorialCalendar({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifyKaiEdition', browser => verifyKaiEdition({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifyKaiImportedWatchRows', browser => verifyKaiImportedWatchRows({browser,origin,installDesktopFixture,screenshotDir})],
@@ -930,6 +938,10 @@ readerSmoke: try {
     ['verifyKaiHeroVisualBrowser', browser => verifyMoviesLayoutBrowser({browser,origin,installDesktopFixture,screenshotDir,kaiAioCohesion:true,kaiHeroBackdrop:'visual'})],
     ['verifyKaiVersionSelectorAio', browser => verifyMoviesLayoutBrowser({browser,origin,installDesktopFixture,screenshotDir,kaiVersionSelector:'aio'})],
     ['verifyKaiVersionSelectorStock', browser => verifyMoviesLayoutBrowser({browser,origin,installDesktopFixture,screenshotDir,kaiVersionSelector:'stock'})],
+    ['verifyKaiDetailReadability', browser => verifyKaiDetailReadability({browser,origin,installDesktopFixture,screenshotDir})],
+    ['verifyKaiPageFiltersBrowser', browser => verifyKaiPageFiltersBrowser({browser,origin,installDesktopFixture,screenshotDir})],
+    ['verifyKaiProfileGlassDock', browser => verifyKaiProfileGlassDock({browser,origin,installDesktopFixture,screenshotDir})],
+    ['verifyKaiPlaylistDrawerBrowser', browser => verifyKaiPlaylistDrawerBrowser({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifyKaiAioCohesionBrowser', browser => verifyMoviesLayoutBrowser({ browser, origin, installDesktopFixture, screenshotDir, aioSearchSpotlight:true, kaiAioCohesion:true })],
     ['verifyAioSearchSpotlightBrowser', browser => verifyMoviesLayoutBrowser({ browser, origin, installDesktopFixture, screenshotDir, aioSearchSpotlight:true })],
     ['verifyAioSharedSidebarBrowser', browser => verifyMoviesLayoutBrowser({ browser, origin, installDesktopFixture, screenshotDir, sidebarOnly:true })],
@@ -984,6 +996,8 @@ readerSmoke: try {
     ['verifySmartPlaylistsBrowser', browser => verifySmartPlaylistsBrowser({ browser, origin, installDesktopFixture })],
     ['verifyVaultQueueControlBrowser', browser => verifyVaultQueueControlBrowser({ browser, origin, installDesktopFixture })],
     ['verifyVaultVisibleControlsBrowser', browser => verifyVaultVisibleControlsBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
+    ['verifyKaiDownloadFoldersBrowser',browser=>verifyKaiDownloadFoldersBrowser({browser,origin,installDesktopFixture,screenshotDir})],
+    ['verifyKaiVaultFolderBrowser',browser=>verifyVaultFolderBrowser({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifyKaiVaultGlassSearch', browser => verifyVaultVisibleControlsBrowser({browser,origin,installDesktopFixture,screenshotDir,kaiSearchOnly:true})],
     ['verifyWatchSearchPalette', browser => verifyWatchSearchPalette({browser,origin,installDesktopFixture,screenshotDir})],
     ['verifySharedPalette', browser => verifySharedPalette({browser,origin,installDesktopFixture,screenshotDir})],
@@ -1035,6 +1049,7 @@ readerSmoke: try {
     ['verifyNovelReadingBrowser', browser => verifyNovelReadingBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
     ['verifyBooksReaderDeskBrowser', browser => verifyBooksReaderDeskBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
     ['verifyBooksHeroBrowser', browser => verifyBooksHeroBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
+    ['verifyBooksCarouselBrowser', browser => verifyBooksCarouselBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
     ['verifyNarrationFollowBrowser', browser => verifyNarrationFollowBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
     ['verifyLightNovelShelfBrowser', browser => verifyLightNovelShelfBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
     ['verifyLightNovelExtensionsBrowser', browser => verifyLightNovelExtensionsBrowser({ browser, origin, installDesktopFixture, screenshotDir })],
@@ -2327,11 +2342,15 @@ readerSmoke: try {
   await page.setViewportSize({ width: 1440, height: 900 });
   // The header and dedicated search use the same discovery path.
   await rail.getByRole('button', { name: 'Library', exact: true }).click();
-  await page.locator('[data-page="read"]').getByRole('button',{name:'Search all installed sources',exact:true}).click();
-  const headerSearch = page.locator('[data-page="read"] .tsugi-manga-global-search');
+  const headerSearch = page.locator('[data-page="read"] [data-read-hero="library"] form.tsugi-reading-global');
+  await headerSearch.waitFor();
   for (const width of [1440, 440]) {
     await page.setViewportSize({ width, height: 900 });
-    await assertSearchFieldVisibility(headerSearch,'.tsugi-reading-header');
+    const field=headerSearch.getByRole('textbox',{name:'Global manga search',exact:true});
+    const geometry=await headerSearch.evaluate(node=>{const r=node.getBoundingClientRect(),input=node.querySelector('input');return {height:r.height,overflow:node.scrollWidth-node.clientWidth,font:parseFloat(getComputedStyle(input).fontSize)};});
+    assert.ok(geometry.height>=48&&geometry.overflow<=1&&geometry.font>=14,'shared compact header search remains readable and bounded');
+    await field.focus();
+    assert.ok(await headerSearch.evaluate(node=>getComputedStyle(node).outlineStyle!=='none'&&parseFloat(getComputedStyle(node).outlineWidth)>=2),'visible focus outline');
     await capture(width === 1440 ? '03-reader-header-search' : '03-reader-header-search-compact');
   }
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -3428,6 +3447,7 @@ readerSmoke: try {
     {name:'Tsugi PDF Fixture.pdf',mimeType:'application/pdf',buffer:pdfFixture()},
     {name:'Tsugi EPUB Fixture.epub',mimeType:'application/epub+zip',buffer:epubFixture()},
   ]);
+  await books.getByRole('button',{name:'Grid view',exact:true}).click();
   await books.locator('.tsugi-manga-card').filter({hasText:'Tsugi PDF Fixture'}).click();
   await books.getByRole('button',{name:'Read book',exact:true}).click();
   const bookReader=books.locator('[data-ui="tsugi-book-reader"]');

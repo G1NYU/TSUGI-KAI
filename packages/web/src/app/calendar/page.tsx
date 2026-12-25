@@ -6,7 +6,7 @@ import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { LoadingSpinner, Spinner } from '@aiostreams/ui/loading-spinner';
-import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
+import { LuffyError } from '@/components/desktop-error';
 import { cn } from '@aiostreams/ui/core/styling';
 import { formatLocale } from '@/lib/i18n';
 import { useSession } from '@/lib/jellyfin/session';

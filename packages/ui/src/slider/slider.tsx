@@ -10,6 +10,7 @@ import { cn, ComponentAnatomy, defineStyleAnatomy } from '../core/styling';
 import { mergeRefs } from '../core/utils';
 import { Popover } from '../popover';
 import { AiOutlineExclamationCircle } from 'react-icons/ai';
+import { ExpressiveSliderMaterial } from './expressive';
 
 /* -------------------------------------------------------------------------------------------------
  * Anatomy
@@ -130,6 +131,8 @@ export type SliderProps = BasicFieldOptions &
      * The size of the slider
      */
     size?: 'sm' | 'md' | 'lg';
+    /** Opt-in settings skin. Playback and multi-thumb sliders keep their existing presentation. */
+    expressive?: boolean;
   };
 
 export const Slider = React.forwardRef<HTMLSpanElement, SliderProps>(
@@ -149,6 +152,7 @@ export const Slider = React.forwardRef<HTMLSpanElement, SliderProps>(
         showMarks,
         marks,
         size,
+        expressive,
         ...rest
       },
       { label, moreHelp, ...basicFieldProps },
@@ -189,6 +193,7 @@ export const Slider = React.forwardRef<HTMLSpanElement, SliderProps>(
     }, [showMarks, marks, rest.step, rest.min, rest.max]);
 
     const marksToRender = marks || defaultMarks;
+    const expressiveSkin = expressive && _value.length === 1 && rest.orientation !== 'vertical' && !rest.inverted && !marksToRender.length;
 
     return (
       <BasicField {...basicFieldProps} id={basicFieldProps.id}>
@@ -197,6 +202,7 @@ export const Slider = React.forwardRef<HTMLSpanElement, SliderProps>(
             <div className="flex items-center gap-1">
               <label
                 className={cn(SliderAnatomy.label(), labelClass)}
+                id={expressiveSkin ? `${basicFieldProps.id}-slider-label` : undefined}
                 htmlFor={basicFieldProps.id}
                 data-disabled={basicFieldProps.disabled}
               >
@@ -218,11 +224,13 @@ export const Slider = React.forwardRef<HTMLSpanElement, SliderProps>(
           <SliderPrimitive.Root
             ref={mergeRefs([ref])}
             data-nav-box
-            className={cn(SliderAnatomy.root({ size }), className)}
+            className={cn(SliderAnatomy.root({ size }), expressiveSkin && 'tsugi-expressive-slider', className)}
+            data-ui={expressiveSkin ? 'settings-slider' : undefined}
+            data-no-liquid-glass={expressiveSkin ? '' : undefined}
             value={_value}
             onValueChange={handleOnValueChange}
             disabled={basicFieldProps.disabled || basicFieldProps.readonly}
-            data-disabled={basicFieldProps.disabled}
+            data-disabled={basicFieldProps.disabled || (expressiveSkin && basicFieldProps.readonly)}
             data-readonly={basicFieldProps.readonly}
             data-error={!!basicFieldProps.error}
             {...rest}
@@ -265,10 +273,13 @@ export const Slider = React.forwardRef<HTMLSpanElement, SliderProps>(
               </React.Fragment>
             ))}
 
+            {expressiveSkin && <ExpressiveSliderMaterial min={rest.min ?? 0} max={rest.max ?? 100} value={_value[0]} step={rest.step}/>}
             {_value.map((_, i) => (
               <SliderPrimitive.Thumb
                 key={i}
                 data-nav-card
+                aria-labelledby={expressiveSkin && label ? `${basicFieldProps.id}-slider-label` : undefined}
+                aria-label={expressiveSkin && !label ? rest['aria-label'] : undefined}
                 className={cn(SliderAnatomy.thumb({ size }), thumbClass)}
               />
             ))}

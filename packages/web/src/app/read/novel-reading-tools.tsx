@@ -1,3 +1,4 @@
+import { NativeSettingsSlider } from '@aiostreams/ui/slider';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '@lingui/core/macro';
@@ -289,7 +290,7 @@ export function NovelReadingTools({ readerRef, paragraphRoot, getScrollFrame, ac
       </header>
       <fieldset><legend><Trans>Auto-scroll</Trans></legend>
         <label><span><Trans>Auto-scroll speed</Trans></span>
-          <input type="range" min={12} max={100} step={4} value={options.speed}
+          <NativeSettingsSlider min={12} max={100} step={4} value={options.speed}
             aria-label={t`Auto-scroll speed`} aria-valuetext={t`${speed} pixels per second`}
             onChange={event => change('speed', Number(event.currentTarget.value))}/>
           <output aria-hidden="true">{options.speed} <Trans>px/s</Trans></output>
@@ -303,7 +304,7 @@ export function NovelReadingTools({ readerRef, paragraphRoot, getScrollFrame, ac
         </label>
         {options.ruler && <>
           <label><span><Trans>Ruler position</Trans></span>
-            <input type="range" min={20} max={80} step={5} value={options.position} aria-label={t`Ruler position`}
+            <NativeSettingsSlider min={20} max={80} step={5} value={options.position} aria-label={t`Ruler position`}
               aria-valuetext={t`${position}% from the top`} onChange={event => change('position', Number(event.currentTarget.value))}/>
             <output aria-hidden="true">{options.position}%</output>
           </label>

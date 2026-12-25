@@ -3,7 +3,7 @@ import { Trans } from '@lingui/react/macro';
 import { IoPlay } from 'react-icons/io5';
 import { Alert } from '@aiostreams/ui/alert';
 import { Button } from '@aiostreams/ui/button';
-import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
+import { LuffyError } from '@/components/desktop-error';
 import { useSession } from '@/lib/jellyfin/session';
 import { useFeature, useServerInfo } from '@/lib/jellyfin/server-info';
 import { configureUrl } from '@/lib/paths';

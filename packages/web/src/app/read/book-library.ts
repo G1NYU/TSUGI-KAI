@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { prepareReaderCover } from '@/lib/backup/reader-covers';
 
 import { bookFormat, validBookProgress, validBookCover, type BookEntry, type BookPosition } from './book-guards';
 import { readBookMetadata, type BookMetadata } from './book-metadata';
@@ -111,6 +112,25 @@ export async function setBookMetadata(id:string,metadata:BookMetadata|null):Prom
   };
   await complete;
   if(!updated)throw new Error(t`The saved book is missing.`);
+  return updated;
+}
+
+/** Local override is distinct from the original embedded cover and file.
+ * Re-encode validated raster bytes with the existing bounded Reader pipeline. */
+export async function setCustomBookCover(id: string, file: File | null): Promise<BookEntry> {
+  const image = file ? (await prepareReaderCover(file)).image : undefined;
+  const db = await database(), tx = db.transaction('books', 'readwrite'), complete = finished(tx), store = tx.objectStore('books');
+  let updated: BookEntry | undefined;
+  const request = store.get(id);
+  request.onsuccess = () => {
+    const current = request.result as BookEntry | undefined;
+    if (!current) { tx.abort(); return; }
+    updated = { ...current };
+    if (image) updated.customCover = image; else delete updated.customCover;
+    store.put(updated);
+  };
+  await complete;
+  if (!updated) throw new Error(t`The saved book is missing.`);
   return updated;
 }
 

@@ -42,7 +42,7 @@
 .rd-book-host .rd-settings-content > label > span:first-child{min-width:76px}
 .rd-book-host .rd-settings-content > label > select{width:auto;max-width:min(54%,150px);min-height:30px;font-size:12px;text-overflow:ellipsis}
 .rd-book-host .rd-settings-content input[type=checkbox]{width:var(--tsugi-checkbox-size,17px);height:var(--tsugi-checkbox-size,17px);min-height:0;padding:0;accent-color:var(--accent)}
-.rd-book-host .rd-settings-content > label > input[type=range]{width:clamp(50px,30%,110px);height:4px;min-height:4px;padding:0}
+.rd-book-host .rd-settings-content > label > .tsugi-expressive-slider{width:100%;min-width:0}
 .rd-book-host .rd-settings-content > h3{margin:16px 0 7px;font-size:13px;font-weight:600}
 .rd-book-host .rd-settings-content > h3:first-child{margin-top:0}
 .rd-book-host .rd-settings-content .tsugi-book-preference-scope{padding:0;background:none;border:0}
@@ -93,4 +93,29 @@
 @media(max-width:880px){
  .rd-book-host .rd-reader-actions .tsugi-reading-note-button{inline-size:44px;min-block-size:44px}
  .rd-book-host .rd-inspector .rd-book-pdf-page button{min-block-size:44px}
+}
+
+
+/* Ebook desktop and compact toolbars share a single hit-target and center line.
+   Keep the back and utility glyphs flat; only the existing file action is filled. */
+:root body .rd-book-host .rd-topbar button.tsugi-detail-back{align-self:center;justify-self:auto}
+.rd-book-host .rd-topbar :is(.rd-icon-button,.rd-book-open-file){min-height:44px;height:44px;flex-shrink:0}
+.rd-book-host .rd-topbar .rd-icon-button{width:44px}
+.rd-book-host .rd-book-toolbar-actions{gap:4px}
+.rd-book-host .rd-inspector .rd-settings-tabs{border-bottom:0;padding-block-end:10px}
+.rd-book-host .rd-inspector .rd-settings-tabs>button{flex:1 0 auto;min-height:44px}
+.rd-book-host .rd-settings-content[data-book-settings-tab=controls]{display:flex;flex-flow:column nowrap;align-items:stretch;justify-content:flex-start;gap:12px}
+.rd-book-host .rd-settings-content[data-book-settings-tab=controls]>.rd-setting-group{margin:0;flex:0 0 auto;align-self:stretch;inline-size:100%;min-inline-size:0}
+.rd-book-host .rd-settings-content .rd-book-control-group{display:grid;gap:8px}
+.rd-book-host .rd-book-control-group [data-reader-setting=mascot] label,
+.rd-book-host .rd-book-focus-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;width:100%;margin:0;padding:0 2px;color:var(--text);font-size:12px;text-align:start}
+.rd-book-host .rd-book-focus-setting{border:0;background:transparent;box-shadow:none;border-radius:6px}
+.rd-book-host .rd-book-focus-setting:hover{background:var(--rd-hover)}
+.rd-book-host .rd-book-focus-setting svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.rd-book-host .rd-book-shortcuts div{min-height:32px}
+.rd-book-host .rd-book-shortcuts dt{min-width:0;overflow-wrap:anywhere}
+.rd-book-host .rd-book-shortcuts dd{flex:none}
+@media(max-width:560px){
+  .rd-book-host .rd-topbar .rd-book-open-file{width:44px}
+  .rd-book-host .rd-book-toolbar-actions{gap:2px}
 }

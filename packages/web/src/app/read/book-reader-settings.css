@@ -30,7 +30,10 @@
   font-size:13px;
 }
 .tsugi-books-settings .tsugi-book-preferences label > span:first-child { margin-inline-end:auto; }
-.tsugi-books-settings .tsugi-book-preferences input[type='range'] { width:clamp(72px,36%,160px); accent-color:var(--tsugi-accent); }
+.tsugi-books-settings .tsugi-book-preferences label:has(> .tsugi-expressive-slider) { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px; }
+.tsugi-books-settings .tsugi-book-preferences label:has(> .tsugi-expressive-slider) > span:first-child {grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere;}
+.tsugi-books-settings .tsugi-book-preferences label:has(> .tsugi-expressive-slider) > .tsugi-book-value {grid-column:2;grid-row:1;}
+.tsugi-books-settings .tsugi-book-preferences label > .tsugi-expressive-slider {grid-column:1/-1;grid-row:2;width:100%;min-width:0;}
 .tsugi-books-settings .tsugi-book-value { min-width:34px; text-align:end; font-variant-numeric:tabular-nums; }
 .tsugi-book-preferences .tsugi-book-value.tsugi-book-width-value { min-inline-size:6ch; }
 .tsugi-books-settings .tsugi-book-reset { justify-self:start; margin-block-start:12px; }

@@ -71,6 +71,7 @@ export function SortPicker({
       <div className="w-40">
         <Select
           aria-label={t`Sort by`}
+          size="md"
           className="rounded-full"
           options={keys.map((key) => ({ value: key, label: label(key) }))}
           value={value.key}
@@ -79,9 +80,9 @@ export function SortPicker({
       </div>
       <IconButton
         data-name="sort-order"
-        size="sm"
+        size="md"
         intent="gray-subtle"
-        className="rounded-full"
+        className="rounded-full text-xl"
         icon={
           value.descending ? <LuArrowDownWideNarrow /> : <LuArrowUpNarrowWide />
         }

@@ -52,7 +52,9 @@
 .tsugi-novel-reading-tools-dialog .tsugi-novel-tool-toggle {
   grid-template-columns:minmax(0,1fr) auto;
 }
-.tsugi-novel-reading-tools-dialog input[type='range'] { width:100%; min-width:0; accent-color:var(--tsugi-accent); }
+.tsugi-novel-reading-tools-dialog label:has(> .tsugi-expressive-slider) {grid-template-columns:minmax(0,1fr) auto;gap:0 8px;}
+.tsugi-novel-reading-tools-dialog label > .tsugi-expressive-slider {grid-column:1/-1;grid-row:2;width:100%;min-width:0;}
+.tsugi-novel-reading-tools-dialog label:has(> .tsugi-expressive-slider) > output {grid-column:2;grid-row:1;}
 .tsugi-novel-reading-tools-dialog input[type='checkbox'] { width:var(--tsugi-checkbox-size,18px); height:var(--tsugi-checkbox-size,18px); accent-color:var(--tsugi-accent); }
 .tsugi-novel-reading-tools-dialog output,
 .tsugi-novel-reading-tools-dialog p { color:var(--tsugi-muted); font-size:12px; }

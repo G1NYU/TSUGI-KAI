@@ -152,3 +152,14 @@
   .tsugi-hub-dock-glyph, .tsugi-hub-dock-label, .tsugi-hub-dock-button[data-preview=true] .tsugi-hub-dock-glyph { color: ButtonText; filter: none; }
   .tsugi-hub-dock .tsugi-hub-dock-button:focus-visible { outline-color: Highlight; }
 }
+
+/* Unlike a media preview, authentication actions must identify themselves
+   before hover. Preserve the exact shared glass tray/lens and spring. */
+.tsugi-hub-dock[data-action-dock] {--dock-step:clamp(78px,11vw,106px)}
+.tsugi-hub-dock[data-action-dock] .tsugi-hub-dock-label {opacity:1;color:#e5e9ef;width:calc(var(--dock-step) - 12px);top:calc(50% + 6px)}
+.tsugi-hub-dock[data-action-dock] .tsugi-hub-dock-glyph {transform:translateY(-13px)}
+.tsugi-hub-dock[data-action-dock] .tsugi-hub-dock-button[data-preview=true] .tsugi-hub-dock-label {color:#fff}
+@media(max-width:440px){
+  .tsugi-hub-dock[data-action-dock] {--dock-step:clamp(72px,19vw,84px)}
+  .tsugi-hub-dock[data-action-dock] .tsugi-hub-dock-label {top:calc(50% + 4px)}
+}

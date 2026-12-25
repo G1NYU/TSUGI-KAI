@@ -9,6 +9,7 @@ interface LuffyErrorProps {
   reset?: () => void;
   title?: string | null;
   showRefreshButton?: boolean;
+  imageSrc?: string;
 }
 
 export const LuffyError: React.FC<LuffyErrorProps> = (props) => {
@@ -18,6 +19,7 @@ export const LuffyError: React.FC<LuffyErrorProps> = (props) => {
     className,
     title = uiText.oops,
     showRefreshButton = false,
+    imageSrc = '/logo.png',
     ...rest
   } = props;
 
@@ -37,7 +39,7 @@ export const LuffyError: React.FC<LuffyErrorProps> = (props) => {
           >
             <img
               data-luffy-error-image
-              src="/logo.png"
+              src={imageSrc}
               alt={''}
               className="absolute inset-0 w-full h-full object-contain object-top"
             />

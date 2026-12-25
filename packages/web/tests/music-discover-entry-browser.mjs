@@ -3,7 +3,73 @@ import { join } from 'node:path';
 import { assertMusicRailPlayerSeam } from './music-player-seam.mjs';
 import { verifyMusicMiniFrost } from './music-mini-frost-browser.mjs';
 
+async function verifyDisconnectedDiscover({browser,origin,installDesktopFixture,screenshotDir}) {
+  const page=await browser.newPage({viewport:{width:2048,height:1124},locale:'en-GB',reducedMotion:'reduce'});
+  page.setDefaultTimeout(13_000);
+  try {
+    await page.addInitScript({content:`(${installDesktopFixture.toString()})(false);localStorage.setItem('tsugi-startup-area-v1','"music"');localStorage.setItem('tsugi-onboarding-complete-v1','true');localStorage.setItem('tsugi.landscape.local-only','true');localStorage.setItem('aiostreams-desktop-music-remember-v1','true');localStorage.setItem('aiostreams-desktop-music-sources-v1','[]');`});
+    await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+    await page.goto(origin,{waitUntil:'domcontentloaded'});
+    const music=page.locator('[data-page="music"]');
+    const feature=music.getByRole('region',{name:'Featured music',exact:true});
+    const connect=feature.getByRole('button',{name:'Connect a music source',exact:true});
+    const library=feature.getByRole('button',{name:'Open library',exact:true});
+    const mix=feature.getByRole('button',{name:'Make me a mix',exact:true});
+    await feature.getByRole('heading',{name:'Start listening',exact:true}).waitFor();
+    assert.equal(await feature.getAttribute('data-start-state'),'true');
+    assert.equal(await feature.locator('.oto-discover-hero-art').count(),0);
+    for(const action of [connect,library,mix])assert.equal(await action.count(),1,'each empty-state action appears exactly once');
+    for(const [width,height] of [[2048,1124],[440,850]]) {
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>document.fonts.ready);
+      const geometry=await feature.evaluate(node=>{
+        const box=element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+        const copy=node.querySelector('.oto-discover-hero-copy');
+        const rows=[...node.querySelectorAll('.oto-discover-start-row')].map(row=>{
+          const text=row.querySelector('.oto-discover-start-copy');
+          return {row:box(row),text:box(text),overflow:text.scrollWidth>text.clientWidth+1,icon:box(row.firstElementChild),button:box(row.querySelector('button'))};
+        });
+        const title=node.querySelector('h2'),heading=box(title);
+        const range=document.createRange();range.selectNodeContents(title);
+        return {hero:box(node),copy:box(copy),heading,titleBounds:box(range),rows,
+          viewWidth:innerWidth,viewHeight:innerHeight,overflow:document.documentElement.scrollWidth>innerWidth};
+      });
+      const {copy,heading,titleBounds,rows,hero}=geometry;
+      await page.mouse.click(width-16,100);
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-music-disconnected-'+width+'.png'),animations:'disabled'});
+      assert.ok(!geometry.overflow&&copy.left>=hero.left&&copy.right<=hero.right&&copy.right<=width,JSON.stringify(geometry));
+      assert.ok(titleBounds.top>=copy.top&&titleBounds.bottom<=rows[0].row.top-8&&titleBounds.left>=copy.left-1&&titleBounds.right<=copy.right+1,'title ink remains inside its uncropped stage and clears the first action '+JSON.stringify(geometry));
+      assert.ok(rows.every(row=>!row.overflow&&row.button.height>=44&&row.button.right<=copy.right+1&&row.icon.left>=copy.left-1),JSON.stringify(geometry));
+      assert.ok(rows[0].row.top-heading.bottom<75&&rows.every((row,index)=>index===0||row.row.top-rows[index-1].row.bottom<=24),'the setup controls are deliberately grouped '+JSON.stringify(geometry));
+      assert.equal(rows.length,3);
+      assert.ok(rows.every(row=>Math.abs(row.text.left-rows[0].text.left)<1),'all descriptions share the same alignment');
+      if(width>1000) {
+        assert.ok(copy.width<=800&&Math.abs((copy.left+copy.right)/2-(hero.left+hero.right)/2)<1,'setup occupies one centred stage instead of two widely separated columns');
+        assert.ok(rows.every(row=>Math.abs((row.button.top+row.button.bottom)/2-(row.row.top+row.row.bottom)/2)<1));
+        assert.ok(rows.every(row=>Math.abs(row.button.right-rows[0].button.right)<1&&Math.abs(row.button.width-rows[0].button.width)<1),'actions share width and terminate at one shared edge');
+      }else {
+        assert.ok(rows.every(row=>row.button.top>=row.text.bottom&&Math.abs(row.button.left-row.text.left)<1),'compact actions tuck below their own descriptions');
+        assert.ok(rows.at(-1).button.bottom<=height,'all setup actions fit within the compact view');
+      }
+      await connect.hover();
+      assert.ok(await connect.evaluate(el=>{const r=el.getBoundingClientRect();return el.matches(':hover')&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'source action remains hit-testable on hover');
+      await page.keyboard.press('Tab');await connect.focus();assert.ok(await connect.evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineWidth==='2px'),'keyboard focus stays visible');
+      await connect.press('Enter');
+      const sources=music.getByRole('dialog',{name:'Music sources',exact:true});await sources.waitFor();
+      await page.keyboard.press('Escape');await sources.waitFor({state:'hidden'});
+      await library.click();assert.equal(await music.getAttribute('data-music-view'),'library');
+      await music.getByRole('navigation',{name:'Music sections'}).getByRole('button',{name:'Discover',exact:true}).click();
+      await connect.waitFor();
+      await mix.click();const dialog=page.getByRole('dialog',{name:'Make me a mix',exact:true});await dialog.waitFor();
+      await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+      await connect.waitFor();
+      console.log('Disconnected Music Discover '+width+'px geometry '+JSON.stringify(geometry));
+    }
+  } finally {await page.close();}
+}
+
 export async function verifyMusicDiscoverEntryBrowser({browser,origin,installDesktopFixture,screenshotDir}){
+  await verifyDisconnectedDiscover({browser,origin,installDesktopFixture,screenshotDir});
   const page=await browser.newPage({viewport:{width:1440,height:940},locale:'en-GB',reducedMotion:'reduce'});
   page.setDefaultTimeout(13_000);
   const yt='eeaa2cb3-5735-43ad-bff6-f1f9f23acdb9';
@@ -66,13 +132,15 @@ export async function verifyMusicDiscoverEntryBrowser({browser,origin,installDes
     const libraryChrome=await music.evaluate(node=>{
       const art=node.querySelector('.oto-workspace-backdrop img');
       const bar=node.querySelector('.oto-workspace-titlebar');
-      return {hasArt:!!art,artTop:art?.parentElement.getBoundingClientRect().top,fill:getComputedStyle(bar,'::before').backgroundImage,shadow:getComputedStyle(bar).boxShadow};
+      return {hasArt:!!art,kaiChrome:bar.hasAttribute('data-kai-chrome'),artTop:art?.parentElement.getBoundingClientRect().top,fill:getComputedStyle(bar,'::before').backgroundImage,shadow:getComputedStyle(bar).boxShadow};
     });
     assert.equal(libraryChrome.shadow,'none','the library also has no titlebar line');
     if(libraryChrome.hasArt) {
       assert.ok(Math.abs(libraryChrome.artTop)<=1,'the active album wash continues to the top outside Discover');
       assert.match(libraryChrome.fill,/linear-gradient/);
-    } else assert.equal(libraryChrome.fill,'none','no art means ordinary solid chrome');
+    } else if(libraryChrome.kaiChrome) {
+      assert.match(libraryChrome.fill,/linear-gradient.*(?:0\.48|48%).*rgba\(0, 0, 0, 0\)/,'Kai preserves its approved translucent titlebar even with no artwork');
+    } else assert.equal(libraryChrome.fill,'none','regular TSUGI uses ordinary solid chrome without art');
     if(screenshotDir) await page.screenshot({path:join(screenshotDir,'music-library-saved-no-shortcut.png'),animations:'disabled'});
     await nav.getByRole('button',{name:'Discover',exact:true}).press('Enter');
     await feature.getByRole('heading',{name:trackTitle,exact:true}).waitFor();
@@ -116,6 +184,7 @@ export async function verifyMusicDiscoverEntryBrowser({browser,origin,installDes
         const left=selector=>node.querySelector(selector).getBoundingClientRect().left;
         const right=selector=>node.querySelector(selector).getBoundingClientRect().right;
         return {area:[area.left,area.right],railRight:rail.right,hero:[hero.left,hero.right],
+          kaiArt:document.documentElement.dataset.edition==='kai'&&node.querySelector('.oto-discover-editorial').dataset.artwork==='true',
           left:['.oto-breadcrumb','.oto-discover-hero-copy','.oto-discover-row-head h3',
             '.oto-discover-pick-grid','.oto-source-status > span'].map(left),
           right:['.oto-topbar[data-discover-available]','.oto-discover-pick-grid','.oto-source-status'].map(right),
@@ -126,7 +195,7 @@ export async function verifyMusicDiscoverEntryBrowser({browser,origin,installDes
       assert.equal(edges.divider,'0px','no divider separates Browsing from the next shelf');
       assert.ok(Math.abs(edges.area[0]-edges.railRight-gutter)<1&&Math.abs(edges.hero[1]-edges.area[1]-gutter)<1,
         'the content frame gives the rail and far edge equal space: '+JSON.stringify(edges));
-      assert.ok(Math.abs(edges.hero[0]-edges.railRight)<1,'hero art still reaches the rail');
+      assert.ok(Math.abs(edges.hero[0]-(edges.kaiArt?0:edges.railRight))<1,edges.kaiArt?'Kai hero art reaches through the translucent rail to the window edge':'regular hero art still reaches the rail');
     };
     for(const [width,gutter] of [[2048,40],[1600,40],[1599,32]]){
       await page.setViewportSize({width,height:1124});
@@ -263,6 +332,23 @@ async function verifyRailSlideDuringPlayback({page,music,screenshotDir}) {
     const glyphs=[...node.querySelectorAll('.tsugi-rail-media button svg')].map(icon=>icon.getBoundingClientRect());
     return {width:bounds.width,separate:glyphs.every((a,i)=>glyphs.slice(i+1).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1)),contained:glyphs.every(a=>a.left>=bounds.left-1&&a.right<=bounds.right+1)};
   });
+  if(await rail.getAttribute('data-kai-rail')==='true') {
+    // Kai has a permanent icon-only rail. Its approved edition deliberately
+    // omits the expanded preference rather than running the legacy slide.
+    assert.equal(await toggle.count(),0,'Kai never exposes the regular expansion toggle');
+    try {
+      for(const width of [2048,768,440]) {
+        await page.setViewportSize({width,height:width===2048?1124:850});
+        const state=await painted();
+        assert.ok(state.width>0&&state.separate&&state.contained,'fixed Kai rail keeps its glyphs separated: '+JSON.stringify(state));
+        assert.equal(await rail.getAttribute('data-expanded'),'false');
+        assert.equal(await rail.evaluate(node=>getComputedStyle(node).transitionDuration),'0s','fixed Kai rail has no width animation');
+        await assertMusicRailPlayerSeam(page,'Kai fixed rail at '+width+'px');
+      }
+    } finally {await cdp.detach();await page.setViewportSize(previous);}
+    assert.equal(await page.evaluate(()=>window.__readerFixture.nativeMessages.filter(msg=>msg.type==='music-audio-load').length),loadCount,'Kai rail responsiveness never reloads audio');
+    return;
+  }
   const atFraction=fraction=>rail.evaluate((node,fraction)=>{
     const animations=node.parentElement.getAnimations({subtree:true}).filter(animation=>
       animation instanceof CSSTransition && Number(animation.effect.getTiming().duration)===300 &&
@@ -385,7 +471,7 @@ async function verifyDiscoverPagination({page,feature,trackTitle,screenshotDir})
   }
 }
 
-async function verifyFullDiscoverCarousel({browser,origin,installDesktopFixture,screenshotDir,yt,trackTitle}) {
+export async function verifyFullDiscoverCarousel({browser,origin,installDesktopFixture,screenshotDir,yt,trackTitle}) {
   const cases=[
     {touch:false,width:320,art:true},{touch:true,width:390,art:true},{touch:true,width:390,art:false},{touch:false,width:480,art:true},
     {touch:false,width:1920,art:true},{touch:false,width:2560,art:true},
@@ -411,7 +497,10 @@ async function verifyFullDiscoverCarousel({browser,origin,installDesktopFixture,
       const hero=music.getByRole('region',{name:'Featured music',exact:true});
       const dots=hero.getByRole('group',{name:'Featured music slides',exact:true});
       const player=music.getByRole('region',{name:'Music player',exact:true});
-      await hero.getByRole('heading',{name:title,exact:true}).waitFor();
+      // A new isolated renderer can spend several seconds hydrating the full
+      // fixture while the main playback regression still owns its browser tab.
+      // Wait for this actual provider title, not a shorter loading placeholder.
+      await hero.getByRole('heading',{name:title,exact:true}).waitFor({timeout:30000});
       const initialHeight=await hero.evaluate(node=>node.getBoundingClientRect().height);
       if(width===480){
         const cards=music.locator('.oto-discover-pick-grid > .oto-discover-pick');
@@ -462,6 +551,7 @@ async function verifyFullDiscoverCarousel({browser,origin,installDesktopFixture,
       await player.getByRole('button',{name:'Pause',exact:true}).waitFor();
       assert.equal(await page.evaluate(()=>window.__readerFixture.nativeMessages.filter(msg=>msg.type==='music-audio-load').length),before);
       if(screenshotDir)await page.screenshot({path:join(screenshotDir,label+'.png'),animations:'disabled'});
+      console.log('PASS: '+label);
     }catch(error){if(screenshotDir)await page.screenshot({path:join(screenshotDir,label+'-failure.png')}).catch(()=>{});throw error;}
     finally{await page.close();}
   }

@@ -1,0 +1,92 @@
+@property --tsugi-slider-gap {syntax:"<length>";inherits:true;initial-value:5px;}
+/* M3 Expressive settings skin. The real native/Radix control is still the
+   interaction target; the inert visual layer shares one value/geometry. */
+.tsugi-expressive-slider {
+  --slider-accent:var(--tsugi-accent-solid,var(--tsugi-accent,var(--brand)));
+  --slider-on-accent:var(--tsugi-on-accent-solid,var(--background,#101214));
+  --slider-hit:44px;
+  position:relative;display:inline-flex;align-items:center;width:100%;min-width:0;
+  height:var(--slider-hit);min-height:var(--slider-hit);box-sizing:border-box;
+  container:tsugi-expressive-slider / inline-size;cursor:pointer;
+}
+.tsugi-expressive-slider[data-disabled=true],.tsugi-expressive-slider:has(input:disabled),.tsugi-expressive-slider[data-disabled]:not([data-disabled=false]){opacity:.5;cursor:default}
+/* Keep the real target covering the complete 44px row. Its 44px invisible thumb
+   gives the same 22px travel inset as the drawn track at either end. */
+:root .tsugi-expressive-slider > input.tsugi-expressive-slider-input[type=range] {
+  position:absolute;z-index:2;inset:0;box-sizing:border-box;appearance:none;
+  width:100%;min-width:0;max-width:none;height:100%;min-height:0;margin:0;padding:0;
+  border:0;border-radius:0;background:transparent;opacity:0;cursor:inherit;touch-action:pan-y;
+}
+:root .tsugi-expressive-slider > input.tsugi-expressive-slider-input[type=range]::-webkit-slider-runnable-track{height:var(--slider-hit);border:0;background:transparent}
+:root .tsugi-expressive-slider > input.tsugi-expressive-slider-input[type=range]::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:44px;height:var(--slider-hit);margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+:root .tsugi-expressive-slider > input.tsugi-expressive-slider-input[type=range]::-moz-range-track{height:var(--slider-hit);border:0;background:transparent}
+:root .tsugi-expressive-slider > input.tsugi-expressive-slider-input[type=range]::-moz-range-thumb{box-sizing:border-box;width:44px;height:var(--slider-hit);border:0;border-radius:0;background:transparent;box-shadow:none}
+.tsugi-expressive-slider.UI-Slider__root > .UI-Slider__track{opacity:0;height:100%;overflow:visible}
+.tsugi-expressive-slider .UI-Slider__thumb{opacity:0;width:44px;height:var(--slider-hit);border:0;box-shadow:none}
+.tsugi-expressive-slider:has(input:focus-visible),.tsugi-expressive-slider:has(.UI-Slider__thumb:focus-visible){outline:2px solid var(--tsugi-focus,var(--ring));outline-offset:3px;border-radius:8px}
+.tsugi-slider-material {
+  --slider-track-height:8px;--slider-outer:4px;--slider-inner:1.5px;--slider-handle-height:24px;
+  --slider-handle-width:3px;--tsugi-slider-gap:5px;
+  --slider-direction:to right;--slider-tooltip-width:clamp(38px,32cqi,76px);
+  position:absolute;inset-inline:22px;inset-block-start:50%;height:var(--slider-track-height);
+  translate:0 -50%;pointer-events:none;z-index:1;transition:--tsugi-slider-gap 300ms cubic-bezier(.175,.885,.32,1.275);
+}
+[dir=rtl] .tsugi-slider-material,.tsugi-expressive-slider[dir=rtl] .tsugi-slider-material{--slider-direction:to left}
+[dir=ltr] .tsugi-slider-material,.tsugi-expressive-slider[dir=ltr] .tsugi-slider-material{--slider-direction:to right}
+/* The root follows the real thumb's position immediately; only the gap and
+   handle thickness animate on press/release, never the value itself. */
+.tsugi-expressive-slider:active:not([data-disabled=true]):not(:has(input:disabled)) .tsugi-slider-material{--slider-handle-width:2px;--tsugi-slider-gap:4.5px}
+.tsugi-slider-segment{position:absolute;inset-block:0;overflow:hidden;}
+.tsugi-slider-segment-active{
+  inset-inline-start:0;inline-size:max(0px,calc(var(--slider-percent) - var(--tsugi-slider-gap)));
+  background:var(--slider-accent);border-start-start-radius:var(--slider-outer);border-end-start-radius:var(--slider-outer);
+  border-start-end-radius:var(--slider-inner);border-end-end-radius:var(--slider-inner);
+}
+.tsugi-slider-segment-inactive{
+  inset-inline-end:0;inline-size:max(0px,calc(100% - var(--slider-percent) - var(--tsugi-slider-gap)));
+  background:color-mix(in srgb,var(--slider-accent) 20%,transparent);
+  border-start-end-radius:var(--slider-outer);border-end-end-radius:var(--slider-outer);
+  border-start-start-radius:var(--slider-inner);border-end-start-radius:var(--slider-inner);
+}
+.tsugi-slider-limit{position:absolute;inset-inline-end:4px;inset-block-start:50%;translate:0 -50%;width:4px;height:4px;border-radius:50%;background:color-mix(in srgb,var(--slider-accent) 40%,transparent)}
+.tsugi-slider-material[data-ticks] .tsugi-slider-limit{display:none}
+.tsugi-slider-ticks{position:absolute;inset:0;mask-image:linear-gradient(var(--slider-direction),#000 0 max(0px,calc(var(--slider-percent) - var(--tsugi-slider-gap))),transparent max(0px,calc(var(--slider-percent) - var(--tsugi-slider-gap))) min(100%,calc(var(--slider-percent) + var(--tsugi-slider-gap))),#000 min(100%,calc(var(--slider-percent) + var(--tsugi-slider-gap))) 100%);}
+.tsugi-slider-ticks i{position:absolute;inset-inline-start:clamp(4px,var(--tick-position),calc(100% - 4px));margin-inline-start:-2px;inset-block-start:50%;translate:0 -50%;width:4px;height:4px;border-radius:50%;background:color-mix(in srgb,var(--slider-accent) 40%,transparent)}
+.tsugi-slider-ticks i[data-active]{background:var(--slider-on-accent)}
+.tsugi-slider-handle{position:absolute;inset-inline-start:var(--slider-percent);inset-block-start:50%;translate:0 -50%;margin-inline-start:calc(var(--slider-handle-width) / -2);width:var(--slider-handle-width);height:var(--slider-handle-height);border-radius:999px;background:var(--slider-accent);z-index:3;transition:width 250ms cubic-bezier(.2,0,0,1),margin-inline-start 250ms cubic-bezier(.2,0,0,1)}
+.tsugi-expressive-slider:active .tsugi-slider-handle{transition-duration:100ms;transition-timing-function:linear}
+.tsugi-slider-handle::before{content:'';position:absolute;inset-block-start:50%;left:50%;width:24px;height:24px;translate:-50% -50%;border-radius:50%;background:var(--slider-accent);opacity:0;scale:.5;transition:opacity 200ms,scale 200ms;z-index:-1}
+.tsugi-expressive-slider:hover .tsugi-slider-handle::before,.tsugi-expressive-slider:focus-within .tsugi-slider-handle::before{opacity:.08;scale:1}
+.tsugi-expressive-slider:active .tsugi-slider-handle::before{opacity:.1;scale:1}
+.tsugi-slider-tooltip{position:absolute;inset-inline-start:clamp(0px,calc(var(--slider-percent) - var(--slider-tooltip-width)/2),max(0px,calc(100% - var(--slider-tooltip-width))));bottom:calc(100% + 12px);width:var(--slider-tooltip-width);min-height:24px;display:grid;place-items:center;padding:2px 6px;box-sizing:border-box;border-radius:999px;background:var(--slider-accent);color:var(--slider-on-accent);font:650 11px/1.2 var(--tsugi-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;scale:.5;translate:0 10px;transform-origin:bottom center;transition:opacity 117ms cubic-bezier(.3,0,1,1),scale 117ms cubic-bezier(.3,0,1,1),translate 117ms cubic-bezier(.3,0,1,1);z-index:4}
+.tsugi-expressive-slider:active:not([data-disabled=true]):not(:has(input:disabled)) .tsugi-slider-tooltip{opacity:1;scale:1;translate:0 0;transition-duration:83ms;transition-timing-function:cubic-bezier(.2,0,0,1)}
+/* Hue is not an ordinary filled percentage: retain the original spectrum at
+   the same absolute positions in both clipped segments. */
+.tsugi-slider-material[data-spectrum] .tsugi-slider-segment{background-image:linear-gradient(var(--slider-direction),red,#ff0,#0f0,#0ff,#00f,#f0f,red);background-size:calc(100cqi - 44px) 100%;background-repeat:no-repeat;}
+.tsugi-slider-material[data-spectrum] .tsugi-slider-segment-inactive{background-position:right center}
+[dir=rtl] .tsugi-slider-material[data-spectrum] .tsugi-slider-segment-inactive{background-position:left center}
+[dir=rtl] .tsugi-slider-material[data-spectrum] .tsugi-slider-segment-active{background-position:right center}
+[dir=ltr] .tsugi-slider-material[data-spectrum] .tsugi-slider-segment-active{background-position:left center}
+[dir=ltr] .tsugi-slider-material[data-spectrum] .tsugi-slider-segment-inactive{background-position:right center}
+.tsugi-slider-material[data-spectrum] .tsugi-slider-limit{background:#fff9}
+/* Compact inline inspectors keep a full hit target but scale the visual
+   geometry. Suppress densely packed markers and tooltips in tiny rows. */
+@container tsugi-expressive-slider (max-width:180px){
+  .tsugi-slider-material{--slider-handle-height:20px;}
+  .tsugi-slider-ticks,.tsugi-slider-tooltip{display:none}
+  .tsugi-slider-material[data-ticks] .tsugi-slider-limit{display:block;width:3px;height:3px;inset-inline-end:4px}
+}
+@media (prefers-reduced-motion:reduce){.tsugi-slider-material,.tsugi-slider-material :is(.tsugi-slider-segment,.tsugi-slider-handle,.tsugi-slider-tooltip),.tsugi-slider-handle::before{transition:none!important}}
+@media (forced-colors:active){
+  .tsugi-expressive-slider{--slider-accent:Highlight;--slider-on-accent:HighlightText;forced-color-adjust:none}
+  .tsugi-expressive-slider:has(input:focus-visible),.tsugi-expressive-slider:has(.UI-Slider__thumb:focus-visible){outline-color:Highlight}
+  .tsugi-slider-segment-active{background:Highlight}
+  .tsugi-slider-segment-inactive{background:GrayText}
+  .tsugi-slider-limit,.tsugi-slider-ticks i{background:Canvas}
+  .tsugi-slider-ticks i[data-active]{background:HighlightText}
+  .tsugi-slider-handle{background:Highlight;border:1px solid CanvasText}
+  .tsugi-slider-tooltip{background:Highlight;color:HighlightText}
+}
+/* A pressed handle and value tooltip already communicate pointer activity.
+   Keep the focus outline before/after dragging and in high-contrast mode. */
+@media (forced-colors:none){.tsugi-expressive-slider:active{outline:none!important}}

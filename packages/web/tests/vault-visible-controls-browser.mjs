@@ -646,3 +646,88 @@ export async function verifyVaultCompletionDrawBrowser({browser,origin,installDe
     }finally{await page.close();}
   }
 }
+
+export async function verifyVaultFolderBrowser({browser,origin,installDesktopFixture,screenshotDir}){
+  for(const [width,height] of [[2048,1124],[440,850]]){
+    const page=await browser.newPage({viewport:{width,height},locale:'en-GB',reducedMotion:width===2048?'no-preference':'reduce'});
+    try{
+      await page.addInitScript({content:'('+installDesktopFixture.toString()+')();('+installVaultControlsFixture.toString()+')();'});
+      await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+      await page.goto(origin,{waitUntil:'domcontentloaded'});
+      const vault=page.locator('[data-page="vault"]'),deck=vault.locator('[data-ui="glass-folder-deck"]');
+      const pending=deck.locator('[data-folder="queued"]'), done=deck.locator('[data-folder="done"]');
+      await pending.waitFor();
+      assert.equal(await deck.locator('[data-folder="active"]').getAttribute('data-count'),'1');
+      assert.equal(await pending.getAttribute('data-count'),'2');
+      assert.equal(await done.getAttribute('data-count'),'1');
+      assert.equal(await pending.locator('.gf-files').getAttribute('inert'),'');
+      if(screenshotDir){await mkdir(screenshotDir,{recursive:true});await deck.scrollIntoViewIfNeeded();await page.screenshot({path:join(screenshotDir,`kai-vault-folders-closed-${width}.png`)});}
+      if(width===2048){
+        await pending.locator('.gf-hit').hover();
+        assert.equal(await pending.locator('.gf-front').evaluate(node=>getComputedStyle(node).getPropertyValue('--gf-hinge').trim()),'-11deg');
+      }
+      await pending.locator('.gf-hit').focus();await pending.locator('.gf-hit').press('Enter');
+      assert.equal(await pending.locator('.gf-hit').getAttribute('aria-expanded'),'true');
+      assert.equal(await pending.locator('.gf-files').getAttribute('inert'),null);
+      await pending.scrollIntoViewIfNeeded();
+      await pending.evaluate(async node=>{await Promise.allSettled(node.getAnimations({subtree:true}).map(animation=>animation.finished));});
+      const geometry=await pending.evaluate(node=>{
+        const rect=el=>{const b=el.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height};};
+        return {root:rect(node),title:rect(node.querySelector('.gf-label')),titleFits:node.querySelector('.gf-title').scrollWidth<=node.querySelector('.gf-title').clientWidth+1,titleFont:parseFloat(getComputedStyle(node.querySelector('.gf-title')).fontSize)*Number(getComputedStyle(node).getPropertyValue('--gf-scale')),metaFont:parseFloat(getComputedStyle(node.querySelector('.gf-meta')).fontSize)*Number(getComputedStyle(node).getPropertyValue('--gf-scale')),key:rect(node.querySelector('.gf-key')),files:[...node.querySelectorAll('.gf-sheet')].map(rect),label:node.querySelector('.gf-meta')?.textContent};
+      });
+      assert.equal(geometry.label,'2 files');
+      assert.ok(geometry.key.width>=44&&geometry.key.height>=44);
+      assert.ok(geometry.root.width<=(width===2048?241:226)&&geometry.root.width>=205,'folder is deliberately smaller '+JSON.stringify(geometry.root));
+      assert.ok(geometry.titleFont>=13&&geometry.metaFont>=12&&geometry.titleFits,'scaled text remains readable without truncating the group title');
+      assert.ok(geometry.title.right<=geometry.key.left-2,'label has clearance from the key');
+      assert.ok(geometry.files.every(file=>file.left>=-1&&file.right<=width+1),'fan fits viewport '+JSON.stringify(geometry));
+      const hinge=await pending.locator('.gf-front').evaluate(node=>({angle:getComputedStyle(node).getPropertyValue('--gf-hinge').trim(),clip:getComputedStyle(node).clipPath,blur:getComputedStyle(node).backdropFilter}));
+      assert.equal(hinge.angle,'-24deg');assert.match(hinge.clip,/path/);assert.match(hinge.blur,/blur\(22px\)/);
+      if(screenshotDir){await mkdir(screenshotDir,{recursive:true});await pending.scrollIntoViewIfNeeded();await page.screenshot({path:join(screenshotDir,`kai-vault-folders-${width}.png`)});}
+      const wanted=pending.locator('[data-file="vault-audio-paused"]');
+      if(width===2048){await wanted.focus();await wanted.press('Enter');}
+      else {
+        const hit=await wanted.evaluate(el=>{
+          const b=el.getBoundingClientRect();
+          for(let y=b.top+8;y<b.bottom-8;y+=8)for(let x=b.left+8;x<b.right-8;x+=8){
+            const hit=document.elementFromPoint(x,y);if(hit&&el.contains(hit))return {x,y};
+          }
+          return null;
+        });
+        assert.ok(hit,'popped file has exposed pointer target');await page.mouse.click(hit.x,hit.y);
+      }
+      const actual=vault.locator('[data-vault-job-id="vault-audio-paused"]');
+      assert.ok(await actual.evaluate(el=>document.activeElement===el),'the actual transfer receives focus');
+      await actual.getByRole('button',{name:'Resume',exact:true}).waitFor();
+      await done.locator('.gf-hit').focus();await done.locator('.gf-hit').press('Enter');
+      const selected=done.locator('[data-file="vault-book-done"]');await selected.focus();await selected.press('Enter');
+      await vault.locator('[data-vault-job-id="vault-book-done"]').waitFor();
+      assert.equal(await vault.locator('[data-vault-job-id="vault-audio-paused"]').count(),0);
+      await page.evaluate(()=>window.__readerFixture.setVaultArchiveCount(51));
+      await page.waitForFunction(()=>document.querySelector('[data-folder="done"]')?.dataset.count==='52');
+      assert.equal(await done.locator('[data-file]').count(),4,'fan caps preview, not actual archive');
+      await done.locator('.gf-key').click();
+      await vault.getByText('1–30 of 52 completed',{exact:true}).waitFor();
+      await vault.getByRole('button',{name:'Next',exact:true}).click();
+      await vault.getByText('31–52 of 52 completed',{exact:true}).waitFor();
+      await page.evaluate(()=>window.__readerFixture.emptyVaultFixture());
+      const empty=deck.locator('[data-folder="empty"]');await empty.waitFor();
+      assert.equal(await empty.locator('[data-file]').count(),0);
+      {
+        const emptyGeometry=await empty.evaluate(el=>{
+          const center=node=>{const b=node.getBoundingClientRect();return b.x+b.width/2;};
+          return {folder:center(el),deck:center(el.closest('.gf-deck')),guidance:center(el.closest('[data-page="vault"]').querySelector('.gf-empty-guidance'))};
+        });
+        assert.ok(Math.abs(emptyGeometry.folder-emptyGeometry.deck)<=2&&Math.abs(emptyGeometry.guidance-emptyGeometry.deck)<=2,'centered empty composition '+JSON.stringify(emptyGeometry));
+      }
+      if(screenshotDir){await empty.scrollIntoViewIfNeeded();await page.screenshot({path:join(screenshotDir,`kai-vault-folder-empty-${width}.png`)});}
+      await empty.locator('.gf-key').click();
+      await vault.locator('#kura-link-capture').waitFor();
+      console.log('PASS actual Kai Vault folder controls',width,hinge,geometry);
+    }catch(error){
+      console.log('Vault folder failure',width,await page.evaluate(()=>({hash:location.hash,text:document.body.innerText.slice(0,2000),folders:[...document.querySelectorAll('[data-folder]')].map(node=>node.dataset.folder)})));
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,`kai-vault-folders-failure-${width}.png`)});
+      throw error;
+    }finally{await page.close();}
+  }
+}

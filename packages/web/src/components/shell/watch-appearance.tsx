@@ -1,3 +1,5 @@
+import { localGradientArtwork } from '@/components/local-gradient-art';
+import { NativeSettingsSlider } from '@aiostreams/ui/slider';
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -28,7 +30,7 @@ function Preferences({profile,query,homeMatch,kai=false}:{profile:AppearanceProf
   const sizes=[t`Compact`,t`Small`,t`Standard`,t`Large`,t`Cinema`];
   function slider(label:string,key:'size'|'radius'|'heading'|'player',min:number,max:number){
     const value=key==='size'?sizes[a.size]:a[key]+' px';
-    return <label className="range tsugi-settings-row"><span>{label}</span><output>{value}</output><input type="range" min={min} max={max} value={a[key]} aria-label={label} aria-valuetext={value} onChange={e=>update({[key]:e.target.valueAsNumber})}/></label>;
+    return <label className="range tsugi-settings-row"><span>{label}</span><span className="watch-range-control"><NativeSettingsSlider step={1} tooltipLabel={value} min={min} max={max} value={a[key]} aria-label={label} aria-valuetext={value} onChange={e=>update({[key]:e.target.valueAsNumber})}/><output>{value}</output></span></label>;
   }
   function toggle(label:string,key:'focus'|'expand'|'dock'|'series'|'addons',help?:string){
     const checked=kai&&key==='expand'?preview:a[key];
@@ -102,7 +104,7 @@ export function AppearanceTools({profile,homeLayoutMount,kai=false}:{profile:App
     }}/>}
     <button type="button" data-ui={kai?'kai-home-appearance-trigger':undefined} aria-expanded={opened} aria-label={t`Appearance`} title={t`Appearance`} aria-haspopup="dialog" aria-controls={dialogId} onClick={()=>{setOpened(true);dialog.current?.showModal();dialog.current?.scrollTo(0,0);}}><WatchIcon name="SlidersHorizontal"/>{!kai&&<span><Trans>Appearance</Trans></span>}</button>
     <dialog ref={dialog} id={dialogId} className={'watch-panel tsugi-settings-surface'+(kai&&transparentSettings?' tsugi-settings-transparent':'')} aria-labelledby={headingId}
-      style={kai?{'--tsugi-watch-art':"url('/design/watch/watch-hero.webp')"} as React.CSSProperties:undefined}
+      style={kai?{'--tsugi-watch-art':`url('${localGradientArtwork('/design/watch/watch-hero.webp')}')`} as React.CSSProperties:undefined}
       onClose={()=>{setOpened(false);setQuery('');setTab(0);}}
       onScroll={event=>event.currentTarget.toggleAttribute('data-settings-scrolled',event.currentTarget.scrollTop>1)}
       onClick={event=>{

@@ -1,3 +1,4 @@
+import { NativeSettingsSlider } from '@aiostreams/ui/slider';
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -103,7 +104,7 @@ export function NovelReaderSettings({ value, onChange, onReset, preview = false,
     const digits = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
     return <label className={section ? 'tsugi-novel-setting-row tsugi-settings-row' : 'tsugi-novel-setting-row'}>
       <span>{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value[key]} aria-label={label}
+      <NativeSettingsSlider min={min} max={max} step={step} value={value[key]} tooltipLabel={value[key].toFixed(digits)+unit} aria-label={label}
         onChange={event => onChange({ ...value, [key]: Number(event.target.value) })}/>
       <output aria-hidden="true">{value[key].toFixed(digits)}{unit}</output>
     </label>;

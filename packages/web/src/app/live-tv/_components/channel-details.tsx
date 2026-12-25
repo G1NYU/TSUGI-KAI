@@ -46,12 +46,14 @@ export function Preview({
   playing,
   onPress,
   className,
+  directory=false,
 }: {
   channel?: BaseItemDto;
   programme?: BaseItemDto;
   playing: boolean;
   onPress(): void;
   className?: string;
+  directory?: boolean;
 }) {
   const { client } = useSession();
   const dock = useDockRef();
@@ -74,6 +76,7 @@ export function Preview({
           key={JSON.stringify([channel?.Id, sources])}
           channel={channel}
           sources={sources}
+          directory={directory}
         />
       )}
     </button>
@@ -83,13 +86,16 @@ export function Preview({
 function PreviewArtwork({
   channel,
   sources,
+  directory,
 }: {
   channel?: BaseItemDto;
   sources: string[];
+  directory:boolean;
 }) {
   const [index, setIndex] = React.useState(0);
   const [loaded, setLoaded] = React.useState(false);
   const src = sources[index];
+  const number=channel?.ChannelNumber;
   return (
     <span
       className="tsugi-live-preview-media"
@@ -115,18 +121,23 @@ function PreviewArtwork({
           }}
         />
       )}
+      {directory&&channel&&<span className="tsugi-live-stage-badges" aria-hidden="true">
+        <span className="tsugi-live-stage-label"><i/><Trans>Live TV</Trans></span>
+        {number&&<span className="tsugi-live-number-badge">{t`Channel ${number}`}</span>}
+      </span>}
       <span className="tsugi-live-preview-identity" aria-hidden="true">
-        {!loaded && (
+        {(!loaded || directory) && (
           <span className="tsugi-live-preview-logo">
             {channel ? <StationLogo channel={channel} width={104} /> : <BiTv />}
           </span>
         )}
         {channel && (
           <span className="tsugi-live-preview-play">
-            <BiPlay />
+            <BiPlay />{directory&&<><span><Trans>Preview live stream</Trans></span><i className="tsugi-live-equalizer"><b/><b/><b/><b/></i></>}
           </span>
         )}
       </span>
+      {directory&&channel&&<span className="tsugi-live-stage-footer" aria-hidden="true"><span>{channel.Name}</span><span className="tsugi-live-key-hint"><kbd>↑</kbd><kbd>↓</kbd><Trans>Switch</Trans><kbd><Trans>Enter</Trans></kbd><Trans>Watch</Trans></span></span>}
     </span>
   );
 }

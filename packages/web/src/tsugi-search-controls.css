@@ -197,3 +197,19 @@
 @media (forced-colors:active) {
   :root[data-edition='kai'] [data-tsugi-search] {--tsugi-search-fill:Canvas;--tsugi-search-border:ButtonText;}
 }
+
+/* Library headers reference the Books matte search, not the AIO glass field.
+   Keep the shared size/focus geometry and opaque material over hero artwork. */
+:root[data-edition='kai'] [data-read-hero] .tsugi-books-header-tools [data-tsugi-search='compact'] {
+  --tsugi-search-fill:color-mix(in srgb,var(--tsugi-panel) 64%,var(--tsugi-canvas));
+  --tsugi-search-border:var(--tsugi-line);
+  --tsugi-search-disc:color-mix(in srgb,var(--tsugi-panel) 84%,var(--tsugi-ink));
+  --tsugi-pill-finish:none;
+  backdrop-filter:none;
+}
+@media (forced-colors:active) {
+  :root[data-edition='kai'] [data-read-hero] .tsugi-books-header-tools [data-tsugi-search='compact'] {
+    --tsugi-search-fill:Canvas;
+    --tsugi-search-border:ButtonText;
+  }
+}

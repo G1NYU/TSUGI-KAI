@@ -45,9 +45,7 @@
 .tsugi-color-area {position:relative;width:100%;height:136px;border-radius:14px;background-image:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent);cursor:crosshair;touch-action:none;}
 .tsugi-color-area>span {position:absolute;translate:-50% -50%;width:17px;height:17px;border-radius:50%;border:3px solid white;box-shadow:0 1px 5px #0007;pointer-events:none;}
 .tsugi-color-hue {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;font-size:12px;color:var(--tsugi-muted);}
-.tsugi-color-hue input {width:100%;min-width:0;height:18px;appearance:none;border:0;border-radius:999px;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red);cursor:pointer;}
-.tsugi-color-hue input::-webkit-slider-thumb {appearance:none;width:19px;height:19px;border:3px solid white;border-radius:50%;background:transparent;box-shadow:0 1px 5px #0008;}
-.tsugi-color-hue input::-moz-range-thumb {width:15px;height:15px;border:3px solid white;border-radius:50%;background:transparent;box-shadow:0 1px 5px #0008;}
+.tsugi-color-hue > .tsugi-expressive-slider {width:100%;min-width:0;}
 .tsugi-color-field {display:flex;align-items:center;gap:8px;min-width:0;}
 .tsugi-color-preview {width:35px;height:35px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px #8887;}
 .tsugi-color-field label {display:flex;align-items:center;gap:6px;flex:1;min-width:0;background:var(--tsugi-panel);border:1px solid var(--tsugi-line);border-radius:11px;padding:5px 8px;min-height:42px;color:var(--tsugi-muted);font:11px/1.3 monospace;}
@@ -57,4 +55,4 @@
 .tsugi-accent-studio-inner p {margin:0;color:var(--tsugi-ink);font-size:12px;}
 @container tsugi-appearance (max-width:330px){:root[data-host=desktop] .tsugi-global-appearance .tsugi-global-palettes {grid-template-columns:repeat(3,minmax(0,1fr));}:root[data-host=desktop] .tsugi-global-appearance .tsugi-accent-options {grid-template-columns:repeat(4,minmax(0,1fr));}.tsugi-color-field {flex-wrap:wrap;}:root[data-host=desktop] .tsugi-global-appearance .tsugi-color-apply {flex-basis:100%;}}
 @media (prefers-reduced-motion:reduce){.tsugi-appearance-tray *{transition:none!important;animation:none!important;}}
-@media (forced-colors:active){.tsugi-appearance-tray{border-color:ButtonText}.tsugi-global-swatch,.tsugi-global-swatch i,.tsugi-appearance-preview,.tsugi-accent-options button i,.tsugi-color-preview,.tsugi-color-area,.tsugi-color-hue input{forced-color-adjust:none;}.tsugi-appearance-tray [aria-pressed=true]{outline:2px solid Highlight!important;}}
+@media (forced-colors:active){.tsugi-appearance-tray{border-color:ButtonText}.tsugi-global-swatch,.tsugi-global-swatch i,.tsugi-appearance-preview,.tsugi-accent-options button i,.tsugi-color-preview,.tsugi-color-area,.tsugi-color-hue > .tsugi-expressive-slider{forced-color-adjust:none;}.tsugi-appearance-tray [aria-pressed=true]{outline:2px solid Highlight!important;}}

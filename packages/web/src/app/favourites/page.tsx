@@ -4,7 +4,7 @@ import React from 'react';
 import { BiShuffle } from 'react-icons/bi';
 import { Button } from '@aiostreams/ui/button';
 import { Skeleton } from '@aiostreams/ui/skeleton';
-import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
+import { LuffyError } from '@/components/desktop-error';
 import { useSession } from '@/lib/jellyfin/session';
 import { useItemPages } from '@/lib/jellyfin/queries';
 import {
@@ -115,6 +115,7 @@ export function FavouritesPage({ kind }: { kind?: string }) {
         />
         <PillTabs
           name="kind"
+          className="tsugi-unframed-page-filters"
           options={kinds}
           value={types}
           onChange={(next) =>

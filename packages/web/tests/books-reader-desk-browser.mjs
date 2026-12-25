@@ -12,6 +12,9 @@ export async function verifyBooksReaderDeskBrowser({browser,origin,installDeskto
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   try {
+    // This verifier exercises the existing grid-card workflow; the dedicated
+    // carousel verifier exercises the new default, layout switch and persistence.
+    await page.addInitScript(()=>{if(window.top===window)localStorage.setItem('tsugi-book-shelf-layout-v1','grid');});
     await page.addInitScript({content:`(${installDesktopFixture.toString()})();(${(function(){
       if(window.top!==window)return;
       localStorage.setItem('tsugi-onboarding-complete-v1','true');
@@ -297,6 +300,46 @@ export async function verifyBooksReaderDeskBrowser({browser,origin,installDeskto
     await page.setViewportSize({width:2048,height:1124});
     await assertInspectorSelectFits('Page fit');
     if(screenshotDir)await page.screenshot({path:join(screenshotDir,'reader-desk-pdf-settings-2048.png'),animations:'disabled'});
+    await prefs.getByRole('button',{name:'Controls',exact:true}).click();
+    const controls=prefs.getByRole('navigation',{name:'Settings categories'});
+    await controls.getByRole('button',{name:'Controls',exact:true}).press('ArrowRight');
+    assert.equal(await controls.getByRole('button',{name:'Presets',exact:true}).getAttribute('aria-pressed'),'true');
+    await controls.getByRole('button',{name:'Presets',exact:true}).press('ArrowLeft');
+    assert.equal(await controls.getByRole('button',{name:'Controls',exact:true}).getAttribute('aria-pressed'),'true');
+    // Verify the ordinary pointer-selected appearance separately from keyboard focus.
+    await controls.getByRole('button',{name:'Controls',exact:true}).click();
+    const checkPdfControls=async(width)=>{
+      await assertReaderDeskSettingsSpacing(prefs);
+      await page.waitForFunction(()=>document.querySelector('.rd-settings-tabs .tsugi-selection-glide[data-ready]:not([hidden])'));
+      const measured=await reader.evaluate(host=>{
+        const top=host.querySelector('.rd-topbar'), b=top.getBoundingClientRect();
+        const rect=el=>el.getBoundingClientRect();
+        const buttons=[...top.querySelectorAll('button')].filter(el=>rect(el).width&&rect(el).height);
+        const tab=host.querySelector('.rd-settings-tabs'), active=tab.querySelector('button[aria-pressed=true]'), marker=tab.querySelector('.tsugi-selection-glide');
+        const groups=[...host.querySelectorAll('[data-book-settings-tab=controls]>.rd-setting-group')].map(rect);
+        const cat=host.querySelector('.rd-book-control-group [data-reader-setting=mascot] label'), focus=host.querySelector('.rd-book-focus-setting');
+        return {width:innerWidth,centerError:Math.max(...buttons.map(el=>Math.abs(rect(el).y+rect(el).height/2-b.y-b.height/2))),minHeight:Math.min(...buttons.map(el=>rect(el).height)),
+          overflow:Math.max(0,...buttons.map(el=>rect(el).right-b.right)),tabBorder:parseFloat(getComputedStyle(tab).borderBottomWidth),
+          markerError:Math.abs(rect(active).left+rect(active).width/2-rect(marker).left-rect(marker).width/2),
+          groupGaps:groups.slice(1).map((group,i)=>group.top-groups[i].bottom),groupAxis:Math.max(...groups.map(group=>Math.abs(group.left-groups[0].left))),groupWidthDelta:Math.max(...groups.map(group=>Math.abs(group.width-groups[0].width))),rowGap:rect(focus).top-rect(cat).bottom,
+          rowHeights:[rect(cat).height,rect(focus).height]};
+      });
+      console.log('PDF controls geometry',JSON.stringify(measured));
+      assert.ok(measured.centerError<=1.5,'all visible toolbar buttons share one center line');
+      assert.ok(measured.minHeight>=43.5&&measured.overflow<=1,'visible toolbar actions fit with 44px targets');
+      assert.equal(measured.tabBorder,0,'unwanted tab separator is absent');
+      assert.ok(measured.markerError<=2,'shared moving indicator aligns with selected tab');
+      assert.ok(measured.groupGaps.every(gap=>gap>=10)&&measured.rowGap>=6&&measured.rowHeights.every(height=>height>=44),'reading controls and shortcut sections have consistent breathing room');
+      assert.ok(measured.groupAxis<=1&&measured.groupWidthDelta<=1,'all control cards align on the same full-width axis');
+      const catToggle=prefs.getByRole('checkbox',{name:'Reading cat',exact:true});
+      assert.ok(await catToggle.evaluate(el=>el.classList.contains('tsugi-settings-switch')),'Reading cat uses the shared native transparent switch');
+      await catToggle.blur();
+      await page.mouse.move(0,0);
+      if(screenshotDir)await page.screenshot({path:join(screenshotDir,'reader-desk-pdf-controls-'+width+'.png'),animations:'disabled'});
+    };
+    await checkPdfControls(2048);
+    await page.setViewportSize({width:440,height:900});
+    await checkPdfControls(440);
     await page.setViewportSize({width:390,height:570});
     await page.keyboard.press('Escape');
     assert.ok(await settingsToggle.evaluate(el=>el===document.activeElement),'closing a compact drawer restores toolbar focus');

@@ -1,3 +1,5 @@
+import { GlassFolderDeck, type GlassFolderGroup } from '@/components/shell/glass-folder';
+import { kaiEdition } from '@/lib/edition';
 import { TaskProgress } from '@/components/shell/staged-progress';
 import { motion } from 'motion/react';
 import { useAnimatedList } from '@/components/animated-list';
@@ -6,12 +8,13 @@ import { DynamicActionLabel } from '@/components/dynamic-action-label';
 import { ActionMorph } from '@/components/action-morph';
 import { WatchIcon } from '@/components/shell/watch-icons';
 import emptyFileRoom from '@/assets/design/resume/vault-empty-file-room.webp';
+import vaultGradient from '@/assets/design/resume/vault-gradient.webp';
 import { CardContextMenu } from '@/components/media/card-context-menu';
 import { discordShareActions } from '@/components/media/discord-share';
 import { FaDiscord } from 'react-icons/fa';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Plural, Trans } from '@lingui/react/macro';
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { SelectionGlide } from '@/components/shell/selection-glide';
 import { appBridge, ask } from '@/lib/hosts/shell/bridge';
 import { TsugiRail } from '@/components/shell/tsugi-rail';
@@ -51,7 +54,7 @@ const youtubeAccessIssue = (row: Row) => row.vault_direct === false && row.state
 function VaultEmptyIcon({empty}:{empty:boolean}) {
   const [unavailable,setUnavailable]=useState(false);
   return empty&&!unavailable
-    ? <img className="kura-empty-art" data-ui="vault-empty-art" src={emptyFileRoom} alt=""
+    ? <img className="kura-empty-art" data-ui="vault-empty-art" src={kaiEdition?vaultGradient:emptyFileRoom} alt=""
         width={80} height={80} decoding="async" onError={()=>setUnavailable(true)}/>
     : <div className="kura-empty-icon"><BrushFolder aria-hidden/></div>;
 }
@@ -236,6 +239,10 @@ export function NativeVaultQueue({track=null,captureRef,transfersRef,navigationD
   const [clipboardBusy,setClipboardBusy]=useState(false);
   const clipboardIntent=useRef(0);
   const [downloadSearch,setDownloadSearch]=useState('');
+  const [openFolder,setOpenFolder]=useState<string|null>(null);
+  const [folderTarget,setFolderTarget]=useState<string|null>(null);
+  const queueHeading=useRef<HTMLElement|null>(null);
+  const headingRef=transfersRef||queueHeading;
   const [archiveView,setArchiveView]=useState<{scope:string;open:boolean;page:number}|null>(null);
   const searchInput=useRef<HTMLInputElement>(null);
   const reviewTrigger=useRef<HTMLElement|null>(null);
@@ -507,9 +514,9 @@ export function NativeVaultQueue({track=null,captureRef,transfersRef,navigationD
   const currentSpeed=useRef(speed);currentSpeed.current=speed;
   useEffect(()=>{const timer=window.setInterval(()=>setSamples(old=>[...old.slice(-29),currentSpeed.current]),2000);return()=>window.clearInterval(timer);},[]);
   const search=downloadSearch.trim().normalize('NFC').toLocaleLowerCase();
-  const visible=useMemo(()=>rows.filter(row=>(filter==='all'||(filter==='active'&&row.state==='downloading')||(filter==='queued'&&['queued','paused','failed'].includes(row.state))||(filter==='done'&&row.state==='done'))
-    &&(kind==='all'||(readingFile(row.vault_title||'')?kind==='books':!isVaultVideo(row.vault_title)&&kind==='audio'))
-    &&(!search||(row.vault_title||'').normalize('NFC').toLocaleLowerCase().includes(search))),[rows,filter,kind,search]);
+  const scopedRows=useMemo(()=>rows.filter(row=>(kind==='all'||(readingFile(row.vault_title||'')?kind==='books':!isVaultVideo(row.vault_title)&&kind==='audio'))
+    &&(!search||(row.vault_title||'').normalize('NFC').toLocaleLowerCase().includes(search))),[rows,kind,search]);
+  const visible=useMemo(()=>scopedRows.filter(row=>filter==='all'||(filter==='active'&&row.state==='downloading')||(filter==='queued'&&['queued','paused','failed'].includes(row.state))||(filter==='done'&&row.state==='done')),[scopedRows,filter]);
   const completedMatches=useMemo(()=>visible.filter(row=>row.state==='done'),[visible]);
   const archiveScope=JSON.stringify([filter,kind,search]);
   const archiveChoice=archiveView?.scope===archiveScope?archiveView:null;
@@ -538,7 +545,37 @@ export function NativeVaultQueue({track=null,captureRef,transfersRef,navigationD
       row?.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});
     });
   },[actions,rows,filter,destination,kind,downloadSearch,completedMatches,archiveOpen,archivePage,archiveScope]);
+  useEffect(()=>{
+    if(!folderTarget)return;
+    const target=visible.find(row=>row.id===folderTarget);
+    if(!target){setFolderTarget(null);return;}
+    const completedIndex=completedMatches.findIndex(row=>row.id===folderTarget);
+    if(completedIndex>=0){
+      const page=Math.floor(completedIndex/ARCHIVE_PAGE_SIZE);
+      if(!archiveOpen||page!==archivePage){setArchiveView({scope:archiveScope,open:true,page});return;}
+    }
+    const node=Array.from(document.querySelectorAll<HTMLElement>('[data-vault-job-id]')).find(row=>row.dataset.vaultJobId===folderTarget);
+    if(node){node.scrollIntoView({block:'center'}); node.focus({preventScroll:true});}
+    setFolderTarget(null);
+  },[folderTarget,visible,completedMatches,archiveOpen,archivePage,archiveScope]);
   const controlsDisabled=!ready||!!persistenceError||navigationDisabled;
+  const folderGroups:GlassFolderGroup[] = ([
+    {id:'active',title:t`Active`,items:scopedRows.filter(row=>row.state==='downloading')},
+    {id:'queued',title:t`Pending & failed`,items:scopedRows.filter(row=>['queued','paused','failed'].includes(row.state))},
+    {id:'done',title:t`Completed`,items:scopedRows.filter(row=>row.state==='done')}
+  ] as const).filter(group=>group.items.length).map(({id,title,items})=>{const count=items.length;return {
+    id,title,count,summary:plural(count,{one:'# file',other:'# files'}),
+    entries:items.slice(0,4).map(row=>({id:row.id,title:row.vault_title||t`Download`,meta:status(row),
+      icon:isVaultVideo(row.vault_title)?<WatchIcon name="Clapperboard"/>:readingFile(row.vault_title||'')?<BrushBook aria-hidden/>:<BrushDisc aria-hidden/>})),
+    action:{label:t`View all ${title}`,icon:<BrushList aria-hidden/>,run:()=>{
+      setFilter(id);
+      if(id==='done')setArchiveView({scope:JSON.stringify(['done',kind,search]),open:true,page:0});
+      headingRef.current?.scrollIntoView({block:'start'});headingRef.current?.focus({preventScroll:true});
+    }}
+  };});
+  if(!rows.length&&ready&&!persistenceError)folderGroups.push({id:'empty',title:t`Downloads`,summary:t`No downloads yet`,count:0,entries:[],
+    action:!controlsDisabled&&supported?{label:t`Add download link`,icon:<BrushPlus aria-hidden/>,run:focusCapture}:undefined});
+
   const completedBytes=done.reduce((sum,row)=>sum+row.bytes,0);
   const maximum=Math.max(1,...samples);
   const tabs:{id:Filter;label:string;count?:number}[]=[
@@ -563,7 +600,7 @@ export function NativeVaultQueue({track=null,captureRef,transfersRef,navigationD
       const mib = (bytes / 1048576).toFixed(1);
       return t`${mib} MiB`;
     };
-    return <CardContextMenu key={row.id} title={t`Completed media`} actions={shareActions}><motion.div {...entrance(index,!localOnly&&filter==='all'&&kind==='all'&&!search)} className="tsugi-vault-file-row tsugi-vault-task tsugi-dashboard-transfer" data-vault-job-id={row.id} data-state={row.state} data-transfer-kind={videoFile?'video':undefined}>
+    return <CardContextMenu key={row.id} title={t`Completed media`} actions={shareActions}><motion.div {...entrance(index,!localOnly&&filter==='all'&&kind==='all'&&!search)} className="tsugi-vault-file-row tsugi-vault-task tsugi-dashboard-transfer" tabIndex={-1} data-vault-job-id={row.id} data-state={row.state} data-transfer-kind={videoFile?'video':undefined}>
       <div className="tsugi-vault-task-main"><div className="kura-file-icon" data-kind={videoFile?'video':readingFile(row.vault_title||'')?'book':'audio'}>{videoFile?<WatchIcon name="Clapperboard"/>:readingFile(row.vault_title||'')?<BrushBook aria-hidden/>:<BrushDisc aria-hidden/>}</div><div className="tsugi-vault-task-text"><strong title={row.vault_title}>{row.vault_title}</strong><p className="kura-task-meta">{!showProgress&&<span className="tsugi-vault-task-state" data-state={row.state}>{localOnly&&<VaultCompletionCheck completion={row.completion} claim={claimCompletionDraw}/>}<span>{status(row)}</span></span>}{(row.bytes>0||showTotal)&&<span>{byteText(row.bytes)}{showTotal&&<> / {byteText(totalBytes)}</>}</span>}{localOnly&&<span className="tsugi-dashboard-destination" title={row.vault_path||folder}><BrushFolder aria-hidden/><Trans>Local</Trans></span>}</p>
         {row.error&&<p role="alert">{youtubeAccessIssue(row)&&/^YouTube (?:requires|still requires) verification\b/u.test(row.error)
           ?<Trans>YouTube asked for verification. No file was saved.</Trans>:row.error}</p>}
@@ -637,7 +674,7 @@ export function NativeVaultQueue({track=null,captureRef,transfersRef,navigationD
           <div><small>TorBox</small><strong className="tsugi-dashboard-status-value">{!supportsNativeTorBox()?<Trans>Unavailable</Trans>:torboxConnected===true?<Trans>Connected</Trans>:torboxConnected===false?<Trans>Not connected</Trans>:<Trans>Unknown</Trans>}</strong><span><Trans>Cloud destination</Trans></span></div>
         </div>
 
-        <section ref={transfersRef} tabIndex={-1} className="tsugi-vault-queue-heading" aria-labelledby="kura-transfers-heading" id="kura-transfers">
+        <section ref={headingRef} tabIndex={-1} className="tsugi-vault-queue-heading" aria-labelledby="kura-transfers-heading" id="kura-transfers">
           <header className="tsugi-vault-commandbar"><div><p className="kura-eyebrow"><Trans>Transfers</Trans></p><h2 id="kura-transfers-heading"><Trans>Downloads</Trans></h2><p className="tsugi-vault-hint">{active.length} <Trans>active</Trans> · {queued.length} <Trans>queued</Trans> · {paused.length} <Trans>paused</Trans> · {failed.length} <Trans>failed</Trans> · {vaultTransferRate(speed)}</p></div>
             <div className="kura-download-command-actions">
               {completedMatches.length>0&&<button type="button" className="tsugi-read-action kura-archive-toggle"
@@ -674,7 +711,11 @@ export function NativeVaultQueue({track=null,captureRef,transfersRef,navigationD
         {importing&&<p role="status" className="kura-notice"><Trans>Importing completed file…</Trans></p>}
         {queueNotice&&<p role="status" className="kura-notice">{queueNotice}</p>}
         {error&&<p role="alert" className="kura-notice">{error}</p>}
-        {ready&&!persistenceError&&visible.length===0&&<div className="tsugi-vault-empty">
+        {kaiEdition&&!!folderGroups.length&&<GlassFolderDeck groups={folderGroups} open={openFolder} onOpen={setOpenFolder} onEntry={(id,group)=>{
+          if(group==='active'||group==='queued'||group==='done'){setFilter(group);setFolderTarget(id);}
+        }}/>}
+        {ready&&!persistenceError&&visible.length===0&&kaiEdition&&rows.length===0&&<p className="tsugi-vault-hint gf-empty-guidance" role="status"><Trans>Add a file or track link above. Your transfers and completed files will appear here.</Trans></p>}
+        {ready&&!persistenceError&&visible.length===0&&(!kaiEdition||rows.length>0)&&<div className="tsugi-vault-empty">
           <VaultEmptyIcon empty={rows.length===0}/>
           <h3>{rows.length===0?<Trans>No downloads yet</Trans>:<Trans>No matching downloads</Trans>}</h3>
           {rows.length===0?<><p className="tsugi-vault-hint" role="status"><Trans>Add a file or track link above. Your transfers and completed files will appear here.</Trans></p>

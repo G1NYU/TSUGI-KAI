@@ -5,13 +5,15 @@ import { BrushBook, BrushSearch } from '@/components/tsugi-icons';
 import { setBookMetadata, type BookEntry } from './book-library';
 import { bookCoverUrl, bookDisplayTitle, bookWorkUrl, completeBookMetadata, readBookMetadata, searchBookMetadata, type BookMetadata } from './book-metadata';
 
-export function BookMetadataPanel({book,onChanged,disabled=false}:{book:BookEntry;onChanged(book:BookEntry):void;disabled?:boolean}){
+export function BookMetadataPanel({book,onChanged,disabled=false,initialOpen=false}:{book:BookEntry;onChanged(book:BookEntry):void;disabled?:boolean;initialOpen?:boolean}){
   const [query,setQuery]=useState(bookDisplayTitle(book).slice(0,240));
   const [rows,setRows]=useState<BookMetadata[]>([]);
   const [status,setStatus]=useState<'idle'|'searching'|'ready'|'saving'>('idle');
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
   const request=useRef<AbortController|null>(null);
+  const disclosure=useRef<HTMLDetailsElement>(null),input=useRef<HTMLInputElement>(null);
+  useEffect(()=>{if(initialOpen&&disclosure.current){disclosure.current.open=true;requestAnimationFrame(()=>input.current?.focus());}},[initialOpen]);
   const linked=readBookMetadata(book.metadata);
   const busy=status==='searching'||status==='saving';
   useEffect(()=>()=>{request.current?.abort();request.current=null;},[]);
@@ -50,11 +52,11 @@ export function BookMetadataPanel({book,onChanged,disabled=false}:{book:BookEntr
     {linked?.description ? <p className="yomi-book-description">{linked.description}</p> :
       <p className="book-detail-muted"><Trans>No synopsis has been added.</Trans></p>}
     {linked && <a className="book-detail-source" href={bookWorkUrl(linked)} target="_blank" rel="noopener noreferrer"><Trans>View on Open Library</Trans></a>}
-    <details className="book-detail-lookup">
+    <details className="book-detail-lookup" ref={disclosure}>
       <summary><Trans>Manage book metadata</Trans></summary>
       <p className="book-detail-muted"><Trans>Search Open Library by title, author or ISBN. Only the search text is sent; your book file stays local.</Trans></p>
     <form className="yomi-book-metadata-search" onSubmit={event=>{event.preventDefault();void search();}}>
-      <label className="tsugi-reading-global" data-tsugi-search="compact"><BrushSearch aria-hidden/><input type="search" maxLength={240} value={query} onChange={event=>setQuery(event.target.value)} aria-label={t`Title, author or ISBN`} placeholder={t`Title, author or ISBN`} disabled={disabled||busy}/></label>
+      <label className="tsugi-reading-global" data-tsugi-search="compact"><BrushSearch aria-hidden/><input ref={input} type="search" maxLength={240} value={query} onChange={event=>setQuery(event.target.value)} aria-label={t`Title, author or ISBN`} placeholder={t`Title, author or ISBN`} disabled={disabled||busy}/></label>
       <button type="submit" className="tsugi-read-action tsugi-series-primary" disabled={disabled||busy||!query.trim()}><Trans>Find metadata</Trans></button>
     </form>
     {busy&&<p role="status">{status==='searching'?t`Searching Open Library…`:t`Saving book metadata…`}</p>}

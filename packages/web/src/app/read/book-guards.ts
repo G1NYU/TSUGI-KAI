@@ -13,6 +13,7 @@ export type BookEntry = {
   fraction?: number;
   lastReadAt?: number;
   cover?: Blob;
+  customCover?: Blob;
   metadata?: BookMetadata;
   vaultJobId?: string;
 };

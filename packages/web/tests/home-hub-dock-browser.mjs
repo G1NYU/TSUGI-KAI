@@ -174,6 +174,16 @@ export async function verifyHomeHubDockBrowser({ browser, origin, installDesktop
         }
         await testDock(nav);
       }
+      // Kai uses the exact same Home dock with its AIO destination. The
+      // legacy Watch hub chooser below belongs only to regular TSUGI.
+      if (await page.locator('html').getAttribute('data-edition')==='kai') {
+        const aio=nav.getByRole('button',{name:'AIOStreams',exact:true});
+        await aio.press('Enter');
+        await home.waitFor({state:'hidden'});
+        await page.locator('[data-page=sign-in]:visible').waitFor();
+        assert.deepEqual(errors,[]);
+        continue;
+      }
       const video = nav.getByRole('button', { name: 'Movies & TV', exact: true });
       if (!baseline && width === 2560) {
         for (const [label, target] of [['Music', 'music'], ['Read', 'read'], ['Vault', 'vault']]) {
@@ -296,6 +306,9 @@ export async function verifyHomeHubDockBrowser({ browser, origin, installDesktop
     const page = await browser.newPage({ viewport: { width: 440, height: 900 }, locale: 'en-GB' });
     try {
       await page.addInitScript(installDesktopFixture);
+      // Kai defaults to AIO. Explicitly open the first-run Home workspace
+      // before exercising its Explore first keyboard handoff.
+      await page.addInitScript(()=>localStorage.setItem('tsugi-startup-area-v1',JSON.stringify('welcome')));
       await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
       await page.goto(origin);
       await page.getByRole('button', { name: 'Explore first', exact: true }).press('Enter');

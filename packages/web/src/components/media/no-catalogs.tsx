@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Alert } from '@aiostreams/ui/alert';
 import { Button } from '@aiostreams/ui/button';
-import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
+import { LuffyError } from '@/components/desktop-error';
 import { useSession } from '@/lib/jellyfin/session';
 import { useCanSwitch } from '@/lib/profiles';
 import { useViews } from '@/lib/jellyfin/queries';

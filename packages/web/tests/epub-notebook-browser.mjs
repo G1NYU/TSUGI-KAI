@@ -8,6 +8,9 @@ export async function verifyEpubNotebookBrowser({browser,origin,installDesktopFi
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   try{
+    // This verifier exercises the existing grid-card workflow; the dedicated
+    // carousel verifier exercises the new default, layout switch and persistence.
+    await page.addInitScript(()=>{if(window.top===window)localStorage.setItem('tsugi-book-shelf-layout-v1','grid');});
     await page.addInitScript({content:`(${installDesktopFixture.toString()})();(${(function(){
       if(window.top!==window)return;
       localStorage.setItem('tsugi-onboarding-complete-v1','true');

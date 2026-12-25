@@ -225,8 +225,7 @@
   .tsugi-anime-hero-controls > button,
   .oto-discover-hero-actions > .tsugi-icon-action,
   .oto-anime-music .carousel-rotation,
-  .tsugi-music-detail-hero .oto-reference-collection-icon,
-  .tsugi-reading-hero-header .tsugi-reading-hero-search-close
+  .tsugi-music-detail-hero .oto-reference-collection-icon
 ) {
   background:transparent!important;
   border:0!important;

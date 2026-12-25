@@ -2,6 +2,7 @@ import { Button } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
 import { tab, tabList } from '@/lib/input';
 import { SelectionGlide } from '@/components/shell/selection-glide';
+import './pill-tabs.css';
 
 const PILL_LIMIT = 12;
 const PILL_CHARACTERS = 120;

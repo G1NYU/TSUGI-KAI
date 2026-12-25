@@ -149,14 +149,6 @@
   font-synthesis:none;font-size:clamp(23px,2.4cqi,32px);line-height:1.2;letter-spacing:-.024em;
   overflow-wrap:anywhere;
 }
-:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-start-card h3 {
-  font-family:var(--tsugi-font);font-weight:600;font-size:16px;letter-spacing:normal;
-}
-:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-start-card {
-  background:transparent;border:0;border-radius:0;padding:0;
-}
-:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-start-card > svg {background:transparent;color:var(--tsugi-muted);}
-:root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-welcome-heading {margin-bottom:-16px;}
 :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .tsugi-music-shelf {
   grid-auto-columns:clamp(132px,16cqi,224px);gap:20px;padding:0 0 12px;
 }
@@ -182,7 +174,6 @@
   :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-feature::before {
     background:linear-gradient(180deg,color-mix(in srgb,var(--tsugi-surface) 40%,transparent),color-mix(in srgb,var(--tsugi-surface) 88%,transparent) 55%,var(--tsugi-surface));
   }
-  :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace .oto-start-grid {grid-template-columns:minmax(0,1fr);}
 }
 @media(prefers-reduced-transparency:reduce){
   :root[data-host='desktop'] .tsugi-oto .tsugi-discovery-workspace :is(.oto-feature-controls button,.oto-feature-secondary) {

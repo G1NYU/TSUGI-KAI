@@ -63,6 +63,9 @@ export async function verifyVaultBookImportsBrowser({ browser, origin, installDe
   page.on('pageerror', error => errors.push(error.message));
   try {
     if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
+    // This verifier exercises the existing grid-card workflow; the dedicated
+    // carousel verifier exercises the new default, layout switch and persistence.
+    await page.addInitScript(()=>{if(window.top===window)localStorage.setItem('tsugi-book-shelf-layout-v1','grid');});
     await page.addInitScript(installDesktopFixture);
     await page.addInitScript(installVaultBookFixture, { pdfBytes: pdf.length, epubBytes: epub.length });
     await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());

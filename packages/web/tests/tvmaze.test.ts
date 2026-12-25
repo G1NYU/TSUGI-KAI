@@ -1,5 +1,5 @@
 import {describe,expect,it,vi} from 'vitest';
-import {loadTvmazeFeed,tvmazeScheduleKey,parseTvmaze,tvmazeFeedPath,groupTvmazeShows,diversifyTvmazeCategories,tvmazeHighlights,seriesCategories} from '../src/lib/hosts/shell/tvmaze';
+import {loadTvmazeFeed,loadTvmazeCategories,orderTvmazeCatalogue,tvmazeScheduleKey,parseTvmaze,tvmazeFeedPath,groupTvmazeShows,diversifyTvmazeCategories,tvmazeHighlights,seriesCategories} from '../src/lib/hosts/shell/tvmaze';
 
 describe('TVmaze discovery',()=>{
   const image='https://static.tvmaze.com/uploads/images/medium_portrait/1/123.jpg';
@@ -7,6 +7,11 @@ describe('TVmaze discovery',()=>{
   it('handles schedules, web schedules and search without inventing playback identities',()=>{
     expect(parseTvmaze([{show},{_embedded:{show}},{score:1,show}])).toEqual([{id:'tt123',imdbId:'tt123',mediaType:'series',name:'Example series',poster:image,releaseInfo:'2024-03-01'}]);
     expect(parseTvmaze([{show:{...show,externals:{imdb:null}}},{show:{...show,externals:{imdb:'tvmaze:123'}}},{show:{...show,genres:['Anime']}},{show:{...show,type:'Reality'}}])).toEqual([]);
+  });
+  it('prefers the provider original artwork, falling back only to a validated medium image',()=>{
+    const original='https://static.tvmaze.com/uploads/images/original_portrait/1/123.jpg';
+    expect(parseTvmaze([{show:{...show,image:{medium:image,original}}}])[0].poster).toBe(original);
+    expect(parseTvmaze([{show:{...show,image:{medium:image,original:'https://localhost/a.jpg'}}}])[0].poster).toBe(image);
   });
   it('rejects private or decorated image routes and malformed payloads',()=>{
     for(const medium of ['https://localhost/a.jpg',image+'?token=test','https://u@static.tvmaze.com/uploads/images/medium_portrait/1/123.jpg']){
@@ -40,6 +45,52 @@ describe('TVmaze discovery',()=>{
     for(const category of seriesCategories)expect(display[category].map(x=>x.id).sort()).toEqual(ranked[category].map(x=>x.id).sort());
     expect(diversifyTvmazeCategories(ranked)).toEqual(display);
     expect(diversifyTvmazeCategories(groupTvmazeShows([shared])).crime[0].id).toBe('tt123');
+  });
+  it('prioritizes recent and still-running Western series without removing classic or Asian titles',()=>{
+    const now=new Date(2026,11,25);
+    const recent={...show,name:'New Western series',externals:{imdb:'tt401'},premiered:'2025-11-02',language:'English',rating:{average:7.8},status:'Running',network:{country:{code:'US'}}};
+    const active={...show,name:'Long-running UK series',externals:{imdb:'tt402'},premiered:'2011-01-01',language:'English',rating:{average:8.6},status:'Running',network:{country:{code:'GB'}}};
+    const classic={...show,name:'Classic Western series',externals:{imdb:'tt403'},premiered:'2008-01-01',language:'English',rating:{average:9.5},status:'Ended',network:{country:{code:'US'}}};
+    const streaming={...show,name:'New global streaming series',externals:{imdb:'tt404'},premiered:'2026-11-01',language:'English',rating:{average:8.5},status:'Running',webChannel:{country:null}};
+    const korean={...show,name:'High-rated Korean drama',externals:{imdb:'tt405'},premiered:'2026-12-01',language:'Korean',rating:{average:9.9},status:'Running',network:{country:{code:'KR'}}};
+    const unrated={...recent,name:'Unrated recent Western series',externals:{imdb:'tt406'},premiered:'2026-12-03',rating:{average:0}};
+    const shows=[korean,classic,active,streaming,recent,unrated];
+    const info=Object.fromEntries(shows.map(s=>[s.externals.imdb,{rating:s.rating.average,genres:s.genres,status:s.status as 'Running'|'Ended',country:('network' in s?s.network.country.code:undefined),language:s.language}]));
+    const rows=groupTvmazeShows(shows,now);
+    const before=rows.drama.map(row=>row.id);
+    expect(before[0]).toBe('tt405');
+    expect(orderTvmazeCatalogue(rows.drama,info,now).map(row=>row.id)).toEqual(['tt404','tt401','tt402','tt406','tt403','tt405']);
+    expect(rows.drama.map(row=>row.id)).toEqual(before);
+    expect(diversifyTvmazeCategories(rows,info,now).drama.map(row=>row.id)).toEqual(['tt404','tt401','tt402','tt406','tt403','tt405']);
+    expect(rows['korean-dramas'].map(row=>row.id)).toEqual(['tt405']);
+    expect(tvmazeHighlights(rows,info,now)[0].item.id).toBe('tt404');
+  });
+  it('keeps recent Western shows in exact genre membership even before they receive ratings',()=>{
+    const now=new Date(2026,11,25);
+    const archive=Array.from({length:45},(_,i)=>({...show,name:'Classic '+i,externals:{imdb:'tt'+(9001+i)},premiered:'2008-01-01',rating:{average:9},status:'Ended',language:'English'}));
+    const current=Array.from({length:10},(_,i)=>({...show,name:'New release '+i,externals:{imdb:'tt'+(9101+i)},premiered:'2026-12-01',rating:{average:null},status:'Running',language:'English',genres:['Drama','Crime']}));
+    const rows=groupTvmazeShows([...archive,...current],now);
+    expect(rows.drama).toHaveLength(48);
+    expect(rows.drama.filter(row=>row.name.startsWith('Classic'))).toHaveLength(40);
+    expect(rows.drama.filter(row=>row.name.startsWith('New release'))).toHaveLength(8);
+    expect(rows.crime).toHaveLength(10);
+    expect(rows['korean-dramas']).toEqual([]);
+  });
+  it('uses the same bounded request budget for mixed current broadcast and streaming samples',async()=>{
+    const now=new Date(2027,1,13,12);
+    const current={...show,id:80301,premiered:'2027-02-01',language:'English',status:'Running',network:{country:{code:'US'}}};
+    const fetch=vi.fn(async (url:string)=>new Response(JSON.stringify(url.includes('country=US')?[{show:current}]:[])));
+    vi.stubGlobal('fetch',fetch);
+    try{
+      const result=await loadTvmazeCategories(new AbortController().signal,now);
+      expect(fetch).toHaveBeenCalledTimes(11);
+      const paths=fetch.mock.calls.map(([url])=>new URL(url).pathname+new URL(url).search);
+      expect(paths.slice(0,4)).toEqual(['/schedule?country=US&date=2027-02-13','/schedule?country=GB&date=2027-02-13','/schedule/web?date=2027-02-13','/schedule?country=KR&date=2027-02-13']);
+      expect(paths.at(-1)).toBe('/shows?page=321');
+      expect(result.info.tt123).toMatchObject({country:'US',language:'English',status:'Running'});
+      expect(result.rows.drama[0].id).toBe('tt123');
+      expect(result.partial).toBe(false);
+    }finally{vi.unstubAllGlobals();}
   });
   it('keeps provider summaries inert and editorial selections distinct',()=>{
     const one={...show,summary:'<p>First &amp; foremost</p><b> A mystery.</b>',rating:{average:9},genres:['Drama','Mystery']};

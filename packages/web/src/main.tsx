@@ -6,6 +6,7 @@ import './tsugi-count-badge.css';
 import './tsugi-dropdowns.css';
 import './tsugi-search-controls.css';
 import './tsugi-liquid-glass.css';
+import './tsugi-expressive-slider.css';
 import './components/interaction-motion.css';
 import './components/media/card-context-menu.css';
 import './tsugi-field-focus.css';

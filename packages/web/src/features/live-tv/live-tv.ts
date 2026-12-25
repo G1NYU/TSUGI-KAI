@@ -171,15 +171,23 @@ export function useChannelGroups(): {
 
 export function useChannelPages(
   group: string,
-  opts: { pageSize?: number; enabled?: boolean } = {}
+  opts: { pageSize?: number; enabled?: boolean; searchTerm?: string } = {}
 ) {
   const { client, user } = useSession();
   const pageSize = opts.pageSize ?? CHANNEL_PAGE;
-  const recent = group === RECENT ? recentChannels(user.Id!) : null;
+  const searchTerm=opts.searchTerm?.trim();
+  const recent = !searchTerm && group === RECENT ? recentChannels(user.Id!) : null;
   return useInfiniteQuery({
-    queryKey: [...useKey(), 'live-channels', group, pageSize, recent?.join()],
+    queryKey: [...useKey(), 'live-channels', group, pageSize, recent?.join(), searchTerm],
     initialPageParam: 0,
     queryFn: async ({ pageParam, signal }) => {
+      // The server's existing channel search includes addon catalog search and
+      // exact channel numbers. Its result total is bounded by the requested
+      // limit, so directory search intentionally states the first page.
+      if (searchTerm) return client.get<BaseItemDtoQueryResult>('/Items', {
+        userId: user.Id, SearchTerm: searchTerm, Recursive: true,
+        IncludeItemTypes: 'TvChannel', Limit: pageSize,
+      }, signal);
       if (recent) {
         const ids = recent;
         const found = ids.length
@@ -211,6 +219,7 @@ export function useChannelPages(
       );
     },
     getNextPageParam: (last, pages) => {
+      if (searchTerm) return undefined;
       const loaded = pages.reduce((n, p) => n + (p.Items?.length ?? 0), 0);
       return last.Items?.length && loaded < (last.TotalRecordCount ?? 0)
         ? loaded

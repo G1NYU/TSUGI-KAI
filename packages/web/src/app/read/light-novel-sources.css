@@ -84,7 +84,9 @@
 .tsugi-novel-fine-type summary:hover { color:var(--tsugi-ink); }
 .tsugi-novel-fine-type summary:focus-visible { outline-offset:-2px; }
 .tsugi-novel-fine-type summary + .tsugi-novel-setting-row { border-block-start:1px solid var(--tsugi-line); }
-.tsugi-novel-setting-row input[type='range'] { width: 100%; accent-color: var(--tsugi-accent); }
+.tsugi-novel-setting-row:has(> .tsugi-expressive-slider) {grid-template-columns:minmax(0,1fr) auto;gap:0 8px;}
+.tsugi-novel-setting-row > .tsugi-expressive-slider {grid-column:1/-1;grid-row:2;width:100%;min-width:0;}
+.tsugi-novel-setting-row:has(> .tsugi-expressive-slider) > output {grid-column:2;grid-row:1;justify-self:end;}
 .tsugi-novel-setting-row output { text-align: end; color: var(--tsugi-muted); font-variant-numeric: tabular-nums; }
 .tsugi-novel-setting-toggle { grid-template-columns: minmax(0, 1fr) auto; }
 .tsugi-novel-setting-toggle input { width: 18px; height: 18px; accent-color: var(--tsugi-accent); }

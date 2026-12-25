@@ -2,31 +2,31 @@
   width:clamp(150px,22vw,220px);
   max-width:100%;
 }
-:root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-books-header-tools {
+:root[data-host='desktop'] .yomi-workspace [data-read-hero] .tsugi-books-header-tools {
   display:flex;
   flex:0 1 auto;
   flex-wrap:nowrap;
   max-inline-size:100%;
 }
-:root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-books-header-tools .tsugi-reading-global {
+:root[data-host='desktop'] .yomi-workspace [data-read-hero] .tsugi-books-header-tools .tsugi-reading-global {
   flex:0 1 350px;
   inline-size:350px;
   max-inline-size:100%;
   min-inline-size:0;
   min-block-size:48px;
 }
-:root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-books-header-tools > .tsugi-read-action {
+:root[data-host='desktop'] .yomi-workspace [data-read-hero] .tsugi-books-header-tools > .tsugi-read-action {
   flex:none;
   min-block-size:48px;
 }
 @media (width <= 760px) {
-  :root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-books-header-tools {
+  :root[data-host='desktop'] .yomi-workspace [data-read-hero] .tsugi-books-header-tools {
     flex:1 1 100%;
     flex-wrap:wrap;
     inline-size:100%;
     justify-content:flex-start;
   }
-  :root[data-host='desktop'] .yomi-workspace [data-read-hero='books'] .tsugi-books-header-tools .tsugi-reading-global {
+  :root[data-host='desktop'] .yomi-workspace [data-read-hero] .tsugi-books-header-tools .tsugi-reading-global {
     flex:1 1 100%;
   }
 }
@@ -125,4 +125,34 @@
 @media (prefers-reduced-transparency:reduce),(forced-colors:active) { .book-detail-ambience { display:none; } }
 :root[data-host='desktop'] .yomi-workspace[data-read-view='books'] .tsugi-spotlight-copy > .tsugi-read-action {
   min-height:44px;
+}
+
+/* A filename can be much longer than a catalogue title. Let the grid's
+   content row contribute its intrinsic height; otherwise a centered large
+   heading pushes its start above the window strip and hides the header. */
+:root[data-host='desktop'] .yomi-workspace .tsugi-landscape-spotlight[data-read-hero='books'][data-artwork-mode='featured'] {
+  grid-template-rows:auto minmax(min-content,1fr) auto;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-landscape-spotlight[data-read-hero='books'][data-artwork-mode='featured'] > .tsugi-spotlight-copy {
+  max-inline-size:min(100%, 1024px);
+  align-self:center;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-landscape-spotlight[data-read-hero='books'][data-artwork-mode='featured'] > .tsugi-spotlight-copy h2 {
+  max-inline-size:100%;
+  font-size:clamp(34px,4vw,70px);
+  overflow-wrap:anywhere;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-landscape-spotlight[data-read-hero='books'][data-artwork-mode='featured'] > .tsugi-spotlight-source-cover {
+  align-self:center;
+}
+.tsugi-manga-cover.tsugi-book-cover > img { object-fit:contain; object-position:center; }
+.book-cover-actions { display:flex; flex-wrap:wrap; gap:8px; margin-block-start:12px; }
+.book-cover-actions > .tsugi-read-action { min-block-size:44px; margin:0; max-inline-size:100%; white-space:normal; }
+@media (width <= 760px) {
+  :root[data-host='desktop'] .yomi-workspace .tsugi-landscape-spotlight[data-read-hero='books'][data-artwork-mode='featured'] {
+    grid-template-rows:auto minmax(min-content,1fr) auto auto;
+  }
+  :root[data-host='desktop'] .yomi-workspace .tsugi-landscape-spotlight[data-read-hero='books'][data-artwork-mode='featured'] > .tsugi-spotlight-copy h2 {
+    font-size:clamp(25px,6.6vw,40px);
+  }
 }

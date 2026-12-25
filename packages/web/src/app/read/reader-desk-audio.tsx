@@ -1,3 +1,4 @@
+import { NativeSettingsSlider } from '@aiostreams/ui/slider';
 import { TaskProgress } from '@/components/shell/staged-progress';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trans } from '@lingui/react/macro';
@@ -273,7 +274,7 @@ export function ReaderDeskAudioControls({ speech, onRead, editionLabel }: {
         </select>
       </label>
       <label className="rd-range-row"><span className="rd-setting-row"><Trans>Reading speed</Trans><output>{values.rate.toFixed(1)}×</output></span>
-        <input type="range" aria-label={t`Reading speed`} min={.6} max={2} step={.1} value={values.rate} onChange={event => change({ rate: Number(event.target.value) })}/>
+        <NativeSettingsSlider aria-label={t`Reading speed`} min={.6} max={2} step={.1} value={values.rate} onChange={event => change({ rate: Number(event.target.value) })}/>
       </label>
       <label className="rd-setting-row">
         <span className="rd-setting-label"><Trans>Follow spoken text</Trans></span>

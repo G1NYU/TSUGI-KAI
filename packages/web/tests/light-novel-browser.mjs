@@ -20,6 +20,9 @@ export async function verifyLightNovelShelfBrowser({ browser, origin, installDes
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   try {
+    // This verifier exercises the existing grid-card workflow; the dedicated
+    // carousel verifier exercises the new default, layout switch and persistence.
+    await page.addInitScript(()=>{if(window.top===window)localStorage.setItem('tsugi-book-shelf-layout-v1','grid');});
     await page.addInitScript({ content: `(${installDesktopFixture.toString()})();if(window.top===window){localStorage.setItem('tsugi-startup-area-v1',JSON.stringify('read'));localStorage.setItem('tsugi-onboarding-complete-v1','true');window.__readerFixture.installed=true;}` });
     await page.route('**/*', route => {
       const url = route.request().url();

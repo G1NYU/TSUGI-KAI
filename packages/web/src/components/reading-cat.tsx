@@ -64,7 +64,7 @@ export function ReaderCatSetting({compact = false}: {compact?: boolean}) {
   return <div data-reader-setting="mascot">
     <label className={compact ? undefined : 'tsugi-reader-setting-toggle'}>
       <span>{compact ? <Trans id="Reading cat">Reading cat</Trans> : <><strong><Trans id="Reading cat">Reading cat</Trans></strong><small><Trans id="Show the animated cat beside manga and books on wide windows. This setting applies to all titles on this device.">Show the animated cat beside manga and books on wide windows. This setting applies to all titles on this device.</Trans></small></>}</span>
-      <input type="checkbox" aria-label={t({ id: 'Reading cat', message: 'Reading cat' })} checked={enabled}
+      <input type="checkbox" className={compact?'tsugi-settings-switch':undefined} aria-label={t({ id: 'Reading cat', message: 'Reading cat' })} checked={enabled}
         onChange={event => setFailed(!saveReadingCat(event.target.checked))} />
     </label>
     {failed && <p role="alert" className="text-xs text-[--tsugi-muted]"><Trans id="Could not save the reading cat preference.">Could not save the reading cat preference.</Trans></p>}

@@ -11,7 +11,7 @@ import { Artwork } from '@/components/media/cards';
 import { MovieGlyph } from '@/components/movie-icons';
 import { CardContextMenu,type CardContextAction } from '@/components/media/card-context-menu';
 import { watchPosterSources } from '@/lib/watch-poster-pattern';
-import { loadTvmazeFeed,tvmazeScheduleKey,loadTvmazeCategories,diversifyTvmazeCategories,tvmazeHighlights,seriesCategories,type SeriesFeed,type SeriesCategory,type TvmazeGenreInfo,type TvmazeStatus,type TvmazeScheduleItem,type TvmazeEpisode } from '@/lib/hosts/shell/tvmaze';
+import { loadTvmazeFeed,tvmazeScheduleKey,loadTvmazeCategories,diversifyTvmazeCategories,orderTvmazeCatalogue,tvmazeHighlights,seriesCategories,type SeriesFeed,type SeriesCategory,type TvmazeGenreInfo,type TvmazeStatus,type TvmazeScheduleItem,type TvmazeEpisode } from '@/lib/hosts/shell/tvmaze';
 import { loadAddonMetadata,loadTmdbIdentity,type AddonSource,type CatalogPage,type WatchCollections } from '@/lib/hosts/shell/stremio';
 import { nextEpisodeSources } from '@/lib/hosts/shell/watch-next-episodes';
 import { watchKind } from '@/lib/hosts/shell/watch-identities';
@@ -166,7 +166,7 @@ export function SeriesDiscovery({active,busy,posterPattern,cardActions,openTitle
     if(!active||calendarOnly)return;
     const controller=new AbortController();
     void loadTvmazeCategories(controller.signal).then(result=>{
-      if(!controller.signal.aborted){setCategories(diversifyTvmazeCategories(result.rows));setGenreInfo(result.info);setCategoryError(result.partial);}
+      if(!controller.signal.aborted){setCategories(diversifyTvmazeCategories(result.rows,result.info));setGenreInfo(result.info);setCategoryError(result.partial);}
     }).catch(()=>{if(!controller.signal.aborted)setCategoryError(true);});
     return()=>controller.abort();
   },[active,retry,calendarOnly]);
@@ -178,16 +178,26 @@ export function SeriesDiscovery({active,busy,posterPattern,cardActions,openTitle
     'science-fiction':t`Science fiction`,fantasy:t`Fantasy`,romance:t`Romance`,action:t`Action`,mystery:t`Mystery`,documentaries:t`Documentaries`
   };
   const filtered=genre!=='all'||status!=='all'||sort!=='provider';
-  const unique=categories?genre==='all'?[...new Map(seriesCategories.flatMap(key=>categories[key]).map(item=>[item.id,item])).values()]:categories[genre]:[];
-  const results=unique.filter(item=>status==='all'||genreInfo[item.id]?.status===status);
-  if(sort==='rating')results.sort((a,b)=>(genreInfo[b.id]?.rating??0)-(genreInfo[a.id]?.rating??0));
-  else if(sort==='newest')results.sort((a,b)=>(b.releaseInfo??'').localeCompare(a.releaseInfo??''));
-  else if(sort==='name')results.sort((a,b)=>a.name.localeCompare(b.name));
+  const results=React.useMemo(()=>{
+    const unique=categories?genre==='all'?[...new Map(seriesCategories.flatMap(key=>categories[key]).map(item=>[item.id,item])).values()]:categories[genre]:[];
+    const matching=unique.filter(item=>status==='all'||genreInfo[item.id]?.status===status);
+    if(genre==='all'&&sort==='provider')return orderTvmazeCatalogue(matching,genreInfo);
+    if(sort==='rating')matching.sort((a,b)=>(genreInfo[b.id]?.rating??0)-(genreInfo[a.id]?.rating??0));
+    else if(sort==='newest')matching.sort((a,b)=>(b.releaseInfo??'').localeCompare(a.releaseInfo??''));
+    else if(sort==='name')matching.sort((a,b)=>a.name.localeCompare(b.name));
+    return matching;
+  },[categories,genre,genreInfo,status,sort]);
   const resultCount=results.length;
   const showShelves=layout==='shelves'&&!filtered;
   const editorial=genre==='all'&&status==='all'&&layout!=='shelves';
-  const moodGenres=['action','mystery','drama','fantasy'] as const;
-  const moods=moodGenres.map(key=>({genre:key,item:categories?.[key].find(item=>!!item.poster)??categories?.[key][0]}));
+  const moods=React.useMemo(()=>{
+    const used=new Set<string>();
+    return (['action','mystery','drama','fantasy'] as const).map(genre=>{
+      const item=categories?.[genre].find(item=>!!item.poster&&!used.has(item.poster));
+      if(item?.poster)used.add(item.poster);
+      return {genre,item:item??categories?.[genre][0],artItem:item};
+    });
+  },[categories]);
   const reset=()=>{setGenre('all');setStatus('all');setSort('provider');};
   const chooseMood=(key:SeriesCategory)=>{focusCatalogue.current=true;setGenre(key);setStatus('all');};
   const hasHero=editorial&&features.length>0;

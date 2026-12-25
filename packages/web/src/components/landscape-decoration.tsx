@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
+import { kaiEdition } from '@/lib/edition';
+import { localGradientArtwork } from './local-gradient-art';
 import { LANDSCAPE_ROTATION_MS, landscapeArtworkPool, landscapeCandidates, localLandscapes, type LandscapeArtwork } from './landscape-artwork';
 import './landscape-decoration.css';
 
@@ -60,8 +62,9 @@ function BundledLandscape({ source, className }: { source:string; className:stri
   const [decoded,setDecoded]=useState('');
   const eligible=wide&&typeof document!=='undefined'&&document.documentElement.dataset.host==='desktop'&&
     ['tsugi-spotlight-backdrop','kura-hero-art','yomi-banner-art'].includes(className);
-  const soft=eligible&&!failed?softenedLandscapes[source]:undefined;
-  return <img className="tsugi-design-illustration" src={source} srcSet={soft ? `${soft} 1x` : undefined} alt=""
+  const softOriginal=eligible&&!failed?softenedLandscapes[source]:undefined;
+  const soft=softOriginal?localGradientArtwork(softOriginal):undefined;
+  return <img className="tsugi-design-illustration" src={localGradientArtwork(source)} srcSet={soft ? `${soft} 1x` : undefined} alt=""
     data-preblurred={soft&&decoded===soft ? 'true' : undefined}
     onLoad={event=>setDecoded(soft&&new URL(event.currentTarget.currentSrc).pathname===soft?soft:'')}
     onError={soft?()=>{setDecoded('');setFailed(true);}:undefined}/>;
@@ -132,13 +135,13 @@ function DecorationContent({ fallback, className = '', active = true, external }
 
   return <>
     <div ref={container} className={'tsugi-hero-artwork ' + className} aria-hidden="true" data-ui="landscape-decoration">
-      <svg viewBox="0 0 1600 600" preserveAspectRatio="xMidYMid slice">
+      {kaiEdition?<div aria-hidden="true" style={{position:"absolute",inset:0,background:"linear-gradient(115deg,#0b0c11 35%,#252238 100%)"}}/>:<svg viewBox="0 0 1600 600" preserveAspectRatio="xMidYMid slice">
         <rect width="1600" height="600" fill="#283749" />
         <circle cx="1170" cy="150" r="92" fill="#e2b18f" opacity=".78" />
         <path d="M0 410 260 230 410 340 660 120 920 365 1190 205 1600 420V600H0Z" fill="#526376" />
         <path d="M0 470 340 320 520 405 810 265 1090 420 1320 300 1600 445V600H0Z" fill="#37495b" />
         <path d="M0 560 340 460 650 520 965 395 1250 500 1600 420V600H0Z" fill="#192b3b" />
-      </svg>
+      </svg>}
       {fallback && <BundledLandscape key={fallback} source={fallback} className={className} />}
       {external && artwork && (ready || visible) && <ArtworkImage key={artwork.url} artwork={artwork} onFailure={onFailure} onReady={onReady} />}
     </div>

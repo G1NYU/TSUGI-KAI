@@ -194,8 +194,8 @@ export async function verifyReaderHeroBrowser({browser,origin,installDesktopFixt
     await sourceArt.waitFor();
     const sourceCover = hero.locator('.tsugi-spotlight-source-cover img');
     await sourceCover.waitFor();
-    for(const width of [2560,440]) {
-      await page.setViewportSize({width,height:width===2560?1440:820});
+    for(const width of [2560,2048,440]) {
+      await page.setViewportSize({width,height:width===2560?1440:width===2048?1124:820});
       const strip=read.locator('.tsugi-workspace-titlebar');
       assert.equal(await strip.evaluate(el=>getComputedStyle(el).boxShadow),'none','Reader shares the divider-free titlebar');
       assert.equal((await strip.textContent()).trim(),'','Reader shares the label-free titlebar');
@@ -218,26 +218,35 @@ export async function verifyReaderHeroBrowser({browser,origin,installDesktopFixt
       assert.ok(Math.abs(edges.leading)<=1&&Math.abs(edges.trailing)<=1&&edges.overflow<=1,'Manga artwork fills the content canvas: '+JSON.stringify(edges));
       assert.ok(edges.coverTrailing>=12&&edges.titleLeading>=12,'Title and cover retain their own safe gutters at '+width+': '+JSON.stringify(edges));
       assert.ok(Math.abs(edges.artTop)<=1,'library artwork continues into the native titlebar');
-      const trigger=hero.getByRole('button',{name:'Search all installed sources',exact:true});
       const field=hero.getByRole('textbox',{name:'Global manga search',exact:true});
-      assert.equal(await field.count(),0,'Library initially shows the Movies-style search trigger, not a live input');
-      if(screenshotDir)await page.screenshot({path:screenshotDir+'/reader-manga-shelf-art-'+width+'.png',animations:'disabled'});
-      await trigger.press('Enter');
-      await field.and(page.locator(':focus')).waitFor();
+      await field.waitFor();
+      assert.equal(await field.count(),1,'Library has a single immediately editable compact search like Books');
+      const matte=await field.evaluate(input=>{const style=getComputedStyle(input.closest('form')),ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});ctx.fillStyle=style.backgroundColor;ctx.fillRect(0,0,1,1);return {alpha:ctx.getImageData(0,0,1,1).data[3],blur:style.backdropFilter,image:style.backgroundImage};});
+      if(await page.locator('html').getAttribute('data-edition')==='kai')assert.ok(matte.alpha===255&&matte.blur==='none'&&matte.image.split(',').every(layer=>layer.trim()==='none'),'Manga search remains genuinely matte over artwork: '+JSON.stringify(matte));
+      const settings=hero.getByRole('button',{name:'Reading settings',exact:true});
+      await settings.waitFor();
       const bounds=await field.evaluate(input=>{
         const form=input.closest('form'),header=input.closest('header');
         const rect=form.getBoundingClientRect(),outer=header.getBoundingClientRect();
         const chrome=document.querySelector('[data-ui="window-controls"]').getBoundingClientRect();
         const title=header.querySelector('h1').getBoundingClientRect();
-        return {height:rect.height,right:rect.right,outerRight:outer.right,chromeClear:rect.top-chrome.bottom,
-          titleGap:innerWidth<=760?rect.top-title.bottom:rect.left-title.right};
+        const settings=form.nextElementSibling.getBoundingClientRect();
+        return {height:rect.height,width:rect.width,right:rect.right,outerRight:outer.right,chromeClear:rect.top-chrome.bottom,
+          titleGap:innerWidth<=760?rect.top-title.bottom:rect.left-title.right,
+          settingsHeight:settings.height,settingsGap:innerWidth<=760?settings.top-rect.bottom:settings.left-rect.right,
+          settingsRight:settings.right,aligned:Math.abs(rect.top-settings.top)<=1};
       });
-      assert.ok(bounds.height>=48&&bounds.right<=bounds.outerRight+1&&bounds.chromeClear>=8&&bounds.titleGap>=8,
-        'inline search clears the title and native controls at both sizes: '+JSON.stringify(bounds));
+      assert.ok(bounds.height>=48&&bounds.settingsHeight>=44&&bounds.right<=bounds.outerRight+1&&bounds.settingsRight<=bounds.outerRight+1&&bounds.chromeClear>=8&&bounds.titleGap>=8&&bounds.settingsGap>=7,
+        'Manga shared search/settings clear the title and native controls at both sizes: '+JSON.stringify(bounds));
+      if(width>760)assert.ok(bounds.aligned&&Math.abs(bounds.width-350)<=1&&Math.abs(bounds.height-bounds.settingsHeight)<=1,'same geometry as Books on desktop');
+      if(screenshotDir)await page.screenshot({path:screenshotDir+'/reader-manga-shelf-art-'+width+'.png',animations:'disabled'});
+      await field.focus();
+      assert.ok(await field.evaluate(node=>document.activeElement===node));
+      await field.fill('Test title');
+      await hero.getByRole('button',{name:'Search',exact:true}).waitFor();
       if(screenshotDir)await page.screenshot({path:screenshotDir+'/reader-library-search-open-'+width+'.png',animations:'disabled'});
-      await field.press('Escape');
-      await trigger.and(page.locator(':focus')).waitFor();
-      assert.equal(await field.count(),0,'Escape returns to the collapsed trigger');
+      await field.fill('');
+      assert.equal(await hero.getByRole('button',{name:'Search',exact:true}).count(),0,'idle control is the same clean input as Books');
     }
     await page.setViewportSize({width:1440,height:1000});
     assert.ok(!queried.includes('Tsugi Original Fixture'),'a working jacket is projected without public lookup');

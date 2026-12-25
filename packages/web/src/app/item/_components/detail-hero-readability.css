@@ -1,0 +1,31 @@
+/* A broad image-space wash, not a synopsis card. It follows the original
+   item backdrop, fading across the whole artwork instead of the text bounds. */
+:root[data-edition='kai'][data-host='desktop'] [data-kai-item-hero] > [data-ui='item-backdrop'] [data-ui='item-backdrop-shade'][data-name='side']{
+  --detail-shade-ink:color-mix(in srgb,var(--tsugi-canvas,#101214) 18%,#000);
+  display:block;
+  background:radial-gradient(ellipse 84% 78% at 22% 54%,var(--detail-shade-ink) 0%,var(--detail-shade-ink) 44%,transparent 93%);
+  opacity:.68;
+}
+:root[data-edition='kai'][data-host='desktop'][dir='rtl'] [data-kai-item-hero] > [data-ui='item-backdrop'] [data-ui='item-backdrop-shade'][data-name='side']{
+  background:radial-gradient(ellipse 84% 78% at 78% 54%,var(--detail-shade-ink) 0%,var(--detail-shade-ink) 44%,transparent 93%);
+}
+:root[data-edition='kai'][data-host='desktop'] [data-kai-item-hero] [data-ui='item-heading'] [data-ui='overview'] {
+  color:#f7f6f4;
+  --muted:#f7f6f4;
+  text-shadow:0 1px 3px #000b;
+}
+:root[data-edition='kai'][data-host='desktop'] [data-kai-item-hero] [data-ui='item-heading'] :is([data-ui='item-meta'],[data-ui='item-tagline'],[data-ui='item-genres']) {
+  color:#f7f6f4;
+  text-shadow:0 1px 3px #000e,0 0 8px #0009;
+}
+@media(max-width:767px){
+  :root[data-edition='kai'][data-host='desktop'] [data-kai-item-hero] > [data-ui='item-backdrop'] [data-ui='item-backdrop-shade'][data-name='side']{
+    background:radial-gradient(ellipse 100% 90% at 50% 75%,var(--detail-shade-ink) 0%,var(--detail-shade-ink) 38%,transparent 100%);
+    opacity:.72;
+  }
+}
+@media(forced-colors:active){
+  :root[data-edition='kai'][data-host='desktop'] [data-kai-item-hero] [data-ui='item-heading'] [data-ui='overview'] {
+    color:CanvasText;text-shadow:none;background:Canvas;
+  }
+}

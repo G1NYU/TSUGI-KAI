@@ -1,3 +1,4 @@
+import { NativeSettingsSlider } from '@aiostreams/ui/slider';
 import React from 'react';
 import { FiChevronDown, FiCheck, FiSliders } from 'react-icons/fi';
 import { t } from '@lingui/core/macro';
@@ -68,7 +69,7 @@ export function AccentStudio({value,onApply}:{value:string;onApply:(id:PlayerAcc
           onKeyDown={event=>{const step=event.shiftKey?.1:.01;const keys:Record<string,[number,number]>={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,step],ArrowDown:[0,-step]};const delta=keys[event.key];if(delta){event.preventDefault();setDraft({...color,s:clamp(color.s+delta[0]),v:clamp(color.v+delta[1])});}}}>
           <span aria-hidden style={{left:`${color.s*100}%`,top:`${(1-color.v)*100}%`,background:toHex(color)}}/>
         </div>
-        <label className="tsugi-color-hue"><span><Trans>Hue</Trans></span><input aria-label={t`Hue`} type="range" min={0} max={359} step={1} value={Math.round(color.h)} onChange={event=>setDraft({...color,h:Number(event.target.value)})}/></label>
+        <label className="tsugi-color-hue"><span><Trans>Hue</Trans></span><NativeSettingsSlider spectrum tooltipLabel={`${Math.round(color.h)}°`} aria-label={t`Hue`} min={0} max={359} step={1} value={Math.round(color.h)} onChange={event=>setDraft({...color,h:Number(event.target.value)})}/></label>
         <div className="tsugi-color-field"><span className="tsugi-color-preview" aria-hidden style={{background:toHex(color)}}/><label><span>HEX</span><input aria-label={t`Color hex code`} value={text} onChange={event=>updateText(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();apply();}}} maxLength={7} spellCheck={false} aria-invalid={error}/></label><button type="button" className="tsugi-color-apply" onClick={apply}><FiCheck aria-hidden/><Trans>Apply</Trans></button></div>
         {error&&<p role="alert"><Trans>Enter a six-digit hex color.</Trans></p>}
       </div>

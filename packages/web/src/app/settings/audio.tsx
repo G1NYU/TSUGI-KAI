@@ -246,7 +246,7 @@ function SoundCard() {
         value={nightMode}
         onValueChange={setNightMode}
       />
-      <Slider
+      <Slider expressive
         label={t`Delay: ${delayLabel}`}
         help={t`Below zero plays the sound earlier, as for wireless headphones that lag behind the picture.`}
         min={-AUDIO_DELAY_LIMIT_MS}

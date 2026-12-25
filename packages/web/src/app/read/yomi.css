@@ -542,7 +542,7 @@
 .yomi-book-reader .tsugi-book-preferences { padding:0; display:grid; gap:10px; }
 .yomi-book-reader .tsugi-book-preferences label { display:flex; justify-content:space-between; align-items:center; color:var(--tsugi-muted); font-size:13px; gap:8px; }
 .yomi-book-reader .tsugi-book-preferences label > span:first-child { margin-inline-end:auto; }
-.yomi-book-reader .tsugi-book-preferences input[type='range'] { accent-color:var(--tsugi-accent); width:clamp(65px,34%,95px); }
+.yomi-book-reader .tsugi-book-preferences label > .tsugi-expressive-slider { width:100%;min-width:0; }
 .yomi-book-reader .tsugi-book-preferences .tsugi-book-value { min-width:32px; text-align:end; font-variant-numeric:tabular-nums; }
 .yomi-book-reader .tsugi-book-preferences form { display:flex; justify-content:space-between; align-items:center; gap:8px; }
 .yomi-book-reader .tsugi-book-preferences input[type='number'] { width:80px; }
@@ -814,7 +814,7 @@
 :root[data-host='desktop'] [data-ui='reader-settings'] .tsugi-reader-setting-toggle { min-height:44px; gap:12px; }
 :root[data-host='desktop'] [data-ui='reader-settings'] .tsugi-reader-setting-toggle input { flex:none; }
 :root[data-host='desktop'] [data-ui='reader-settings'] .tsugi-reader-zoom { gap:8px; min-width:0; }
-:root[data-host='desktop'] [data-ui='reader-settings'] .tsugi-reader-zoom input { flex:1 1 0; min-width:24px; }
+:root[data-host='desktop'] [data-ui='reader-settings'] .tsugi-reader-zoom > .tsugi-expressive-slider { flex:1 1 184px;min-width:min(100%,184px); }
 :root[data-host='desktop'] [data-ui='reader-settings'] .tsugi-reader-zoom strong { flex:none; width:44px; font-variant-numeric:tabular-nums; }
 :root[data-host='desktop'] [data-ui='reader-settings'] .tsugi-reader-layout-options > button {
   min-width:0; overflow-wrap:anywhere;
@@ -1073,8 +1073,8 @@
 [data-ui='reader-settings'] .tsugi-reader-filter-range {
   display:grid; grid-template-columns:minmax(0,1fr) 3.25rem; gap:4px 12px; align-items:center;
 }
-[data-ui='reader-settings'] .tsugi-reader-filter-range > input { grid-column:1; min-width:0; width:100%; min-height:24px; }
-[data-ui='reader-settings'] .tsugi-reader-filter-range > output { grid-column:2; justify-self:end; font-variant-numeric:tabular-nums; }
+[data-ui='reader-settings'] .tsugi-reader-filter-range > .tsugi-expressive-slider { grid-column:1/-1;grid-row:2;min-width:0;width:100%; }
+[data-ui='reader-settings'] .tsugi-reader-filter-range > output { grid-column:2;grid-row:1;justify-self:end;font-variant-numeric:tabular-nums; }
 [data-ui='reader-settings'] .tsugi-reader-filter-range + .tsugi-reader-filter-range { margin-top:12px; }
 
 .tsugi-chapter-reader[data-page-rotation='180'] .tsugi-chapter-artwork > img { transform:rotate(180deg); }
@@ -1441,23 +1441,11 @@
   border-radius:var(--tsugi-radius-control,8px);
 }
 :root[data-host='desktop'] .yomi-workspace .tsugi-reading-hero-header .tsugi-novel-destinations button { min-block-size:44px; }
-:root[data-host='desktop'] .yomi-workspace .tsugi-reading-hero-header :is(.tsugi-reading-hero-search-trigger,.tsugi-manga-global-search) {
+:root[data-host='desktop'] .yomi-workspace .tsugi-reading-hero-header .tsugi-manga-global-search {
   inline-size:min(100%,350px);
   max-inline-size:100%;
   min-block-size:48px;
 }
-:root[data-host='desktop'] .tsugi-reading-hero-search-trigger > span:last-child { margin-inline:0; }
-.tsugi-reading-hero-search-close {
-  align-self:stretch;
-  display:grid;
-  place-items:center;
-  flex:0 0 44px;
-  border-radius:50%;
-  color:var(--tsugi-muted);
-}
-.tsugi-reading-hero-search-close:hover { color:var(--tsugi-ink); }
-.tsugi-reading-hero-search-close:focus-visible { outline:2px solid var(--tsugi-focus);outline-offset:-2px; }
-.tsugi-reading-hero-search-close svg { inline-size:16px;block-size:16px; }
 @media (max-width:760px) {
   :root[data-host='desktop'] .yomi-workspace:has(.tsugi-landscape-spotlight[data-read-hero]) .tsugi-reading-content {
     --yomi-reading-gutter:16px;
@@ -1486,7 +1474,7 @@
   :root[data-host='desktop'] .yomi-workspace .tsugi-landscape-spotlight[data-read-hero] .tsugi-spotlight-copy h2 {
     font-size:clamp(30px,7vw,52px);
   }
-  :root[data-host='desktop'] .yomi-workspace .tsugi-reading-hero-header :is(.tsugi-reading-hero-search-trigger,.tsugi-manga-global-search) { inline-size:100%; }
+  :root[data-host='desktop'] .yomi-workspace .tsugi-reading-hero-header .tsugi-manga-global-search { inline-size:100%; }
 }
 @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
   :root[data-host='desktop'] .yomi-workspace .tsugi-reading-hero-header .tsugi-novel-destinations { background:var(--tsugi-canvas); }

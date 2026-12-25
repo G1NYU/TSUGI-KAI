@@ -16,7 +16,7 @@ import { Button, IconButton } from '@aiostreams/ui/button';
 import { Checkbox } from '@aiostreams/ui/checkbox';
 import { DropdownMenu, DropdownMenuItem } from '@aiostreams/ui/dropdown-menu';
 import { Skeleton } from '@aiostreams/ui/skeleton';
-import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
+import { LuffyError } from '@/components/desktop-error';
 import {
   ConfirmationDialog,
   useConfirmationDialog,
@@ -141,6 +141,7 @@ export function HistoryPage() {
       {full && (
         <PillTabs
           name="source"
+          className="tsugi-unframed-page-filters"
           options={[
             { value: false, label: t`Everything` },
             { value: true, label: t`Played here` },

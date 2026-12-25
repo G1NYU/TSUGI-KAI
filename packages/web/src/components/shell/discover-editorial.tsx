@@ -12,6 +12,14 @@ import { loadTmdbTitle,type TmdbTitle,type CatalogPage } from '@/lib/hosts/shell
 import type { TvmazeGenreInfo,TvmazeHighlight,SeriesCategory,TvmazeStatus } from '@/lib/hosts/shell/tvmaze';
 
 type Item=CatalogPage['items'][number];
+// Inspect the actual decoded image, so native landscape art remains full bleed
+// and portrait-only providers get an uncropped cover without another request.
+function DiscoverArtwork({sources,eager=false}:{sources:string[];eager?:boolean}) {
+  return <div className="tsugi-discover-art" onLoadCapture={event=>{
+    const image=event.target;
+    if(image instanceof HTMLImageElement && image.naturalWidth>0)event.currentTarget.toggleAttribute('data-portrait',image.naturalHeight>image.naturalWidth);
+  }}><Artwork nativeImage eager={eager} src={sources} alt=""/></div>;
+}
 type Shared={busy:boolean;posterPattern?:string;cardActions?(item:Item):CardContextAction[];openTitle(item:Item):void};
 const statusLabel=(status:TvmazeStatus)=>({Running:t`Running`,Ended:t`Ended`,'To Be Determined':t`To be determined`,'In Development':t`In development`})[status];
 
@@ -27,7 +35,7 @@ function QueueButton({item,cardActions}:{item:Item;cardActions?:Shared['cardActi
   if(!action)return null;
   return <button type="button" className="tsugi-discover-icon tsugi-discover-save" aria-pressed={action.selected} disabled={action.disabled} onClick={action.run} aria-label={action.label} title={action.label}><MovieGlyph name={action.selected?'list':'add'}/></button>;
 }
-export function DiscoverEditorial({features,info,profileId,active,busy,posterPattern,cardActions,openTitle,moods,onMood,showEditorial,controls,intro,notice,children}:{children:React.ReactNode;intro:React.ReactNode;notice?:React.ReactNode;features:TvmazeHighlight[];info:Record<string,TvmazeGenreInfo>;profileId:number;active:boolean;showEditorial:boolean;controls:React.ReactNode;moods:{genre:SeriesCategory;item?:Item}[];onMood(genre:SeriesCategory):void}&Shared){
+export function DiscoverEditorial({features,info,profileId,active,busy,posterPattern,cardActions,openTitle,moods,onMood,showEditorial,controls,intro,notice,children}:{children:React.ReactNode;intro:React.ReactNode;notice?:React.ReactNode;features:TvmazeHighlight[];info:Record<string,TvmazeGenreInfo>;profileId:number;active:boolean;showEditorial:boolean;controls:React.ReactNode;moods:{genre:SeriesCategory;item?:Item;artItem?:Item}[];onMood(genre:SeriesCategory):void}&Shared){
   const [metadata,setMetadata]=React.useState<Record<string,TmdbTitle>>({});
   React.useEffect(()=>{
     if(!active||profileId<=0)return;
@@ -49,7 +57,7 @@ export function DiscoverEditorial({features,info,profileId,active,busy,posterPat
   const renderFeature=({kind,item}:TvmazeHighlight,lead=false)=>{
     const details=metadata[item.id],name=item.name;
     return <article key={item.id} className="tsugi-discover-feature" data-lead={lead||undefined}>
-      <div className="tsugi-discover-art"><Artwork eager src={[details?.background,item.background,watchImdbBackdrop(item.id),...watchPosterSources(item,posterPattern,details?.poster)].filter((value):value is string=>!!value)} alt=""/></div>
+      <DiscoverArtwork eager sources={[details?.background,item.background,watchImdbBackdrop(item.id),...watchPosterSources(item,posterPattern,details?.poster)].filter((value):value is string=>!!value)}/>
       <CardContextMenu title={name} actions={cardActions?.(item)} disabled={busy}><button type="button" className="tsugi-discover-feature-hit" aria-label={t`Explore ${name}`} disabled={busy} onClick={()=>openTitle(item)}/></CardContextMenu>
       {!lead&&<span className="tsugi-discover-edition">{labels[kind]}</span>}
       <div className="tsugi-discover-feature-copy">
@@ -71,10 +79,10 @@ export function DiscoverEditorial({features,info,profileId,active,busy,posterPat
     <section className="tsugi-discover-moods" data-has-moods={showEditorial||undefined}>
       <header className="tsugi-discover-section-head tsugi-discover-browse-head">{showEditorial&&<h2><Trans>Browse by mood</Trans></h2>}{controls}</header>
       {showEditorial&&<div className="tsugi-discover-mood-grid" data-ui="watch-discover-moods">
-        {moods.map(({genre,item})=>{
+        {moods.map(({genre,item,artItem})=>{
           const label=moodLabels[genre];if(!label)return null;
           return <button key={genre} type="button" data-mood={genre} className="tsugi-discover-mood" disabled={busy||!item} onClick={()=>onMood(genre)}>
-            {item&&<div className="tsugi-discover-art"><Artwork src={watchLandscapeSources(item,posterPattern,item.background,watchImdbBackdrop(item.id),...watchPosterSources(item))} alt=""/></div>}
+            {artItem&&<DiscoverArtwork sources={watchLandscapeSources(artItem,posterPattern,artItem.background,watchImdbBackdrop(artItem.id),...watchPosterSources(artItem))}/>}
             <MovieGlyph name="forward"/><strong>{label.title}</strong><small>{label.subtitle}</small>
           </button>;
         })}
@@ -90,7 +98,7 @@ export function DiscoverTile({item,info,rank,busy,posterPattern,cardActions,open
   return <article className="tsugi-discover-tile" data-ui="watch-discover-tile">
     <CardContextMenu title={item.name} actions={cardActions?.(item)} disabled={busy}>
       <button type="button" className="tsugi-discover-tile-main" aria-label={item.name} disabled={busy} onClick={()=>openTitle(item)}>
-        <div className="tsugi-discover-tile-art"><div className="tsugi-discover-art"><Artwork src={watchLandscapeSources(item,posterPattern,item.background,watchImdbBackdrop(item.id),...watchPosterSources(item))} alt=""/></div>
+        <div className="tsugi-discover-tile-art"><DiscoverArtwork sources={watchLandscapeSources(item,posterPattern,item.background,watchImdbBackdrop(item.id),...watchPosterSources(item))}/>
           {info?.status&&<span className="tsugi-discover-edition">{statusLabel(info.status)}</span>}
           {rank!==undefined&&<span className="tsugi-discover-rank" aria-hidden="true">{String(rank).padStart(2,'0')}</span>}
           <PosterArtworkOverlay badges={<WatchRatingBadges item={{...item,tvmazeRating:info?.rating}} onArtwork/>}/>

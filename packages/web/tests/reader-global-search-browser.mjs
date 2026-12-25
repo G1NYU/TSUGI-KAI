@@ -14,8 +14,27 @@ export async function verifyReaderGlobalSearchBrowser({ browser, origin, install
     await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     const read = page.locator('[data-page="read"]');
-    await read.getByRole('button', { name: 'Global search', exact: true }).click();
+    const hero=read.locator('[data-read-hero="library"]');
+    await hero.waitFor();
+    const headerField=hero.getByRole('textbox',{name:'Global manga search',exact:true});
+    await headerField.fill('Header search');
+    await headerField.press('Enter');
     const results = read.locator('.tsugi-global-search-workspace');
+    await results.waitFor();
+    await page.waitForFunction(()=>window.__readerFixture.requests.some(action=>action.kind==='global-catalogue'&&action.query==='Header search')&&typeof window.__readerFixture.completeSearchSource==='function');
+    await results.getByRole('button',{name:'Stop search',exact:true}).click();
+    await page.evaluate(()=>{
+      const state=window.__readerFixture;
+      if(state.completeSearchSource){state.completeSearchSource();delete state.completeSearchSource;}
+    });
+    await read.getByRole('button',{name:'Library',exact:true}).click();
+    await hero.waitFor();
+    await hero.getByRole('button',{name:'Reading settings',exact:true}).click();
+    await read.and(page.locator('[data-read-view="settings"]')).waitFor();
+    await read.getByRole('button',{name:'Library',exact:true}).click();
+    await hero.waitFor();
+    await read.getByRole('button', { name: 'Global search', exact: true }).click();
+    await results.waitFor();
     const query = results.getByRole('textbox', { name: 'Global manga search', exact: true });
     if(await page.locator('html').getAttribute('data-edition')==='kai'){
       await query.waitFor();

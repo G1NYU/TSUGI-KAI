@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
 import { Trans } from '@lingui/react/macro';
 import { BrushBook } from '@/components/tsugi-icons';
 import { storedMap } from '@/lib/storage';
-import { bookCoverUrl } from './book-metadata';
+import { useBookJacket } from './use-book-jacket';
 import { validBookProgress, type BookEntry, type BookPosition } from './book-guards';
 
 export type BookMark = { position: BookPosition; fraction: number; chapter: string; createdAt: number };
@@ -22,18 +21,9 @@ export function updateBookMark(entry: Pick<BookEntry, 'id' | 'format'>, next: Bo
 }
 
 export function DeskBookCover({ title, entry, embedded }: { title: string; entry: BookEntry; embedded?: Blob }) {
-  const remote = bookCoverUrl(entry.metadata);
-  const [failed, setFailed] = useState('');
-  const [local, setLocal] = useState('');
-  useEffect(() => {
-    if (!embedded) return;
-    const url = URL.createObjectURL(embedded);
-    setLocal(url);
-    return () => URL.revokeObjectURL(url);
-  }, [embedded]);
-  const source = local && failed !== local ? local : remote && failed !== remote ? remote : '';
+  const { source, origin, reject, loaded } = useBookJacket(entry, embedded ?? entry.cover);
   return <div className="rd-book-cover">{source
-    ? <img src={source} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => { if (source===local) setLocal(''); else setFailed(source); }}/>
+    ? <img src={source} alt="" loading="lazy" referrerPolicy="no-referrer" data-cover-origin={origin} onLoad={event=>loaded(event.currentTarget)} onError={reject}/>
     : <div className="rd-book-fallback" aria-hidden="true"><BrushBook/><span>{title}</span></div>}</div>;
 }
 

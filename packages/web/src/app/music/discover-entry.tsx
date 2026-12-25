@@ -5,7 +5,7 @@ import { AudioBadgeRow } from './audio-badge-row';
 import { AutoMixControl, type AutoMixState } from './automix-control';
 import { Trans } from '@lingui/react/macro';
 import { t } from '@lingui/core/macro';
-import { FiArrowRight, FiFolder, FiHeadphones, FiMusic, FiPlay, FiPlus, FiSearch } from 'react-icons/fi';
+import { FiArrowRight, FiFolder, FiHeadphones, FiMusic, FiPlay, FiPlus, FiSearch, FiShuffle } from 'react-icons/fi';
 import { CardContextMenu, type CardContextAction } from '@/components/media/card-context-menu';
 import { AnimeCollectionMenu } from '@/components/media/anime-collection-menu';
 import { largerDiscoverCover } from '@/lib/music/discover-artwork';
@@ -18,12 +18,12 @@ export type LiveDiscoverPick={key:string;item:EclipseCatalogItem;open:()=>void;a
 type DiscoverPlaybackFeature={title:string;byline?:string;providerLabel?:string;artwork?:string;paused:boolean;badges:readonly AudioBadge[];quality:string;
   action:'album'|'artist'|'player';actionLabel?:string;open:()=>void;actions?:CardContextAction[]};
 
-export function DiscoverEditorialHero({featured,byline,providerLabel,slides,current,onSelect,hasPlayback,playback,onPlaying,hasSource,loading,findAndPlay,onOpen,onLibrary,more,badgePack,automix}:{
+export function DiscoverEditorialHero({featured,byline,providerLabel,slides,current,onSelect,hasPlayback,playback,onPlaying,hasSource,loading,findAndPlay,onOpen,onLibrary,onConfigure,onBuildMix,more,badgePack,automix}:{
   badgePack:AudioBadgePack;
   automix?:AutoMixState;
   featured?:EclipseCatalogItem;byline?:string;providerLabel?:React.ReactNode;slides:readonly {key:string;title:string}[];
   current:number;onSelect:(index:number)=>void;hasPlayback:boolean;playback?:DiscoverPlaybackFeature;onPlaying:()=>void;
-  hasSource:boolean;loading:boolean;findAndPlay:boolean;onOpen:()=>void;onLibrary:()=>void;more?:React.ReactNode;
+  hasSource:boolean;loading:boolean;findAndPlay:boolean;onOpen:()=>void;onLibrary:()=>void;onConfigure:()=>void;onBuildMix?:()=>void;more?:React.ReactNode;
 }) {
   const dots=useCinematicDirections<HTMLDivElement>();
   const [unavailable,setUnavailable]=React.useState<string>(),[preferOriginal,setPreferOriginal]=React.useState<string>();
@@ -32,6 +32,7 @@ export function DiscoverEditorialHero({featured,byline,providerLabel,slides,curr
   const heroArt=art&&(preferOriginal===art?art:largerDiscoverCover(art));
   const [unavailablePlaybackArt,setUnavailablePlaybackArt]=React.useState<string>();
   const playbackArt=playback?.artwork===unavailablePlaybackArt?undefined:playback?.artwork;
+  const starting=!hasSource&&!playback&&!featured;
   const isPlayingAction=featured?.type==='track';
   const action=isPlayingAction
     ? <><FiPlay aria-hidden/>{findAndPlay?<Trans>Find &amp; play</Trans>:<Trans>Play</Trans>}</>
@@ -44,7 +45,7 @@ export function DiscoverEditorialHero({featured,byline,providerLabel,slides,curr
   const displayedKind=playback?undefined:kind;
   const displayedYear=playback?undefined:featured?.year;
   return <section className="oto-discover-editorial" aria-label={t`Featured music`} data-ui="discover-editorial-hero"
-    data-spotlight={playback?'playing':'editorial'} data-playback-paused={playback?.paused} data-artwork={playback?!!playbackArt:showArt}>
+    data-start-state={starting||undefined} data-spotlight={playback?'playing':'editorial'} data-playback-paused={playback?.paused} data-artwork={playback?!!playbackArt:showArt}>
     {playbackArt&&<div className="oto-discover-hero-art oto-discover-hero-atmosphere" aria-hidden="true">
       <MusicArtwork source={playbackArt} responsive target={1024} className="oto-discover-playing-art"
         onUnavailable={()=>setUnavailablePlaybackArt(playbackArt)}/>
@@ -55,25 +56,43 @@ export function DiscoverEditorialHero({featured,byline,providerLabel,slides,curr
     </div>}
     <div className="oto-discover-hero-copy">
       <p className="oto-discover-kicker">{playback?<Trans>Now playing</Trans>:featured?.type==='album'?<Trans>Featured album</Trans>:featured?<Trans>Featured music</Trans>:<Trans>Music discovery</Trans>}</p>
-      <h2>{playback?.title??featured?.title??(loading?t`Loading music…`:hasSource?t`Search your music source`:t`Start listening`)}</h2>
+      <h2>{playback?.title??featured?.title??(!hasSource?t`Start listening`:loading?t`Loading music…`:t`Search your music source`)}</h2>
       <div className="oto-discover-byline">
         {displayedKind&&<span className="oto-discover-kind">{displayedKind}</span>}
         {displayedByline&&<strong>{displayedByline}</strong>}
         {displayedYear&&<><i aria-hidden>·</i><span>{displayedYear}</span></>}
         {displayedSource&&<>{(displayedByline||displayedKind||displayedYear)&&<i aria-hidden>·</i>}<span className="oto-discover-provenance">{displayedSource}</span></>}
       </div>
-      <div className="oto-discover-hero-actions">
+      {starting?<div className="oto-discover-start-actions">
+        <div className="oto-discover-start-row">
+          <FiMusic aria-hidden/>
+          <div className="oto-discover-start-copy"><h3><Trans>Music sources</Trans></h3><p><Trans>Connect a music source to browse albums, playlists and tracks.</Trans></p></div>
+          <div className="oto-discover-hero-actions"><button type="button" className="oto-discover-primary" onClick={onConfigure}><FiPlus aria-hidden/><Trans>Connect a music source</Trans></button></div>
+        </div>
+        <div className="oto-discover-start-row">
+          <FiFolder aria-hidden/>
+          <div className="oto-discover-start-copy"><h3><Trans>Local library</Trans></h3><p><Trans>Open local audio, import playlists and keep your favourite music close.</Trans></p></div>
+          <div className="oto-discover-hero-actions"><button type="button" className="oto-discover-secondary" data-surface-finish="glass-pill" onClick={onLibrary}><Trans>Open library</Trans><FiArrowRight aria-hidden/></button></div>
+        </div>
+        {onBuildMix&&<div className="oto-discover-start-row">
+          <FiShuffle aria-hidden/>
+          <div className="oto-discover-start-copy"><h3><Trans>Mix builder</Trans></h3><p><Trans>Pick from your library and connected Eclipse sources. Previewing a mix won’t touch your queue.</Trans></p></div>
+          <div className="oto-discover-hero-actions"><button type="button" className="oto-discover-secondary" data-surface-finish="glass-pill" onClick={onBuildMix}><Trans>Make me a mix</Trans><FiArrowRight aria-hidden/></button></div>
+        </div>}
+      </div>:<div className="oto-discover-hero-actions">
         {playback?<button type="button" className="oto-discover-primary" onClick={playback.open} aria-label={playback.actionLabel} title={playback.actionLabel}>
           <FiMusic aria-hidden/><span>{playback.action==='album'?<Trans>Open album</Trans>:playback.action==='artist'?<Trans>Open artist</Trans>:<Trans>Open player</Trans>}</span>
         </button>:<button type="button" className="oto-discover-primary" onClick={onOpen}>{action}</button>}
         {!playback&&more}
         <button type="button" className="oto-discover-secondary oto-discover-library-action" data-surface-finish="glass-pill" onClick={onLibrary} title={t`Open library`}><FiFolder aria-hidden/><span><Trans>Open library</Trans></span></button>
+        {!hasSource&&<button type="button" className="oto-discover-secondary" data-surface-finish="glass-pill" onClick={onConfigure}><FiPlus aria-hidden/><Trans>Connect a music source</Trans></button>}
+        {!hasSource&&onBuildMix&&<button type="button" className="oto-discover-secondary" data-surface-finish="glass-pill" onClick={onBuildMix}><Trans>Make me a mix</Trans></button>}
         {playback&&automix&&<AutoMixControl state={automix} variant="hero"/>}
         {playback?.actions?.map(action=><button key={action.id} type="button" className="oto-discover-secondary oto-discover-catalogue-action" data-surface-finish="glass-pill" aria-label={action.label} title={action.label}
           onClick={event=>action.runWithOpener?action.runWithOpener(event.currentTarget):action.run()}>
           {action.id==='add-to-playlist'?<FiPlus aria-hidden/>:<FiMusic aria-hidden/>}<span>{action.label}</span>
         </button>)}
-      </div>
+      </div>}
     </div>
     {playbackArt&&<div className="oto-discover-playing-cover" aria-hidden="true">
       <MusicArtwork source={playbackArt} target={768} className="size-full object-cover"/>

@@ -11,8 +11,8 @@ import { DiscoverEditorialHero, DiscoverEditorialEntry, type LiveDiscoverPick } 
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { BiDisc, BiPlay } from 'react-icons/bi';
-import { FiPlay, FiPlus, FiArrowRight, FiChevronRight, FiFolder, FiMoreHorizontal, FiMusic, FiSearch } from 'react-icons/fi';
-import { BrushPlug, BrushRefresh, BrushHeart, BrushShuffle, BrushNext, BrushPlus } from '@/components/tsugi-icons';
+import { FiPlay, FiPlus, FiArrowRight, FiChevronRight, FiMoreHorizontal, FiSearch } from 'react-icons/fi';
+import { BrushRefresh, BrushHeart, BrushShuffle, BrushNext, BrushPlus } from '@/components/tsugi-icons';
 import {
   catalogTrack,
   isEclipseCatalogueId, type EclipseCatalogItem, type EclipseDetail, type EclipseTrack, type MusicReleaseKind, type MusicDiscographySection,
@@ -904,6 +904,8 @@ export function MusicDiscover({
     if (!source) {
       setShelves([]);
       setHasCatalog(false);
+      setLoading(false);
+      setError('');
       return;
     }
     const controller = new AbortController();
@@ -1020,7 +1022,7 @@ export function MusicDiscover({
 
   const discoverRoot=React.useRef<HTMLElement>(null);
   const shelfNavigation=(row:Shelf,item:EclipseCatalogItem)=>item.type!=='track'?[]:row.metadata?catalogueNavigationActions(catalogTrack(item),target=>onOpenCollection(target,true)):catalogueActionsFor?.(catalogTrack(item),source?.id)??[];
-  const filled = shelves.filter((row) => row.items.length > 0);
+  const filled = source?shelves.filter((row) => row.items.length > 0):[];
   // Use only real results from the provider catalogue. Prefer an actual
   // album cover, otherwise use the track/playlist cover from that same item.
   // Never pick a neighboring album's image or use the prototype's samples.
@@ -1035,7 +1037,7 @@ export function MusicDiscover({
   // Playback contributes one contextual slide, not a new source or queue.
   // Explicit editorial browsing stays put as songs change or playback pauses.
   const editorialCount = heroItems.length || (filled.length ? 1 : 0);
-  const showPlaying = !!nowPlaying && (spotlight === null || spotlight < 0);
+  const showPlaying = !!nowPlaying && (!source || spotlight === null || spotlight < 0);
   const editorialIndex = Math.max(0, spotlight ?? 0) % Math.max(editorialCount, 1);
   const hero = heroItems[editorialIndex];
   const featuredRow = hero?.row ?? filled[0];
@@ -1081,7 +1083,7 @@ export function MusicDiscover({
       action:playingAction?.id.startsWith('open-album:')?'album':playingAction?'artist':'player',
       actionLabel:playingAction?.label,open:playingAction?()=>playingAction.run():onOpenPlayer, actions:playbackActions,
     }:undefined}
-    hasSource={!!source} loading={loading} findAndPlay={!!featuredRow?.metadata} onLibrary={onLibrary}
+    hasSource={!!source} loading={loading} findAndPlay={!!featuredRow?.metadata} onLibrary={onLibrary} onConfigure={onConfigure} onBuildMix={onBuildMix}
     onOpen={()=>featured&&featuredRow?openCatalogItem(featuredRow,featured):source?onSearch():onConfigure()}
     more={source&&featured?.type==='track'&&!featuredRow?.metadata
       ? <QueueTrackMenu cinematic navigation={featuredRow?shelfNavigation(featuredRow,featured):[]} share={musicShare(catalogTrack(featured),source.id)}
@@ -1101,12 +1103,6 @@ export function MusicDiscover({
   if (!source) return (
     <section ref={discoverRoot} aria-label={t`Music discovery`} className="tsugi-hub tsugi-discovery-workspace" data-discover-style="cinematic">
       {editorialHero}
-      <div className="oto-welcome-heading"><h3><Trans>Music sources and library</Trans></h3></div>
-      <div className="oto-start-grid">
-        <section className="oto-start-card"><FiMusic aria-hidden /><div><h3><Trans>Music sources</Trans></h3><p><Trans>Connect a music source to browse albums, playlists and tracks.</Trans></p></div><button type="button" className="tsugi-read-action" onClick={onConfigure}><BrushPlug aria-hidden /><Trans>Manage music sources</Trans><FiArrowRight aria-hidden /></button></section>
-        <section className="oto-start-card"><FiFolder aria-hidden /><div><h3><Trans>Local library</Trans></h3><p><Trans>Open local audio, import playlists and keep your favourite music close.</Trans></p></div><button type="button" className="tsugi-read-action" onClick={onLibrary}><Trans id="Open local library">Open local library</Trans><FiArrowRight aria-hidden /></button></section>
-      </div>
-      {browsingStatus}
     </section>
   );
 

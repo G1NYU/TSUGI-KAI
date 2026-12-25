@@ -19,6 +19,7 @@ export async function verifyKaiRetainedHubs({browser,origin,installDesktopFixtur
         localStorage.setItem('tsugi-startup-area-v1','"auto"');
         localStorage.setItem('tsugi-streaming-destination-v1','"home"');
         localStorage.setItem('tsugi-sidebar-v1','expanded');
+        localStorage.setItem('tsugi.landscape.local-only','true');
         localStorage.setItem('aiostreams-web-servers',JSON.stringify([{base,name:'Fixture AIO',logo:null,lastUsed:Date.now()}]));
         localStorage.setItem('aiostreams-web-server',JSON.stringify(base));
         localStorage.setItem('jellyfin_credentials',JSON.stringify({Servers:[{Id:'fixture',ManualAddress:base,AccessToken:'fixture-token',UserId:'fixture-user',DateLastAccessed:Date.now(),LastConnectionMode:2}]}));
@@ -58,6 +59,21 @@ export async function verifyKaiRetainedHubs({browser,origin,installDesktopFixtur
         console.log('Kai retained workspace continuity',width,label,JSON.stringify(chrome));
       };
 
+      const verifyGradient=async(locator,expected,label,pseudo)=>{
+        await locator.waitFor();
+        const art=await locator.evaluate(async(node,pseudo)=>{
+          let url;
+          if(node instanceof HTMLImageElement){await node.decode();url=node.currentSrc;return {url,width:node.naturalWidth,height:node.naturalHeight};}
+          const style=getComputedStyle(node,pseudo||null),match=style.backgroundImage.match(/url\(["']?([^)"']+)["']?\)/);
+          if(!match)return {url:style.backgroundImage,width:0,height:0};
+          const image=new Image();image.src=match[1];await image.decode();
+          return {url:image.currentSrc,width:image.naturalWidth,height:image.naturalHeight};
+        },pseudo);
+        assert.match(art.url,expected,label+' uses original Kai local gradient');
+        assert.equal(art.width,3072,label+' actual high-resolution bitmap decoded');
+        console.log('Kai local gradient',width,label,JSON.stringify(art));
+        if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-gradient-'+label+'-'+width+'.png'),animations:'disabled'});
+      };
       const rail=()=>page.locator('[data-ui="tsugi-desktop-rail"]:visible').first();
       const mobile=()=>page.locator('[data-ui="mobile-nav"]:visible').first();
       await page.goto(origin);
@@ -85,6 +101,11 @@ export async function verifyKaiRetainedHubs({browser,origin,installDesktopFixtur
         assert.equal(await returnButton.getAttribute('aria-label'),'AIOStreams',label+' routes to AIO instead of retired Movies Watch');
         opened.push({id,metrics});
         await checkChrome(hub,label);
+        if(id==='vault')await verifyGradient(hub.locator('.kura-hero-art img.tsugi-design-illustration'),/\/design\/gradients\/vault(?:-soft)?\.webp$/,'vault');
+        if(id==='read') {
+          const image=hub.locator('[data-ui="landscape-decoration"] img.tsugi-design-illustration').first();
+          if(await image.count())await verifyGradient(image,/\/design\/gradients\/reader(?:-soft)?\.webp$/,'reader');
+        }
         if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-retained-'+id+'-'+width+'.png'),animations:'disabled'});
         if(id==='read') {
           await currentRail.getByRole('button',{name:'Settings',exact:true}).click();
@@ -98,6 +119,10 @@ export async function verifyKaiRetainedHubs({browser,origin,installDesktopFixtur
             const bookshelf=page.locator('[data-page="books"][data-read-view="'+view+'"]:visible');
             await bookshelf.waitFor();
             await checkChrome(bookshelf,name);
+            if(name==='Books'){
+              const fallback=bookshelf.locator('[data-ui="book-spotlight-backdrop"][data-artwork-kind="fallback"]');
+              if(await fallback.count())await verifyGradient(fallback,/\/design\/gradients\/library\.webp$/,'books');
+            }
             await assertKaiRailMaterial(page,rail(),name);
             if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-retained-'+view+'-'+width+'.png'),animations:'disabled'});
           }

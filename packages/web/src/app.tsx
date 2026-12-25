@@ -665,8 +665,8 @@ function SharedPicker({
         }}
         onOpenServer={onOpen}
         links={[
-          { label: t`Manage servers`, onClick: onManage },
-          ...(openMusic ? [{ label: t`Music`, onClick: openMusic }] : []),
+          { label: t`Manage servers`, dockAction: 'manage-servers', onClick: onManage },
+          ...(openMusic && !kaiEdition ? [{ label: t`Music`, onClick: openMusic }] : []),
         ]}
       />
       <SplashEnd />

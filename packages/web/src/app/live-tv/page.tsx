@@ -4,7 +4,7 @@ import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { Skeleton } from '@aiostreams/ui/skeleton';
-import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
+import { LuffyError } from '@/components/desktop-error';
 import { useLiveTvView } from '@/lib/jellyfin/queries';
 import {
   ALL,
@@ -30,6 +30,9 @@ import {
   type LiveView,
 } from '@/features/live-tv/live-tv';
 import { currentHost } from '@/lib/hosts';
+import { kaiEdition } from '@/lib/edition';
+import { SpotlightField } from '@/components/shell/search-controls';
+import { BiListUl, BiGridAlt } from 'react-icons/bi';
 import { airTime, dayLabel } from '@/lib/format';
 import { toast } from 'sonner';
 import { lastVersions } from '@/lib/playback/sources';
@@ -140,10 +143,20 @@ export function LiveTvPage({
   view?: string;
 }) {
   const directoryTitle = React.useId();
+  const kai = kaiEdition && currentHost().name === 'desktop';
+  const [query, setQuery] = React.useState('');
+  const [search, setSearch] = React.useState('');
+  const [gridView, setGridView] = React.useState(false);
+  React.useEffect(() => {
+    const timer=setTimeout(()=>setSearch(query.trim()),220);
+    return ()=>clearTimeout(timer);
+  },[query]);
+  function clearSearch(){setQuery('');setSearch('');}
+
   const view = useLiveTvView();
   const { groups, isLoading: groupsLoading } = useChannelGroups();
   const wanted = requested ?? lastGroup();
-  const group = groups.some((g) => g.id === wanted)
+  const group = search && kai ? ALL : groups.some((g) => g.id === wanted)
     ? wanted
     : groupsLoading
       ? wanted
@@ -156,7 +169,7 @@ export function LiveTvPage({
     groups.some((g) => g.id === group)
   )
     setAddonGroup(group);
-  const pages = useChannelPages(group, { enabled: !!view.data });
+  const pages = useChannelPages(group, { enabled: !!view.data, searchTerm:kai ? search : undefined });
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = pages;
   const channels = React.useMemo(
     () => pages.data?.pages.flatMap((p) => p.Items ?? []) ?? [],
@@ -175,7 +188,7 @@ export function LiveTvPage({
   const shownView: LiveView =
     requestedView === 'guide' || requestedView === 'list'
       ? requestedView
-      : (lastView() ?? (currentHost().tv ? 'list' : 'guide'));
+      : (lastView() ?? (kai || currentHost().tv ? 'list' : 'guide'));
   // Without a guide every row would be empty. A guide catalog marks the view, and
   // programmes from channels' own metas show on the lineup's first page.
   const lineupStart = useChannelPages(ALL, { enabled: !!view.data });
@@ -183,7 +196,7 @@ export function LiveTvPage({
     (view.data as { aiostreams?: { guide?: boolean } } | null | undefined)
       ?.aiostreams?.guide === true ||
     !!lineupStart.data?.pages[0]?.Items?.some((c) => c.CurrentProgram);
-  const guide = wide && shownView === 'guide' && hasGuide;
+  const guide = wide && shownView === 'guide' && hasGuide && !search;
   const guideRange = useGuideRange().data;
   const reminders = useReminders();
   const reminded = React.useMemo(
@@ -253,12 +266,13 @@ export function LiveTvPage({
   const placed = React.useRef<string | null>(null);
   const seeking = React.useRef(false);
   React.useEffect(() => {
-    if (!pages.data || placed.current === group) return;
+    const placementKey=group+'\x00'+search;
+    if (!pages.data || placed.current === placementKey) return;
     const far = placed.current === null || seeking.current;
     const typed = seeking.current;
-    placed.current = group;
+    placed.current = placementKey;
     seeking.current = false;
-    const id = lastChannelId() ?? playingId;
+    const id = search ? undefined : lastChannelId() ?? playingId;
     void indexOf((c) => c.Id === id, id && far ? NUMBER_PAGES : 0).then(
       (index) => {
         place(Math.max(0, index));
@@ -266,7 +280,7 @@ export function LiveTvPage({
       }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per group
-  }, [pages.data, group]);
+  }, [pages.data, group, search]);
 
   const { schedules, onRange, range } = useRowSchedules(channels, {
     ...(guide && { from: dayStart, to: dayStart + DAY_MS }),
@@ -288,7 +302,7 @@ export function LiveTvPage({
     fetchNextPage,
   ]);
 
-  const shown = channels[active] as BaseItemDto | undefined;
+  const shown = channels[Math.min(active,channels.length-1)] as BaseItemDto | undefined;
   const shownProgrammes = shown ? schedules.get(shown.Id!) : undefined;
   const currentProgramme =
     (shownProgrammes && airingAt(shownProgrammes, now)) ??
@@ -356,6 +370,15 @@ export function LiveTvPage({
   // channels on it.
   const byNumber = useChannelByNumber();
   const goToNumber = async (number: string) => {
+    if(search){
+      const channel=await byNumber(number);
+      if(!channel)return false;
+      rememberChannel(channel.Id);
+      seeking.current=true;
+      placed.current=null;
+      chooseGroup(ALL);
+      return true;
+    }
     const index = await indexOf(
       (c) => c.ChannelNumber === number,
       NUMBER_PAGES
@@ -438,6 +461,7 @@ export function LiveTvPage({
   // Many groups go in a searchable picker, after the app's own.
   const picked = !fitsAsPills(addonGroups.map((g) => g.name));
   const chooseGroup = (next: string) => {
+    clearSearch();
     rememberGroup(next);
     navigate(to.live({ group: next, view: requestedView }), {
       replace: true,
@@ -445,7 +469,7 @@ export function LiveTvPage({
   };
   const empty = !loading && !channels.length && (
     <p className="p-4 text-[--muted]">
-      <Trans>No channels in this group.</Trans>
+      {search ? <><Trans>No matching channels found.</Trans> <button className="tsugi-live-retry" type="button" onClick={clearSearch}><Trans>Clear search</Trans></button></> : <Trans>No channels in this group.</Trans>}
     </p>
   );
   const channelFailure = (
@@ -469,9 +493,11 @@ export function LiveTvPage({
     <header className="tsugi-live-header">
       <PageHeader
         title={<Trans>Live TV</Trans>}
+        beside={kai&&!guide&&!loading&&!pages.isError&&!search&&<span className="tsugi-live-count"><i aria-hidden/>{plural(total,{one:'# channel available',other:'# channels available'})}</span>}
         actions={
-          (picked || guide) && (
+          (picked || guide || kai) && (
             <>
+              {kai&&!guide&&<div className="tsugi-live-search"><SpotlightField aria-label={t`Search all channels`} value={query} placeholder={t`Search all channels or numbers…`} onChange={event=>setQuery(event.target.value)} onClear={clearSearch}/></div>}
               {picked && (
                 <Combobox
                   data-ui="live-group-picker"
@@ -535,6 +561,7 @@ export function LiveTvPage({
               // Preserve the actual, possibly newer keyboard selection across views.
               const pending = pendingFocus.current;
               if (pending) place(pending.row, pending.at);
+              clearSearch();
               rememberView(next);
               navigate(to.live({ group: requested, view: next }), {
                 replace: true,
@@ -639,6 +666,8 @@ export function LiveTvPage({
         onLeaveUp={leaveUp}
         onPlay={watch}
         onRange={onRange}
+        grid={kai && gridView}
+        selectOnly={kai}
       />
     )
   );
@@ -648,6 +677,7 @@ export function LiveTvPage({
       ref={root}
       data-ui="live-tv"
       data-view="list"
+      data-kai-directory={kai || undefined}
       className={PAGE}
       onKeyDown={onDigit}
     >
@@ -660,6 +690,7 @@ export function LiveTvPage({
           aria-label={t`Viewing stage`}
         >
           <Preview
+            directory={kai}
             channel={shown}
             programme={currentProgramme}
             playing={docked}
@@ -693,13 +724,19 @@ export function LiveTvPage({
             <h2 id={directoryTitle}>
               <Trans>Channel directory</Trans>
             </h2>
-            {!loading && (!pages.isError || channels.length > 0) && (
-              <span data-ui="live-channel-count">
-                {plural(total, { one: '# channel', other: '# channels' })}
-              </span>
-            )}
+            <div className="tsugi-live-directory-tools">
+              {!loading && (!pages.isError || channels.length > 0) && (
+                <span data-ui="live-channel-count">
+                  {search ? <>{total>=100 ? <Trans>First 100 matches</Trans> : plural(total, { one: '# match', other: '# matches' })} · <Trans>All channels</Trans></> : plural(total, { one: '# channel', other: '# channels' })}
+                </span>
+              )}
+              {kai&&<div className="tsugi-live-layout-toggle" role="group" aria-label={t`Directory layout`}>
+                <button type="button" aria-label={t`List view`} aria-pressed={!gridView} onClick={()=>setGridView(false)}><BiListUl aria-hidden/></button>
+                <button type="button" aria-label={t`Grid view`} aria-pressed={gridView} onClick={()=>setGridView(true)}><BiGridAlt aria-hidden/></button>
+              </div>}
+            </div>
           </div>
-          {channels.length > 0 && (
+          {channels.length > 0 && (!kai||!gridView) && (
             <div className="tsugi-live-column-labels" aria-hidden="true">
               <span>#</span>
               <span className="col-span-2">

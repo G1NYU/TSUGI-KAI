@@ -1,0 +1,180 @@
+/* Cue 074 geometry, kept inside the actual Books collection. Existing desktop
+   tokens, local covers and native controls replace the reference demo chrome. */
+.cue-book-carousel {
+  min-inline-size:0;
+  margin-block:12px 30px;
+  position:relative;
+  color:var(--tsugi-ink);
+  isolation:isolate;
+}
+.cue-book-heading {
+  text-align:center;
+  display:grid;
+  justify-items:center;
+  min-inline-size:0;
+  gap:4px;
+}
+.cue-book-heading small {
+  color:var(--tsugi-muted);
+  font-size:11px;
+  font-weight:500;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+.cue-book-heading h3 {
+  max-inline-size:min(100%,72ch);
+  color:var(--tsugi-ink);
+  font:650 clamp(15px,1.35vw,20px)/1.35 var(--tsugi-font);
+  text-align:center;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.cue-book-heading > span {color:var(--tsugi-muted);font-size:12px;max-inline-size:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cue-book-scene {
+  position:relative;
+  block-size:calc(575px * var(--cue-scale,1));
+  min-inline-size:0;
+  perspective:3000px;
+  overflow:hidden;
+  touch-action:pan-y;
+  cursor:grab;
+  user-select:none;
+  /* Books cast their own shadows over the uninterrupted Reader backdrop. */
+  background:transparent;
+}
+.cue-book-scene:active {cursor:grabbing;}
+.cue-book-track {position:absolute;inset-block-end:calc(28px * var(--cue-scale));left:50%;transform-style:preserve-3d;}
+.cue-book-wrapper {
+  position:absolute;
+  bottom:0;
+  left:0;
+  width:var(--cue-cover);
+  height:var(--cue-height);
+  min-width:0;
+  margin:0;padding:0;
+  border:0;background:transparent;
+  transform-style:preserve-3d;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.cue-book-wrapper:focus-visible {outline:2px solid var(--tsugi-accent);outline-offset:6px;}
+.cue-book-carousel[data-motion='moving'] .cue-book-wrapper,
+.cue-book-carousel[data-motion='moving'] .cue-book,
+.cue-book-carousel[data-motion='moving'] .cue-book-hinge {will-change:transform;}
+.cue-book {
+  display:block;
+  position:relative;
+  width:100%;height:100%;
+  transform-style:preserve-3d;
+  transform-origin:left center;
+  transform:rotateY(var(--cue-turn,90deg));
+}
+.cue-book-face {position:absolute;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;overflow:hidden;}
+.cue-book-hinge {
+  position:absolute;display:block;width:100%;height:100%;top:0;left:0;
+  transform-origin:left center;transform-style:preserve-3d;
+  transform:translateZ(calc(var(--cue-depth)/2)) rotateY(var(--cue-swing,0deg));
+}
+.cue-book-front,.cue-book-back,.cue-book-inside {width:100%;height:100%;top:0;left:0;border-radius:1px 3px 3px 1px;}
+.cue-book-front,.cue-book-back {background:var(--cue-cloth);}
+.cue-book-front {box-shadow:0 12px 28px #0006;}
+.cue-book-front img {display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:var(--cue-cloth);}
+.cue-book-jacket-copy {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;
+  min-inline-size:0;max-inline-size:100%;padding:8px;
+  color:#f0e9df;text-align:center;
+}
+.cue-book-jacket-copy > svg {font-size:24px;}
+.cue-book-jacket-copy strong {font:600 clamp(12px,calc(19px * var(--cue-scale)),19px)/1.35 var(--tsugi-display,var(--tsugi-font));overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;}
+.cue-book-jacket-copy small {font-size:10px;letter-spacing:.14em;}
+.cue-book-overlay {position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#fff3,transparent 11%,transparent 92%,#0003);}
+.cue-book-inside {background:#d6d1c6;transform:rotateY(180deg) translateZ(1px);background-image:linear-gradient(to right,#0003,transparent 10%);}
+.cue-book-page {
+  width:calc(100% - 4px);height:calc(100% - 4px);top:2px;left:2px;
+  background:#e9e3d6;color:#24211e;
+  transform:translateZ(calc(var(--cue-depth)/2 - 1px));
+  border-radius:1px 3px 3px 1px;box-shadow:inset -5px 0 10px #0001;
+}
+.cue-book-page-copy {display:grid;justify-items:center;gap:10px;padding:8px;max-inline-size:100%;text-align:center;min-inline-size:0;}
+.cue-book-page-copy small {font-size:10px;letter-spacing:.16em;}
+.cue-book-page-copy strong {font:500 clamp(12px,calc(19px * var(--cue-scale)),19px)/1.35 var(--tsugi-display,var(--tsugi-font));overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;}
+.cue-book-page-copy i {width:20px;height:1px;background:#24211e;}
+.cue-book-back {transform:rotateY(180deg) translateZ(calc(var(--cue-depth)/2));}
+.cue-book-spine {
+  width:var(--cue-depth);height:100%;top:0;left:calc(var(--cue-depth)/-2);
+  transform:rotateY(-90deg);background:var(--cue-cloth);
+  box-shadow:inset 5px 0 10px #fff3,inset -5px 0 10px #0005;
+  border-right:1px solid #0002;filter:brightness(var(--cue-light,.6));
+}
+.cue-book-spine > span {
+  writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);
+  font-size:clamp(10px,calc(13px * var(--cue-scale)),13px);font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:#f0e9df;
+  white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-block-size:calc(100% - 16px);
+  text-align:center;
+}
+.cue-book-pages {background:#d7d0c3;background-image:repeating-linear-gradient(to right,transparent 0 2px,#0001 2px 3px);}
+.cue-book-pages-right {width:var(--cue-depth);height:100%;top:0;left:calc(100% - var(--cue-depth)/2);transform:rotateY(90deg);}
+.cue-book-pages-top,.cue-book-pages-bottom {
+  width:100%;height:var(--cue-depth);left:0;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 2px,#0001 2px 3px);
+}
+.cue-book-pages-top {top:calc(var(--cue-depth)/-2);transform:rotateX(90deg);}
+.cue-book-pages-bottom {bottom:calc(var(--cue-depth)/-2);transform:rotateX(-90deg);box-shadow:0 0 12px #0005;}
+.cue-book-controls {display:grid;grid-template-columns:1fr minmax(0,2fr) 1fr;align-items:center;gap:clamp(8px,2vw,24px);padding:10px 0 0;}
+.cue-book-navigation {display:flex;justify-content:flex-start;gap:8px;}
+.cue-book-control-center {display:grid;justify-items:center;min-inline-size:0;gap:6px;}
+.cue-book-progress {width:min(200px,100%);height:2px;background:var(--tsugi-line);}
+.cue-book-progress > div {width:100%;height:100%;background:var(--tsugi-ink);transform:scaleX(0);transform-origin:left center;}
+[dir='rtl'] .cue-book-progress > div {transform-origin:right center;}
+.cue-book-actions {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;}
+.cue-book-actions > .tsugi-read-action,.cue-book-nav {min-block-size:44px;min-inline-size:44px;}
+.cue-book-nav {flex:none;padding:0;}
+.cue-book-nav > svg,.cue-close-spread > svg {font-size:18px;}
+@media (width <= 760px) {
+  .cue-book-controls {grid-template-columns:auto minmax(0,1fr);gap:10px;}
+  .cue-book-control-center {grid-column:1/-1;grid-row:1;}
+  .cue-book-navigation {grid-row:2;grid-column:1;}
+  .cue-book-actions {grid-row:2;grid-column:2;}
+  .cue-book-carousel[data-opened=true] .cue-book-navigation {display:none;}
+  .cue-book-carousel[data-opened=true] .cue-book-actions {grid-column:1/-1;justify-content:center;}
+  .cue-book-heading h3 {-webkit-line-clamp:2;}
+  .cue-book-scene {perspective:2000px;}
+  .cue-book-actions {gap:8px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .cue-book-wrapper,.cue-book,.cue-book-hinge {transition:none!important;}
+}
+@media (forced-colors:active) {
+  .cue-book-wrapper:focus-visible {outline-color:Highlight;}
+  .cue-book-progress {background:CanvasText;}
+}
+.tsugi-book-layout-heading { flex-wrap:wrap; }
+.tsugi-book-layout-switch {display:flex;align-items:center;gap:4px;margin-inline-start:auto;}
+.tsugi-book-layout-switch > button {inline-size:44px;block-size:44px;min-inline-size:44px;padding:0;}
+.tsugi-book-layout-switch > button svg {font-size:18px;}
+.tsugi-book-layout-switch > button[aria-pressed='true'] {color:var(--tsugi-ink);background:var(--tsugi-panel);}
+.cue-book-wrapper { pointer-events:none; }
+.cue-book-wrapper .cue-book-face { pointer-events:auto; }
+.cue-book-active-meta {display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--tsugi-muted);}
+/* Reader's generic form-control max-width:100% otherwise collapses the
+   book buttons against the intentionally zero-width camera origin track. */
+.yomi-workspace .cue-book-wrapper {max-width:none;max-inline-size:none;}
+
+/* Match existing Reader targets, including the more specific desktop form
+   controls and compact actions. */
+:root[data-host='desktop'] .yomi-workspace .cue-book-actions > .tsugi-read-action,
+:root[data-host='desktop'] .yomi-workspace .cue-book-nav,
+:root[data-host='desktop'] .yomi-workspace .tsugi-book-layout-switch > .tsugi-read-action {
+  min-height:44px;
+  min-width:44px;
+}
+:root[data-host='desktop'] .yomi-workspace .tsugi-book-layout-switch > button[aria-pressed='true'] {
+  color:var(--tsugi-accent);
+  border-color:var(--tsugi-accent);
+  background:var(--tsugi-panel);
+}

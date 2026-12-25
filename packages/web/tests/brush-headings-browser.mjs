@@ -81,6 +81,9 @@ export async function verifyBrushHeadingsBrowser({ browser, origin, installDeskt
     return ink;
   };
   try {
+    // This verifier exercises the existing grid-card workflow; the dedicated
+    // carousel verifier exercises the new default, layout switch and persistence.
+    await page.addInitScript(()=>{if(window.top===window)localStorage.setItem('tsugi-book-shelf-layout-v1','grid');});
     await page.addInitScript(installDesktopFixture);
     await page.addInitScript(installOriginalHeadingFixture, title);
     await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());

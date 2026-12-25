@@ -1,3 +1,5 @@
+import { GlassFolderDeck, type GlassFolderGroup } from '@/components/shell/glass-folder';
+import { kaiEdition } from '@/lib/edition';
 import { TaskProgress } from '@/components/shell/staged-progress';
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -89,6 +91,7 @@ function DownloadRow({
   const picker = useVersionPicker();
   const host = downloadsHost();
   const { item, state } = download;
+  const title = fullTitle(item);
   const art =
     landscapeUrl(client, item, { maxWidth: 320 }) ??
     posterUrl(client, item, { maxWidth: 320 });
@@ -139,12 +142,14 @@ function DownloadRow({
   return (
     <div
       data-ui="download"
+      data-download-id={download.id}
       data-state={state}
       className="flex items-start gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-2 sm:items-center sm:pe-3"
     >
       <button
         type="button"
         data-ui="download-image"
+        aria-label={t`Open ${title}`}
         onClick={() => navigate(itemPath(item))}
         className="relative aspect-video w-28 flex-none overflow-hidden rounded-lg bg-gray-900 sm:w-36"
       >
@@ -287,7 +292,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section data-ui="downloads-section" data-name={name} className="space-y-3">
+    <section tabIndex={-1} data-ui="downloads-section" data-name={name} className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="me-auto text-xl font-semibold">{title}</h2>
         {actions}
@@ -376,10 +381,35 @@ export function DownloadsPage() {
   );
   const paused = running.filter((d) => d.state === 'paused');
   const downloaded = formatBytes(sizeOf(done));
+  const page = React.useRef<HTMLDivElement>(null);
+  const [openFolder, setOpenFolder] = React.useState<string|null>(null);
+  const focusSection = (name: string) => {
+    const node = Array.from(page.current?.querySelectorAll<HTMLElement>('[data-ui="downloads-section"]') ?? []).find(section=>section.dataset.name===name);
+    node?.scrollIntoView({block:'start'}); node?.focus({preventScroll:true});
+  };
+  const focusDownload = (id: string) => {
+    const node = Array.from(page.current?.querySelectorAll<HTMLElement>('[data-download-id]') ?? []).find(row=>row.dataset.downloadId===id);
+    node?.scrollIntoView({block:'center'});
+    node?.querySelector<HTMLButtonElement>('[data-ui="download-image"]')?.focus({preventScroll:true});
+  };
+  const groups: GlassFolderGroup[] = [
+    {id:'running',title:t`Downloading`,items:running},
+    {id:'attention',title:t`Needs attention`,items:attention},
+    {id:'done',title:t`Downloaded`,items:done},
+    {id:'sent',title:t`In the app's downloads`,items:sent},
+  ].filter(group=>group.items.length).map(({id,title,items})=>{const count=items.length;return {
+    id,title,count,summary:plural(count,{one:'# file',other:'# files'}),
+    entries:items.slice(0,4).map(d=>({id:d.id,title:fullTitle(d.item),meta:status(d,speeds[d.id]),
+      art:landscapeUrl(client,d.item,{maxWidth:320})??posterUrl(client,d.item,{maxWidth:320})??undefined,icon:<BiFolderOpen/>})),
+    action:{label:t`View all ${title}`,icon:<BiListUl/>,run:()=>focusSection(id)}
+  };});
+  if (!groups.length) groups.push({id:'empty',title:t`Downloads`,summary:t`No downloads yet`,count:0,entries:[],
+    action:host?.folder?.open?{label:t`Open download folder`,icon:<BiFolderOpen/>,run:()=>host.folder?.open?.()}:undefined});
+
 
   return (
     <PageBody>
-      <div className="space-y-8">
+      <div ref={page} className="space-y-8">
         <div className="space-y-2">
           <h1 data-ui="page-title" className="text-3xl font-bold">
             <Trans>Downloads</Trans>
@@ -443,8 +473,10 @@ export function DownloadsPage() {
           </div>
         </div>
 
+        {kaiEdition&&<GlassFolderDeck groups={groups} open={openFolder} onOpen={setOpenFolder} onEntry={focusDownload}/>}
+
         {!mine.length && (
-          <p className="text-[--muted]">
+          <p className={cn("text-[--muted]",kaiEdition&&"gf-empty-guidance")}>
             <Trans>
               Nothing downloaded yet. Download a movie or episode from its page,
               or a whole season from the show's.

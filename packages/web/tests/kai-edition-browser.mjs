@@ -59,8 +59,16 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
         }
         if(url.hostname==='api.tenrai.org')return json({data:[{mal_id:1234,title:'Kai anime fixture',type:'TV',rating:'PG-13 - Teens 13 or older',year:2026,score:8.7,airing:true,genres:[{name:'Action'}],images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/7/1234.jpg'}}},{mal_id:1235,title:'Kai anime fixture two',type:'TV',rating:'PG-13 - Teens 13 or older',year:2026,score:8.4,airing:true,genres:[{name:'Action'}],images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/7/1235.jpg'}}}],pagination:{has_next_page:false}});
         if(url.hostname==='api.tvmaze.com') {
-          const show={id:1234,name:'Kai series fixture',type:'Scripted',status:'Running',rating:{average:8.2},genres:['Drama'],externals:{imdb:'tt91234'},image:{medium:'https://static.tvmaze.com/uploads/images/medium_portrait/1/90021.jpg'},premiered:'2026-01-31'};
-          return json(path==='/shows'?[show]:[{show,_embedded:{show}}]);
+          const year=new Date().getFullYear();
+          const show={id:1234,name:'Kai series fixture',type:'Scripted',status:'Running',rating:{average:8.2},genres:['Drama'],externals:{imdb:'tt91234'},image:{medium:'https://static.tvmaze.com/uploads/images/medium_portrait/1/90021.jpg'},premiered:`${year}-01-01`,language:'English',network:{country:{code:'US'}}};
+          const global={...show,id:1235,name:'Kai global streaming fixture',rating:{average:8},externals:{imdb:'tt91235'},premiered:`${year}-01-02`,network:null,webChannel:{country:null}};
+          const active={...show,id:1236,name:'Kai active UK fixture',rating:{average:9},externals:{imdb:'tt91236'},premiered:`${year-10}-01-01`,network:{country:{code:'GB'}}};
+          const classic={...show,id:1237,name:'Kai classic Western fixture',status:'Ended',rating:{average:9.5},externals:{imdb:'tt91237'},premiered:`${year-20}-01-01`};
+          const korean={...show,id:1238,name:'Kai Korean drama fixture',rating:{average:9.9},externals:{imdb:'tt91238'},premiered:`${year}-01-03`,language:'Korean',network:{country:{code:'KR'}}};
+          const unrated={...show,id:1239,name:'Kai unrated new fixture',rating:{average:null},externals:{imdb:'tt91239'},premiered:`${year}-01-02`};
+          if(path==='/shows')return json([classic,korean,active,unrated]);
+          if(path==='/schedule/web')return json([{_embedded:{show:global}}]);
+          return json(url.searchParams.get('country')==='US'?[{show}]:url.searchParams.get('country')==='GB'?[{show:active}]:[{show:korean}]);
         }
         if(['image.fixture.test','cdn.myanimelist.net','image.tmdb.org','static.tvmaze.com'].includes(url.hostname))return route.fulfill({contentType:'image/webp',body:path.includes('1235.jpg')?homeArtwork:artwork,headers:{'access-control-allow-origin':'*'}});
         return route.abort();
@@ -237,6 +245,34 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
         console.log('PASS',width,pane,'visible',box);
         const motionTarget=active.locator({anime:'.tsugi-anime-rank-card:visible',discover:'.tsugi-discover-tile-main:visible',drama:'.tsugi-drama-landscape:visible'}[pane]).first();
         await assertKaiCardMotion(page,motionTarget,pane,screenshotDir);
+        if(pane==='discover'){
+          const catalogue=active.locator('[data-ui="watch-discover-catalogue"]');
+          const cards=catalogue.locator('.tsugi-discover-tile-main');
+          const names=()=>cards.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')));
+          const expected=['Kai series fixture','Kai global streaming fixture','Kai active UK fixture','Kai unrated new fixture','Kai classic Western fixture','Kai Korean drama fixture'];
+          assert.deepEqual(await names(),expected,'default order puts recent US/global titles above older and Korean titles without filtering them out');
+          await catalogue.locator('[data-ui="watch-catalogue-heading"]').evaluate(node=>node.scrollIntoView({block:'start',behavior:'instant'}));
+          if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-discover-western-catalogue-'+width+'.png'),animations:'disabled'});
+          const sort=active.getByRole('combobox',{name:'Sort series',exact:true});
+          const status=active.getByRole('combobox',{name:'Series status',exact:true});
+          await sort.selectOption('rating');
+          assert.deepEqual(await names(),['Kai Korean drama fixture','Kai classic Western fixture','Kai active UK fixture','Kai series fixture','Kai global streaming fixture','Kai unrated new fixture'],'explicit rating ignores editorial preference');
+          await sort.selectOption('newest');
+          assert.equal((await names())[0],'Kai Korean drama fixture','explicit chronology remains unrestricted');
+          await sort.selectOption('provider');
+          await status.selectOption('Ended');
+          assert.deepEqual(await names(),['Kai classic Western fixture'],'status filtering remains exact');
+          await status.selectOption('all');
+          await catalogue.getByRole('button',{name:'Korean dramas',exact:true}).click();
+          assert.deepEqual(await names(),['Kai Korean drama fixture'],'explicit Korean genre remains available');
+          await catalogue.getByRole('button',{name:'Clear filters',exact:true}).click();
+          assert.deepEqual(await names(),expected,'clearing filters restores the same editorial order');
+          if(width<1024&&await rail.getAttribute('data-away')){
+            await rail.getByRole('button',{name:'Discover'}).focus();
+            await rail.locator('xpath=self::*[not(@data-away)]').waitFor();
+          }
+          console.log('PASS Kai Western catalogue default, explicit ordering, status, Korean selection and reset',width);
+        }
         if(pane==='anime'){
           const resumed=active.locator('[data-ui="kai-anime-resume"]').getByRole('button',{name:/Kai AIO anime resume/});
           await resumed.waitFor();

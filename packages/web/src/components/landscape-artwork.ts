@@ -1,3 +1,4 @@
+import { localGradientArtwork } from './local-gradient-art';
 export type LandscapeArtwork = { url: string; provider: 'kitsu' | 'nekos' | 'local' };
 
 export const LANDSCAPE_ROTATION_MS = 12_000;
@@ -7,8 +8,8 @@ const retryLifetime = 60_000;
 /** Bundled illustrations keep a useful rotation when a provider has only one
  * suitable cover. They remain decoration, never a title's source artwork. */
 export function localLandscapes(fallback?: string): LandscapeArtwork[] {
-  return [...new Set([fallback, '/design/yomi/hero-torii.webp', '/design/shared/hero-train.webp', '/design/shared/hero-neon.webp'])]
-    .filter((url): url is string => !!url).map(url => ({ url, provider: 'local' }));
+  return [...new Set([fallback, '/design/yomi/hero-torii.webp', '/design/shared/hero-train.webp', '/design/shared/hero-neon.webp']
+    .filter((url):url is string=>!!url).map(localGradientArtwork))].map(url=>({url,provider:'local'}));
 }
 
 export const NEKOS_LANDSCAPE: LandscapeArtwork = {

@@ -19,7 +19,7 @@ export async function verifyBakedArtworkFallbackBrowser({browser,origin,installD
     await page.locator('[data-page="desktop-landing"]').getByRole('button',{name:'Read',exact:true}).first().click();
     await page.waitForFunction(()=>{
       const img=document.querySelector('[data-page="read"] img.tsugi-design-illustration');
-      return img?.complete&&img.naturalWidth>0&&!img.srcset&&getComputedStyle(img).filter==='blur(2px)'&&img.currentSrc.endsWith('/design/yomi/hero-torii.webp');
+      return img?.complete&&img.naturalWidth>0&&!img.srcset&&getComputedStyle(img).filter==='blur(2px)'&&img.currentSrc.endsWith(document.documentElement.dataset.edition==='kai'?'/design/gradients/reader.webp':'/design/yomi/hero-torii.webp');
     });
     assert.ok(failed>0,'optimized file was attempted and failed');
     const rail=page.locator('[data-page="read"] [data-ui="tsugi-desktop-rail"]');

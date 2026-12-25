@@ -1,0 +1,28 @@
+/* Kai AIO's individual page-filter pills need no second glass surface.
+   Only explicitly opted-in rows shed the rail; leave the buttons, shared
+   travelling selection, layout and keyboard handling untouched. */
+:root[data-edition='kai'][data-host='desktop'] body [data-ui='pill-tabs'].tsugi-unframed-page-filters {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+/* The selected marker is translucent, not the upstream opaque white button.
+   Keep the existing theme ink readable on top of it. */
+@media (forced-colors:none) {
+  :root[data-edition='kai'][data-host='desktop'] body .tsugi-unframed-page-filters > button[aria-selected='true'] {
+    color: var(--tsugi-ink) !important;
+  }
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root[data-edition='kai'][data-host='desktop'] body .tsugi-unframed-page-filters > button {
+    transition: color 140ms var(--tsugi-feedback-ease,ease-out),
+      background-color 140ms var(--tsugi-feedback-ease,ease-out),
+      scale var(--tsugi-feedback-release,140ms) var(--tsugi-feedback-ease,ease-out);
+  }
+  :root[data-edition='kai'][data-host='desktop'] body .tsugi-unframed-page-filters > button:active:not(:disabled,:focus-visible) {
+    scale: .96;
+    transition-duration: 140ms,140ms,var(--tsugi-feedback-press,80ms);
+  }
+}

@@ -541,7 +541,7 @@ export async function verifyWatchTasteBrowser({browser,origin,installDesktopFixt
       const heroArt=taste.locator('.tsugi-taste-hero-art img').first();
       await heroArt.evaluate(img=>img.decode());
       assert.equal(await heroArt.evaluate(el=>getComputedStyle(el).filter),'none');
-      assert.equal(await heroArt.evaluate(img=>new URL(img.currentSrc).pathname),'/design/watch/watch-taste-waterfront.webp');
+      assert.equal(await heroArt.evaluate(img=>new URL(img.currentSrc).pathname),await page.locator('html').getAttribute('data-edition')==='kai'?'/design/gradients/appearance.webp':'/design/watch/watch-taste-waterfront.webp');
       assert.ok(await taste.locator('.tsugi-taste-featured-backdrop').evaluate(async el=>{if(!(el instanceof HTMLImageElement))return false;await el.decode();return el.naturalWidth>0;}));
       assert.equal(await taste.getByRole('region',{name:'TSUGI Community',exact:true}).count(),0);
       assert.equal(await taste.getByRole('button',{name:'Open community welcome',exact:true}).count(),0);

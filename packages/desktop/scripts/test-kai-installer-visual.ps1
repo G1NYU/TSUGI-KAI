@@ -53,6 +53,12 @@ public static class KaiSetupVisual {
     [DllImport("user32")] public static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32",EntryPoint="SystemParametersInfoW")] static extern bool SystemParametersInfo(uint action,uint param,[MarshalAs(UnmanagedType.Bool)] out bool value,uint flags);
+    public static bool ClientAreaAnimationEnabled() {
+        bool enabled;
+        return SystemParametersInfo(0x1042,0,out enabled,0) && enabled;
+    }
+
     [DllImport("user32")] public static extern bool PostMessage(IntPtr hwnd,uint msg,IntPtr wp,IntPtr lp);
     static Item Describe(IntPtr hwnd) {
         var cls = new StringBuilder(128);
@@ -116,7 +122,28 @@ public static class KaiSetupVisual {
 function Assert([bool]$Condition,[string]$Message) {
     if (-not $Condition) { throw $Message }
 }
+function Save-InstallerDiagnostic($wizard) {
+    if ([KaiSetupVisual]::GetForegroundWindow() -ne $wizard.Handle) { return }
+    $bounds=[KaiSetupVisual]::Bounds($wizard.Handle)
+    if ($bounds.Width -le 0 -or $bounds.Height -le 0) { return }
+    $raw=[Drawing.Bitmap]::new($bounds.Width,$bounds.Height)
+    try {
+        $graphics=[Drawing.Graphics]::FromImage($raw)
+        try {$graphics.CopyFromScreen($bounds.Left,$bounds.Top,0,0,$raw.Size)} finally {$graphics.Dispose()}
+        if ([KaiSetupVisual]::GetForegroundWindow() -eq $wizard.Handle) {
+            $raw.Save((Join-Path $out 'kai-installer-diagnostic.png'),[Drawing.Imaging.ImageFormat]::Png)
+        }
+    } finally {$raw.Dispose()}
+}
 function Save-InstallerEvidence($wizard,$controls,$percent) {
+    if ([KaiSetupVisual]::GetForegroundWindow() -ne $wizard.Handle) {
+        [void][KaiSetupVisual]::SetForegroundWindow($wizard.Handle)
+        return $false
+    }
+    # Preserve a real visible frame before geometry assertions so a failing
+    # measurement cannot leave the artifact with only a setup log.
+    Save-InstallerDiagnostic $wizard
+
     $caption = @($controls | Where-Object Text -ceq "Installing $percent%")
     $title = @($controls | Where-Object Text -ceq 'Installing')
     $description = @($controls | Where-Object Text -like 'Please wait while Setup installs TSUGI Kai*')
@@ -171,6 +198,34 @@ function Save-InstallerEvidence($wizard,$controls,$percent) {
         $image.Save($diagnostic,[Drawing.Imaging.ImageFormat]::Png)
         function Sample([int]$x,[int]$y) { return $image.GetPixel($x-$window.Left,$y-$window.Top) }
         function NearColor($pixel,[int]$r,[int]$g,[int]$b) { return ([Math]::Abs($pixel.R-$r)+[Math]::Abs($pixel.G-$g)+[Math]::Abs($pixel.B-$b)) -le 15 }
+        # Decode the actual native 8x16 loader at its cell centers, including
+        # exact demo palette. It is decorative; percentage is still measured
+        # from Setup, never inferred from the board.
+        $boardLeft=$trackLeft
+        $boardTop=$status.Bounds.Top-[int][Math]::Round(10*$scale)
+        $palette=@('2E3034','21D3EE','FACC16','A78BFA','4ADE80','F87171','60A5FA','FB923C','F5E7CF','7B7770')
+        function Decode-Board([Drawing.Bitmap]$frame) {
+            $cells=@()
+            for ($row=0;$row -lt 16;$row++) {
+                for ($col=0;$col -lt 8;$col++) {
+                    $x=$boardLeft+[int][Math]::Floor(($col*4+1.5)*$scale)-$window.Left
+                    $y=$boardTop+[int][Math]::Floor(($row*4+1.5)*$scale)-$window.Top
+                    $cell=$frame.GetPixel($x,$y)
+                    $matching=@($palette | Where-Object {
+                        $r=[Convert]::ToInt32($_.Substring(0,2),16);$g=[Convert]::ToInt32($_.Substring(2,2),16);$b=[Convert]::ToInt32($_.Substring(4,2),16)
+                        NearColor $cell $r $g $b
+                    })
+                    if ($matching.Count -eq 0) { return $null }
+                    $cells += $matching[0]
+                }
+            }
+            return $cells
+        }
+        $boardCells=@(Decode-Board $image)
+        Assert ($boardCells.Count -eq 128 -and $null -ne $boardCells[0]) 'Native Tetris grid has an unexpected cell color.'
+        Assert ($status.Bounds.Left-$boardLeft -ge [int][Math]::Round(47*$scale)) 'Tetris board overlaps installation status.'
+        Assert ($boardTop+[int][Math]::Round(63*$scale) -lt $pill.Top) 'Tetris board overlaps measured progress.'
+        if (@($boardCells | Where-Object { $_ -ne '2E3034' }).Count -eq 0) { return $false }
         $trackY=[int](($trackTop+$trackBottom)/2)
         $filled=Sample ($trackLeft+[int]($trackWidth*.10)) $trackY
         $unfilled=Sample ($trackLeft+[int]($trackWidth*.95)) $trackY
@@ -178,6 +233,38 @@ function Save-InstallerEvidence($wizard,$controls,$percent) {
         Assert (NearColor $filled 245 231 207) "Installer still shows the wrong fill material: $filled"
         Assert (NearColor $unfilled 54 61 72) "Installer track material mismatch: $unfilled"
         Assert (NearColor $pillPixel 245 231 207) "Installer pill material mismatch: $pillPixel"
+        $motionEnabled=[KaiSetupVisual]::ClientAreaAnimationEnabled()
+        $secondBoard=$null
+        $motionElapsed=0
+        if ($motionEnabled) {
+            # Poll the actual live Setup window, not a reconstruction; no wait
+            # runs in Setup. Require a second distinct, fully decoded nonempty
+            # frame in the same foreground Installing window within 800ms.
+            $motionClock=[Diagnostics.Stopwatch]::StartNew()
+            while ($motionClock.ElapsedMilliseconds -lt 800) {
+                Start-Sleep -Milliseconds 80
+                if ([KaiSetupVisual]::GetForegroundWindow() -ne $wizard.Handle -or -not [KaiSetupVisual]::IsWindowVisible($stage.Handle)) { return $false }
+                $current=[KaiSetupVisual]::Bounds($wizard.Handle)
+                if ($current.Left -ne $window.Left -or $current.Top -ne $window.Top -or $current.Width -ne $window.Width -or $current.Height -ne $window.Height) { return $false }
+                $motionImage=[Drawing.Bitmap]::new($window.Width,$window.Height)
+                try {
+                    $capture=[Drawing.Graphics]::FromImage($motionImage)
+                    try {$capture.CopyFromScreen($window.Left,$window.Top,0,0,$motionImage.Size)} finally {$capture.Dispose()}
+                    if ([KaiSetupVisual]::GetForegroundWindow() -ne $wizard.Handle -or -not [KaiSetupVisual]::IsWindowVisible($stage.Handle)) { return $false }
+                    $candidate=@(Decode-Board $motionImage)
+                    if ($candidate.Count -ne 128 -or @($candidate | Where-Object { $_ -ne '2E3034' }).Count -eq 0) { continue }
+                    if (($candidate -join ',') -ne ($boardCells -join ',')) {
+                        $secondBoard=$candidate
+                        $motionElapsed=$motionClock.ElapsedMilliseconds
+                        $motionImage.Save((Join-Path $out 'kai-installer-tetris-motion.png'),[Drawing.Imaging.ImageFormat]::Png)
+                        break
+                    }
+                } finally {$motionImage.Dispose()}
+            }
+            Assert ($null -ne $secondBoard) 'Windows motion is enabled, but the live Tetris board did not change in 800ms.'
+        } else {
+            Write-Host 'Windows client-area animation is disabled or unavailable; verified the reduced-motion still board.'
+        }
         $image.Save((Join-Path $out 'kai-installer-actual-installing.png'),[Drawing.Imaging.ImageFormat]::Png)
         $evidence=[ordered]@{
             sourceCommit=$env:GITHUB_SHA
@@ -188,6 +275,7 @@ function Save-InstallerEvidence($wizard,$controls,$percent) {
             status=$status.Bounds; filename=$filename.Bounds; capsule=$pill; stage=$stage.Bounds
             track=@{left=$trackLeft;top=$trackTop;width=$trackWidth;height=$trackBottom-$trackTop}
             fillSample=$filled.ToArgb(); trackSample=$unfilled.ToArgb(); pillSample=$pillPixel.ToArgb()
+            tetris=@{columns=8;rows=16;cellSize=3;gap=1;paletteCells=$boardCells;left=$boardLeft;top=$boardTop;clientAreaAnimationEnabled=$motionEnabled;secondPaletteCells=$secondBoard;motionElapsedMs=$motionElapsed;motionScreenshot=if($motionEnabled){'kai-installer-tetris-motion.png'}else{$null}}
             screenshot='kai-installer-actual-installing.png'
         }
         $evidence | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $out 'INSTALLER-VISUAL-INFO.json') -Encoding utf8
@@ -199,6 +287,9 @@ function Save-InstallerEvidence($wizard,$controls,$percent) {
 $process=$null
 $wizard=$null
 $captured=$false
+$captureFailure=$null
+$primaryFailure=$null
+$cleanupFailure=$null
 try {
     Assert (@([KaiSetupVisual]::Wizards()).Count -eq 0) 'Another installer is already running on the CI desktop.'
     # The existing updater flag only suppresses the post-install application
@@ -214,11 +305,20 @@ try {
         if ($wizards.Count -eq 1) {
             $wizard=$wizards[0]
             $controls=@([KaiSetupVisual]::Children($wizard.Handle))
-            if (-not $captured) {
+            if (-not $captured -and $null -eq $captureFailure) {
                 $active=@($controls | Where-Object Text -match '^Installing (\d+)%$')
                 if ($active.Count -eq 1 -and $active[0].Text -match '^Installing (\d+)%$') {
                     $percent=[int]$Matches[1]
-                    if ($percent -ge 25 -and $percent -le 85) { $captured=Save-InstallerEvidence $wizard $controls $percent }
+                    if ($percent -ge 25 -and $percent -le 85) {
+                        try { $captured=Save-InstallerEvidence $wizard $controls $percent }
+                        catch {
+                            $captureFailure=$_
+                            # Keep driving the real install/Finish flow. Never
+                            # start an uninstaller against a half-written tree.
+                            Write-Warning "Installer visual assertion failed: $($_.Exception.Message)"
+                            ($_ | Out-String) | Set-Content -LiteralPath (Join-Path $out 'INSTALLER-VISUAL-FAILURE.txt') -Encoding utf8
+                        }
+                    }
                 }
             }
             if (([DateTime]::UtcNow-$lastAction).TotalMilliseconds -gt 700) {
@@ -251,21 +351,55 @@ try {
     }
     $process.Refresh()
     Assert ($process.HasExited -and $process.ExitCode -eq 0) 'Actual interactive installer did not complete successfully.'
+    if ($null -ne $captureFailure) { throw $captureFailure }
     Assert $captured 'No real intermediate installer frame was captured; refusing fabricated visual proof.'
     Assert (Test-Path -LiteralPath (Join-Path $target 'current/Tsugi-Kai.exe') -PathType Leaf) 'Interactive Setup did not write the application.'
+} catch {
+    $primaryFailure=if ($null -ne $captureFailure) {$captureFailure} else {$_}
+    ($primaryFailure | Out-String) | Set-Content -LiteralPath (Join-Path $out 'INSTALLER-PRIMARY-FAILURE.txt') -Encoding utf8
+    if ($null -ne $captureFailure -and $_.Exception.Message -ne $captureFailure.Exception.Message) {
+        ($_ | Out-String) | Set-Content -LiteralPath (Join-Path $out 'INSTALLER-TERMINAL-FAILURE.txt') -Encoding utf8
+    }
+    Write-Warning "Installer test failed: $($primaryFailure.Exception.Message)"
 } finally {
-    # Only the single newly started CI wizard/test installation can be stopped.
-    if ($process -and -not $process.HasExited) {
-        if ($wizard -and [KaiSetupVisual]::IsWindowVisible($wizard.Handle)) {
-            Stop-Process -Id $wizard.Pid -ErrorAction SilentlyContinue -Force
+    try {
+        # Capture/assert failures are deferred until the ordinary installer
+        # closes. For a real setup timeout, request close first. Never start
+        # uninstall while either the bootstrap or actual wizard is running.
+        if ($process -and -not $process.HasExited) {
+            if ($wizard -and [KaiSetupVisual]::IsWindowVisible($wizard.Handle)) {
+                Save-InstallerDiagnostic $wizard
+                [void][KaiSetupVisual]::PostMessage($wizard.Handle,0x0010,[IntPtr]::Zero,[IntPtr]::Zero)
+            }
+            if (-not $process.WaitForExit(20000)) {
+                if ($wizard -and [KaiSetupVisual]::IsWindowVisible($wizard.Handle)) {
+                    Stop-Process -Id $wizard.Pid -ErrorAction SilentlyContinue -Force
+                }
+                if (-not $process.WaitForExit(5000)) { Stop-Process -Id $process.Id -ErrorAction SilentlyContinue -Force }
+                Assert ($process.WaitForExit(5000)) 'Controlled installer process did not exit; unsafe to uninstall.'
+            }
         }
-        if (-not $process.WaitForExit(5000)) { Stop-Process -Id $process.Id -ErrorAction SilentlyContinue -Force }
+        if ($wizard -and [KaiSetupVisual]::IsWindowVisible($wizard.Handle)) {
+            throw 'Controlled installer wizard is still alive; unsafe to uninstall.'
+        }
+        # The partially created uninstaller is not trustworthy until setup
+        # registered the new install. If no registration exists, remove only
+        # the known isolated test target; otherwise demand successful uninstall.
+        if ((Test-Path $registry) -or (Test-Path $otherRegistry)) {
+            $uninstaller=@(Get-ChildItem -LiteralPath $target -Filter 'unins*.exe' -File -ErrorAction SilentlyContinue)
+            Assert ($uninstaller.Count -eq 1) 'Interactive test registered an install but no unique uninstaller was found.'
+            $uninstallLog=Join-Path $out 'interactive-uninstall.log'
+            $uninstallArgs='/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="' + $uninstallLog + '"'
+            $result=Start-Process -FilePath $uninstaller[0].FullName -ArgumentList $uninstallArgs -PassThru -Wait
+            Assert ($result.ExitCode -eq 0) "Interactive test uninstaller failed, exit $($result.ExitCode)."
+        }
+        Assert (-not (Test-Path $registry) -and -not (Test-Path $otherRegistry)) 'Interactive installer test left an installation registered.'
+        if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+    } catch {
+        $cleanupFailure=$_
+        ($_ | Out-String) | Set-Content -LiteralPath (Join-Path $out 'INSTALLER-CLEANUP-FAILURE.txt') -Encoding utf8
+        Write-Warning "Installer cleanup failed: $($_.Exception.Message)"
     }
-    $uninstaller=@(Get-ChildItem -LiteralPath $target -Filter 'unins*.exe' -File -ErrorAction SilentlyContinue)
-    if ($uninstaller.Count -eq 1) {
-        $result=Start-Process -FilePath $uninstaller[0].FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
-        if ($result.ExitCode -ne 0) { throw 'Interactive test uninstaller failed.' }
-    }
-    if ((Test-Path $registry) -or (Test-Path $otherRegistry)) { throw 'Interactive installer test left an installation registered.' }
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
 }
+if ($null -ne $primaryFailure) { throw $primaryFailure }
+if ($null -ne $cleanupFailure) { throw $cleanupFailure }

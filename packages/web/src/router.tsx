@@ -30,7 +30,7 @@ import { openPlayback } from './lib/playback/session';
 import { endNowPlaying } from './lib/playback/now-playing';
 import { TrailerPage } from './app/trailer/page';
 import { Button } from '@aiostreams/ui/button';
-import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
+import { LuffyError } from '@/components/desktop-error';
 import { SettingsPage } from './app/settings/page';
 
 declare module '@tanstack/react-router' {

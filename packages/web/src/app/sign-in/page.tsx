@@ -4,12 +4,17 @@ import { Trans } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, LayoutGroup, motion, useAnimate } from 'motion/react';
 import { BiLockAlt } from 'react-icons/bi';
+import { FiUserPlus, FiZap, FiServer } from 'react-icons/fi';
+import { TsugiMediaIcon } from '@/components/tsugi-brand';
 import { Button } from '@aiostreams/ui/button';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { PasswordInput } from '@aiostreams/ui/password-input';
 import { cn } from '@aiostreams/ui/core/styling';
 import { LoadingOverlay, LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { UserAvatar } from '@/components/user-avatar';
+import { GlassDock } from '@/components/hub-dock';
+import { CachedImage } from '@/components/cached-image';
+import { kaiEdition } from '@/lib/edition';
 import { BrandLogo } from '@/components/brand-logo';
 import { deskOceanStyle } from '@/components/shell/ocean-desk';
 import { StreamingMasthead } from '@/components/shell/streaming-masthead';
@@ -150,12 +155,15 @@ export function Screen({
   );
 }
 
-export type SignInLink = { label: string; onClick: () => void };
+type ProfileDockAction='other-profile'|'quick-connect'|'change-server'|'manage-servers'|'music'|'read';
+export type SignInLink = { label: string; onClick: () => void; dockAction?:ProfileDockAction };
+const profileDockIcons:Record<ProfileDockAction,React.ReactNode>={'other-profile':<FiUserPlus/>, 'quick-connect':<FiZap/>, 'change-server':<FiServer/>, 'manage-servers':<FiServer/>,music:<TsugiMediaIcon area="music"/>,read:<TsugiMediaIcon area="read"/>};
 
 /** The ways off a sign-in screen. */
-export function LinkRow({ links }: { links: (SignInLink | false | null)[] }) {
+export function LinkRow({ links, profileDock=false }: { links: (SignInLink | false | null)[]; profileDock?:boolean }) {
   const shown = links.filter((l): l is SignInLink => !!l);
   if (!shown.length) return null;
+  if(profileDock&&shown.every(link=>link.dockAction))return <div data-ui="sign-in-links" className="tsugi-profile-action-dock"><GlassDock actions entries={shown.map(link=>({id:link.dockAction!,label:link.label,icon:profileDockIcons[link.dockAction!],open:link.onClick}))}/></div>;
   return (
     <div
       data-ui="sign-in-links"
@@ -564,7 +572,7 @@ export function SignInScreen({
     ? null
     : (chosen ?? (personal && users.length === 1 ? users[0] : null));
   const quickConnectLinks: SignInLink[] = quickConnectEnabled.data
-    ? [{ label: t`Quick Connect`, onClick: () => setQuickConnect(true) }]
+    ? [{ label: t`Quick Connect`, dockAction:'quick-connect', onClick: () => setQuickConnect(true) }]
     : [];
 
   if (users.length && !user && !typing) {
@@ -582,7 +590,7 @@ export function SignInScreen({
         links={[
           ...(personal
             ? []
-            : [{ label: t`Other profile`, onClick: () => setTyping(true) }]),
+            : [{ label: t`Other profile`, dockAction:'other-profile' as const, onClick: () => setTyping(true) }]),
           ...quickConnectLinks,
         ]}
         onChangeServer={onChangeServer}
@@ -737,6 +745,35 @@ export interface ServerTile {
   state: 'signed-out' | 'unreachable';
 }
 
+/** A reveal card is presentational; the existing native button remains
+ * the sole profile selection target and missing imagery uses the gradient. */
+const profileTone=(identity:string)=>Array.from(identity).reduce((hash,c)=>(hash*31+c.charCodeAt(0))>>>0,0)%4;
+/** Keep the first four visible cards distinguishable even if their stable
+ * identity hashes collide. Additional profiles cycle the same palette. */
+function profileTones(identities: string[]) {
+  const used=new Set<number>();
+  return new Map(identities.map(identity=>{
+    if(used.size===4)used.clear();
+    let tone=profileTone(identity);
+    while(used.has(tone))tone=(tone+1)%4;
+    used.add(tone);
+    return [identity,tone] as const;
+  }));
+}
+function ProfileRevealContent({title,subtitle,image,locked}:{title:string|null|undefined;subtitle?:React.ReactNode;image?:string|null;locked?:boolean}) {
+  const [failed,setFailed]=React.useState(false);
+  React.useEffect(()=>setFailed(false),[image]);
+  return <>
+    {image&&!failed&&<CachedImage className="tsugi-profile-card-image" src={image} alt="" draggable={false} onError={()=>setFailed(true)}/>}
+    <span className="tsugi-profile-card-shade" aria-hidden="true"/>
+    {locked&&<span className="tsugi-profile-card-lock"><BiLockAlt aria-label={t`Has a PIN`}/></span>}
+    <span className="tsugi-profile-card-copy">
+      {subtitle&&<span className="tsugi-profile-card-subtitle" data-ui="user-picker-server">{subtitle}</span>}
+      <span className="tsugi-profile-card-title">{title}</span>
+    </span>
+  </>;
+}
+
 export function UserPicker({
   users,
   servers = [],
@@ -755,6 +792,10 @@ export function UserPicker({
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const mixed = users.some((u) => u.server) || servers.length > 0;
+  const kaiPicker=kaiEdition&&currentHost().name==='desktop';
+  const tones=kaiPicker?profileTones([...users.map(pickerKey),...servers.map(({server})=>server.base)]):undefined;
+  const pickerServer=useServerInfo();
+  const area=useDesktopArea();
   // A lone user that needs a secret opens straight on its prompt.
   const [asking, setAsking] = React.useState<PickerUser | null>(
     users.length === 1 && users[0].needs && !mixed ? users[0] : null
@@ -782,7 +823,7 @@ export function UserPicker({
   };
 
   return (
-    <Screen name="user-picker">
+    <Screen name="user-picker" className={kaiPicker&&!asking?"tsugi-profile-reveal-panel":undefined}>
       {/* Takes the column's spacing, which a popped-out view would carry along. */}
       <div>
         <LayoutGroup>
@@ -812,7 +853,8 @@ export function UserPicker({
                 </motion.h1>
                 <motion.div
                   data-ui="user-picker"
-                  className="flex flex-wrap justify-center gap-6"
+                  data-profile-cards={kaiPicker||undefined}
+                  className={cn("flex flex-wrap justify-center gap-6",kaiPicker&&"tsugi-profile-card-grid")}
                   initial="hidden"
                   animate="shown"
                   variants={{
@@ -832,14 +874,17 @@ export function UserPicker({
                         type="button"
                         disabled={!!busy}
                         onClick={() => choose(u)}
-                        variants={TILE}
-                        transition={SPRING}
-                        whileTap={busy ? undefined : { scale: 0.96 }}
+                        variants={kaiPicker?undefined:TILE}
+                        transition={kaiPicker?undefined:SPRING}
+                        whileTap={kaiPicker||busy ? undefined : { scale: 0.96 }}
                         data-ui="user-picker-user"
                         data-focus="own"
-                        className="group/user flex w-28 flex-col items-center sm:w-32"
+                        className={cn("group/user flex w-28 flex-col items-center sm:w-32",kaiPicker&&"tsugi-profile-reveal-card")}
+                        data-profile-tone={tones?.get(key)}
+                        aria-label={kaiPicker?(mixed?[u.user.Name,u.server?.name].filter(Boolean).join(" "):u.user.Name??undefined):undefined}
+                        aria-description={kaiPicker&&(u.needs==='pin'||u.needs==='password-pin')?t`Has a PIN`:undefined}
                       >
-                        <span
+                        {kaiPicker?<ProfileRevealContent title={u.user.Name} subtitle={u.server?.name??pickerServer.name} image={u.avatar} locked={u.needs==='pin'||u.needs==='password-pin'}/>: <span
                           className={cn(
                             'flex w-full flex-col items-center gap-3 transition-opacity',
                             busy && busy !== key && 'opacity-40'
@@ -876,7 +921,7 @@ export function UserPicker({
                               </span>
                             )}
                           </span>
-                        </span>
+                        </span>}
                       </motion.button>
                     );
                   })}
@@ -886,12 +931,14 @@ export function UserPicker({
                       type="button"
                       disabled={!!busy}
                       onClick={() => onOpenServer?.(server)}
-                      variants={TILE}
-                      transition={SPRING}
+                      variants={kaiPicker?undefined:TILE}
+                      transition={kaiPicker?undefined:SPRING}
                       data-ui="user-picker-server-tile"
                       data-focus="own"
-                      className="group/user flex w-28 flex-col items-center gap-3 sm:w-32"
+                      className={cn("group/user flex w-28 flex-col items-center gap-3 sm:w-32",kaiPicker&&"tsugi-profile-reveal-card")}
+                      data-profile-tone={tones?.get(server.base)}
                     >
+                      {kaiPicker?<ProfileRevealContent title={server.name} image={server.logo} subtitle={state==='signed-out'?<Trans>Sign in</Trans>:<Trans>Can’t reach</Trans>}/>:<>
                       <span
                         data-focus-frame
                         className="rounded-full transition-transform group-focus-visible/user:scale-110"
@@ -913,18 +960,22 @@ export function UserPicker({
                             <Trans>Can’t reach</Trans>
                           )}
                         </span>
-                      </span>
+                      </span></>}
                     </motion.button>
                   ))}
                 </motion.div>
                 <ErrorLine error={error} />
                 <LinkRow
+                  profileDock={kaiPicker}
                   links={[
                     ...links,
                     !!onChangeServer && {
                       label: t`Change server`,
+                      dockAction:'change-server',
                       onClick: onChangeServer,
                     },
+                    kaiPicker && !!area && {label:t`Music`,dockAction:'music',onClick:area.openMusic},
+                    kaiPicker && !!area?.openRead && {label:t`Reader`,dockAction:'read',onClick:area.openRead},
                   ]}
                 />
               </motion.div>

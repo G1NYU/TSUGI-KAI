@@ -1,3 +1,4 @@
+import { localGradientArtwork } from '@/components/local-gradient-art';
 import { ActionMorph } from '@/components/action-morph';
 import { SelectionGlide } from '@/components/shell/selection-glide';
 import { discordShareActions } from '@/components/media/discord-share';
@@ -166,7 +167,7 @@ export function StoriesHub({state, history, saved, pending, failed, historyFaile
   return <div className="tsugi-stories-hub" data-story-view={view}>
     {parts&&<StoryPartsDialog key={parts.id} story={parts} loaded={[...state.rows,...saved,...history]}
       onClose={()=>setParts(null)} onPlay={onPlay} onPlayUpload={play}/>}
-    <div className="tsugi-story-stage" data-ui={view==='overview'?'story-overview-hero':undefined} style={view==='overview'?{'--story-overview-art':'url(/design/stories/night-train.webp)'} as React.CSSProperties:undefined}>
+    <div className="tsugi-story-stage" data-ui={view==='overview'?'story-overview-hero':undefined} style={view==='overview'?{'--story-overview-art':`url(${localGradientArtwork('/design/stories/night-train.webp')})`} as React.CSSProperties:undefined}>
     <header className="tsugi-reading-header tsugi-story-top">
       <div className="tsugi-story-heading"><h1><Trans id="AI Slop Stories">AI Slop Stories</Trans></h1></div>
       <nav className="tsugi-story-tabs" data-selection-glide="border" aria-label={t({ id: 'Story sections', message: 'Story sections' })}>{tabs.map(tab=><button type="button" key={tab.id} aria-current={view===tab.id?'page':undefined} disabled={disabled} onClick={()=>navigate(tab.id)}>{tab.label}</button>)}<button type="button" data-glide-action="" disabled={disabled} onClick={onOpenSettings}><Trans id="Settings">Settings</Trans></button><SelectionGlide kind="border" selection={view} keyboard/></nav>

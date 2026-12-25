@@ -16,7 +16,8 @@ import {
   LuShuffle,
   LuTrash2,
 } from 'react-icons/lu';
-import { Button, IconButton } from '@aiostreams/ui/button';
+import { Button, CloseButton, IconButton } from '@aiostreams/ui/button';
+import './playlist-drawer.css';
 import { Drawer } from '@aiostreams/ui/drawer';
 import { DropdownMenu, DropdownMenuItem } from '@aiostreams/ui/dropdown-menu';
 import { Modal } from '@aiostreams/ui/modal';
@@ -29,6 +30,7 @@ import {
 } from '@aiostreams/ui/shared/confirmation-dialog';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useSession } from '@/lib/jellyfin/session';
+import { kaiEdition } from '@/lib/edition';
 import { mergeRows, useNextUp, useResume } from '@/lib/jellyfin/queries';
 import {
   inPlayOrder,
@@ -165,8 +167,9 @@ export function PlaylistSheet({
       headerClass="sr-only"
       side="right"
       size="md"
-      contentClass="flex flex-col gap-0 overflow-hidden p-0"
-      closeClass="end-2 top-[calc(0.75rem+env(safe-area-inset-top))]"
+      contentClass={cn("flex flex-col gap-0 overflow-hidden p-0",kaiEdition&&"tsugi-aio-playlists-drawer")}
+      closeButton={kaiEdition?<CloseButton aria-label={t`Close`}/>:undefined}
+      closeClass={kaiEdition?"tsugi-playlists-close":"end-2 top-[calc(0.75rem+env(safe-area-inset-top))]"}
     >
       {shown ? (
         <PlaylistView
@@ -202,7 +205,7 @@ function Header({
   return (
     <div
       data-ui="playlists-header"
-      className="flex items-center gap-2 px-4 pb-3 pe-12 pt-[calc(0.75rem+env(safe-area-inset-top))]"
+      className="tsugi-playlists-header flex items-center gap-2 px-4 pb-3 pe-12 pt-[calc(0.75rem+env(safe-area-inset-top))]"
     >
       {onBack && (
         <IconButton
@@ -216,7 +219,7 @@ function Header({
         />
       )}
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[--muted]">
+        <p className="tsugi-playlists-kicker text-xs font-semibold uppercase tracking-wider text-[--muted]">
           {kicker}
         </p>
         {title && <p className="truncate font-semibold">{title}</p>}
@@ -283,6 +286,7 @@ function NameForm({
           value={name}
           onValueChange={setName}
           placeholder={placeholder}
+          aria-label={placeholder}
           maxLength={NAME_LENGTH}
           autoFocus={!!onCancel}
           className="rounded-full"
@@ -329,7 +333,7 @@ function PlaylistIndex({
   return (
     <>
       <Header kicker={t`Playlists`} />
-      <div className="px-4 py-3">
+      <div className="tsugi-playlists-index-create px-4 py-3">
         <NameForm
           placeholder={t`New playlist`}
           action={t`Create`}
@@ -343,15 +347,15 @@ function PlaylistIndex({
           ref={box}
           data-ui="playlists-list"
           data-nav-group
-          className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+          className="tsugi-playlists-index-list min-h-0 flex-1 space-y-1 overflow-y-auto p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
         >
           {playlists.isError && !list.length && (
-            <p className="py-6 text-center text-sm text-[--muted]">
+            <p data-ui="playlists-error" className="tsugi-playlists-empty py-6 text-center text-sm text-[--muted]">
               <Trans>Could not load the playlists.</Trans>
             </p>
           )}
           {playlists.isSuccess && !list.length && (
-            <p className="px-2 py-6 text-center text-sm text-[--muted]">
+            <p data-ui="playlists-empty" className="tsugi-playlists-empty px-2 py-6 text-center text-sm text-[--muted]">
               <Trans>
                 No playlists yet. Make one here, or add a title to one from its
                 menu.

@@ -187,7 +187,7 @@ export async function verifyHomeBackgroundBrowser({ browser, origin, installDesk
           await waitWallpaper('custom');
           await page.evaluate(()=>document.fonts.ready);
           const label=home.locator('.tsugi-hub-dock-button[data-world=video] .tsugi-hub-dock-label');
-          assert.equal(await label.textContent(),text);
+          assert.equal(await label.textContent(),process.env.TSUGI_EDITION==='kai'?'AIOStreams':text);
           for (const button of await home.locator('.tsugi-hub-dock-button').all()) {
             await button.focus();
             await button.and(home.locator('[data-preview="true"]')).waitFor();

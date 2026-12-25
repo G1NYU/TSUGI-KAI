@@ -61,7 +61,7 @@ export function useHomeResumeLibrary(enabled:boolean,profileId?:number){
       for(const row of rows){
         if(row.target.kind!=='book')continue;
         const id=row.target.id,book=value.find(item=>item.id===id);
-        if(book)art.set(resumeKey(row.target),{url:bookCoverUrl(book.metadata),cover:book.cover instanceof Blob?book.cover:undefined});
+        if(book)art.set(resumeKey(row.target),book.customCover instanceof Blob?{cover:book.customCover}:{url:bookCoverUrl(book.metadata),cover:book.cover instanceof Blob?book.cover:undefined});
       }
       setBooks({status:'ready',rows,art});
     }).catch(()=>{if(active)setBooks({status:'error',rows:[]});});

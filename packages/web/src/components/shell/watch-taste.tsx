@@ -1,3 +1,4 @@
+import { localGradientArtwork } from '@/components/local-gradient-art';
 import { MorphingText } from '@/components/morphing-text';
 import { ActionMorph } from '@/components/action-morph';
 import React from 'react';
@@ -411,7 +412,7 @@ export function WatchTaste({ serverSource, profileId, active, hidden, busy, head
   return <section className="tsugi-taste tsugi-taste-desk" data-ui="watch-taste" aria-labelledby={headingId} hidden={hidden} inert={hidden}>
     <section className="tsugi-taste-hero" aria-label={t`Daily watch journal`} data-has-feature={!!featured||undefined} data-taste-bleed={!!masthead||undefined}>
       {featured && <div className="tsugi-taste-hero-art" aria-hidden="true">
-        <img src="/design/watch/watch-taste-waterfront.webp" alt="" draggable={false}/>
+        <img src={localGradientArtwork("/design/watch/watch-taste-waterfront.webp")} alt="" draggable={false}/>
         {!!featuredArt.length && <Artwork key={featured?.key} src={featuredArt} alt="" eager highPriority className="tsugi-taste-featured-backdrop"/>}
       </div>}
       {masthead && <header className="tsugi-taste-hero-masthead">

@@ -251,7 +251,10 @@
     max-inline-size:100%;
   }
 }
-.rd-inspector .rd-book-setting-panel label > input[type='range'] { inline-size:32%; min-inline-size:0; }
+.rd-inspector .rd-book-setting-panel > label:has(> .tsugi-expressive-slider) {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;}
+.rd-inspector .rd-book-setting-panel > label:has(> .tsugi-expressive-slider) > span:first-child {grid-column:1;grid-row:1;min-width:0;}
+.rd-inspector .rd-book-setting-panel > label:has(> .tsugi-expressive-slider) > .tsugi-book-value {grid-column:2;grid-row:1;}
+.rd-inspector .rd-book-setting-panel label > .tsugi-expressive-slider {grid-column:1/-1;grid-row:2;inline-size:100%;min-inline-size:0;}
 .rd-inspector .rd-book-setting-panel label > .tsugi-book-value { text-align:end; }
 .rd-inspector .rd-book-setting-panel :is(.rd-book-type-preview,.rd-book-swatches) { margin-block-end:8px; }
 :root[data-host='desktop'] .tsugi-reader-desk .rd-inspector .rd-settings-bottom button { min-block-size:36px; }

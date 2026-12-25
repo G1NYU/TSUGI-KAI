@@ -1,7 +1,8 @@
 import React from 'react';
+import './_components/detail-hero-readability.css';
 import { kaiEdition } from '@/lib/edition';
 import { t } from '@lingui/core/macro';
-import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
+import { LuffyError } from '@/components/desktop-error';
 import { useSession } from '@/lib/jellyfin/session';
 import { useItem, useShowAhead } from '@/lib/jellyfin/queries';
 import { cn } from '@aiostreams/ui/core/styling';

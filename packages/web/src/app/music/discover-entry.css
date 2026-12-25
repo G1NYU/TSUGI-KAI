@@ -314,3 +314,84 @@
     position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;
   }
 }
+
+/* Setup is a single purposeful listening workspace, not a catalogue with all
+   its shelves missing. Only the disconnected, idle state uses this geometry. */
+.oto-discover-editorial[data-start-state=true] {
+  --discover-hero-height:clamp(420px,calc(100dvh - 140px),850px);
+  --discover-hero-padding:68px;
+  --discover-footer-inset:32px;
+  margin-block-end:0;
+  overflow:visible;
+}
+.oto-discover-editorial[data-start-state=true] .oto-discover-hero-copy {
+  align-self:center;
+  justify-self:center;
+  width:100%;
+  max-width:790px;
+  container:discover-start / inline-size;
+}
+.oto-discover-editorial[data-start-state=true] h2 {
+  display:block;
+  overflow:visible;
+  text-wrap:balance;
+}
+.oto-discover-start-actions {
+  display:grid;
+  gap:12px;
+  margin-block-start:24px;
+}
+.oto-discover-start-row {
+  display:grid;
+  grid-template-columns:24px minmax(0,1fr) minmax(0,220px);
+  align-items:center;
+  gap:16px;
+  min-height:96px;
+  padding:12px 0;
+}
+.oto-discover-start-row>svg {
+  width:24px;height:24px;color:var(--tsugi-muted);
+}
+.oto-discover-start-copy {min-width:0;}
+:root[data-host='desktop'] .tsugi-oto .oto-discover-start-copy h3,
+.oto-discover-start-copy h3 {
+  font:650 16px/1.35 var(--tsugi-font);
+  letter-spacing:normal;
+  margin:0 0 6px;
+}
+.oto-discover-start-copy p {
+  color:var(--tsugi-muted);
+  font:400 14px/1.55 var(--tsugi-font);
+  max-width:48ch;
+  overflow-wrap:anywhere;
+}
+.oto-discover-start-row .oto-discover-hero-actions {margin:0;justify-content:flex-end}
+.oto-discover-start-row .oto-discover-hero-actions button {
+  justify-content:center;
+  text-align:center;
+  line-height:1.35;
+  white-space:normal;
+  width:100%;
+  max-width:100%;
+}
+@container discover-start (max-width:560px) {
+  .oto-discover-start-row {
+    grid-template-columns:24px minmax(0,1fr);
+    gap:10px 12px;
+    align-items:start;
+    padding:4px 0;
+  }
+  .oto-discover-start-row .oto-discover-hero-actions {
+    grid-column:2;
+    justify-content:flex-start;
+  }
+  .oto-discover-start-row .oto-discover-hero-actions button {width:min(100%,220px)}
+}
+@media(max-width:520px) {
+  .oto-discover-editorial[data-start-state=true] {
+    --discover-hero-height:0px;
+    --discover-hero-padding:82px;
+    --discover-footer-inset:28px;
+  }
+  .oto-discover-start-actions {margin-block-start:18px;gap:12px;}
+}

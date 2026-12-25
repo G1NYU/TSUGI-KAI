@@ -1,0 +1,56 @@
+/* One gutter and control height for the existing streaming playlist drawer.
+   The player uses the same component, so index and detail share the header. */
+.tsugi-aio-playlists-drawer {
+  --playlist-gutter:20px;
+  --playlist-control:44px;
+  --playlist-top:calc(12px + env(safe-area-inset-top));
+}
+.tsugi-aio-playlists-drawer .tsugi-playlists-header {
+  flex:none;
+  min-height:calc(var(--playlist-top) + var(--playlist-control));
+  padding-block:var(--playlist-top) 0;
+  padding-inline:var(--playlist-gutter) calc(var(--playlist-gutter) + var(--playlist-control) + 12px);
+  align-items:center;
+  box-sizing:border-box;
+}
+.tsugi-aio-playlists-drawer .tsugi-playlists-kicker {
+  font-size:13px;
+  line-height:1.35;
+}
+.tsugi-aio-playlists-drawer .tsugi-playlists-close {
+  inset-block-start:var(--playlist-top);
+  inset-inline-end:var(--playlist-gutter);
+  width:var(--playlist-control);
+  min-width:var(--playlist-control);
+  height:var(--playlist-control);
+  min-height:var(--playlist-control);
+  margin:0;
+}
+.tsugi-aio-playlists-drawer :is(.tsugi-playlists-index-create,[data-ui='playlist-actions']) {
+  flex:none;
+  padding:12px var(--playlist-gutter) 0;
+}
+.tsugi-aio-playlists-drawer [data-ui='playlist-name-form'] {
+  align-items:stretch;
+  gap:8px;
+}
+.tsugi-aio-playlists-drawer [data-ui='playlist-name-form'] :is(input,button) {
+  height:var(--playlist-control);
+  min-height:var(--playlist-control);
+  box-sizing:border-box;
+}
+.tsugi-aio-playlists-drawer [data-ui='playlist-name-form'] input {
+  min-width:0;
+}
+.tsugi-aio-playlists-drawer .tsugi-playlists-index-list {
+  padding:16px calc(var(--playlist-gutter) - 8px) calc(12px + env(safe-area-inset-bottom));
+}
+.tsugi-aio-playlists-drawer .tsugi-playlists-empty {
+  padding:0 8px;
+  text-align:start;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+@media (max-width:480px) {
+  .tsugi-aio-playlists-drawer { --playlist-gutter:16px; }
+}

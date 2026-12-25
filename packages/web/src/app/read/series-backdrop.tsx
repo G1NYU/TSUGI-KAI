@@ -1,3 +1,4 @@
+import { localGradientBackdrop } from '@/components/local-gradient-art';
 import React from 'react';
 import { Trans } from '@lingui/react/macro';
 import { useExternalArtworkEnabled, setExternalArtworkEnabled } from '@/components/landscape-decoration';
@@ -36,7 +37,7 @@ export function SeriesBackdrop({identity,cover,active,featured=false,lookup=look
   const providerName=selected?.provider==='mangabaka'?<Trans id="MangaBaka">MangaBaka</Trans>:selected?.provider==='anilist'?<Trans>AniList</Trans>:selected?.provider==='kitsu'?<Trans>Kitsu</Trans>:selected?.provider==='mal'?<Trans>MyAnimeList</Trans>:selected?.provider==='open-library'?<Trans>Open Library</Trans>:selected?.provider==='custom'?<Trans id="Custom cover">Custom cover</Trans>:selected?.provider==='catalogue'?<Trans id="Library cover">Library cover</Trans>:<Trans id="Source cover">Source cover</Trans>;
   return <>
     <div className={'tsugi-hero-artwork yomi-series-backdrop'+(featured?' tsugi-spotlight-backdrop':'')} aria-hidden="true" data-ui="series-backdrop"
-      data-artwork-provider={loaded?selected?.provider:'local'} data-artwork-kind={loaded?selected?.kind:'fallback'}>
+      data-artwork-provider={loaded?selected?.provider:'local'} data-artwork-kind={loaded?selected?.kind:'fallback'} style={!loaded?localGradientBackdrop('/design/yomi/hero-torii.webp'):undefined}>
       {selected&&<img key={selected.url} className="yomi-series-matched-art" src={selected.url} alt="" referrerPolicy="no-referrer"
         data-artwork-kind={selected.kind} style={{opacity:loaded?1:0}} onError={reject} onLoad={event=>{
           const {naturalWidth:w,naturalHeight:h}=event.currentTarget;

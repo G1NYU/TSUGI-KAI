@@ -20,6 +20,7 @@ import { TsugiReleaseShortcut } from '@/components/shell/tsugi-release-settings'
 import { HomeMediaDesk } from './home-media-desk';
 import { HomePointerLight } from './home-pointer-light';
 import { HomePointerGlow } from './home-pointer-glow';
+import { localGradientArtwork } from '@/components/local-gradient-art';
 import { useHomeResumeLibrary } from './home-resume-library';
 import { shellDownloads } from '@/lib/hosts/shell/downloads';
 
@@ -134,7 +135,7 @@ export function DesktopLandingPage({ openVideo, openWatch, openMusic, openRead, 
             <button type="button" className="secondary" onClick={()=>{explore();requestAnimationFrame(()=>hubsNav.current?.querySelector('button')?.focus());}}><Trans>Explore first</Trans></button></div></div>
       </section>:<HomeMediaDesk still={preferences.stillArtwork} library={library} onMovies={enterMovies} onOpen={desktopArea?.openResume} onUpNext={openUpNext}/>}
       {(welcome||!compact)&&dock}
-      {!welcome&&openVault&&<section className="vault tsugi-world-discovery" style={{'--vault':"url('/design/launch/vault-archive.webp')"} as React.CSSProperties} aria-labelledby="home-vault-title">
+      {!welcome&&openVault&&<section className="vault tsugi-world-discovery" style={{'--vault':`url('${localGradientArtwork('/design/launch/vault-archive.webp')}')`} as React.CSSProperties} aria-labelledby="home-vault-title">
         <div className="vault-copy"><span className="hub-icon"><TsugiMediaIcon area="vault" aria-hidden/></span><div><h2 id="home-vault-title"><Trans>Vault downloads</Trans></h2>
           <p>{downloadCount?<Plural value={downloadCount} one="# file saved locally. Open your download queue." other="# files saved locally. Open your download queue."/>:<Trans>Open your download queue and local files.</Trans>}</p></div></div>
         <button type="button" className="secondary" data-surface-finish="glass-pill" onClick={()=>enter(openVault)}><Trans>Manage downloads</Trans><FiArrowRight aria-hidden/></button>

@@ -1,3 +1,4 @@
+import { NativeSettingsSlider } from '@aiostreams/ui/slider';
 import { BeuiNavigation } from '@/components/beui/navigation';
 import { SelectionGlide } from '@/components/shell/selection-glide';
 import { ProviderRating } from '@/components/provider-mark';
@@ -60,7 +61,7 @@ function FeaturedBlurControl({blur,defaultRadius,settings=false,onChange}:{blur:
   const automatic=blur==='automatic';
   const radius=automatic?defaultRadius:blur;
   return <div className="tsugi-anime-feature-blur">
-    <input type="range" min={0} max={MAX_FEATURE_BLUR} step={1} value={radius}
+    <NativeSettingsSlider tooltip={false} min={0} max={MAX_FEATURE_BLUR} step={1} value={radius}
       aria-label={settings?t`Featured background blur`:t`Background blur`}
       aria-valuetext={automatic?t`Automatic: ${radius} px`:t`${radius} px`}
       onChange={event=>onChange(event.currentTarget.valueAsNumber)}/>

@@ -48,7 +48,7 @@ export async function verifyReaderCategoryCardBrowser({ browser, origin, install
     const wide = await layout(category);
     assert.match(wide.family, /Outfit/);
     assert.ok(wide.size >= 44 && wide.weight >= 700 && wide.centerError < 1.5 && wide.insideCard);
-    assert.equal(await category.locator('img.yomi-category-art').getAttribute('src'), '/design/shared/hero-neon.webp');
+    assert.equal(await category.locator('img.yomi-category-art').getAttribute('src'), await page.locator('html').getAttribute('data-edition')==='kai'?'/design/gradients/browse.webp':'/design/shared/hero-neon.webp');
     assert.doesNotMatch(await hero.evaluate(node => getComputedStyle(node).fontFamily), /Outfit/, 'only category cards switch type');
     if (screenshotDir) await category.screenshot({ path: join(screenshotDir, 'reader-category-card-wide.png'), animations: 'disabled' });
 
