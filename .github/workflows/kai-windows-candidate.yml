@@ -34,8 +34,25 @@ jobs:
           git diff --exit-code HEAD^ HEAD
           test "$(find .github/workflows -maxdepth 1 -type f | wc -l)" -eq 1
 
-  web:
+  installer-compile:
     needs: gate
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Compile the complete installer script before expensive builds
+        run: |
+          $compiler = Join-Path $env:RUNNER_TEMP 'kai-inno'
+          ./packages/desktop/scripts/prepare-kai-inno.ps1 -Destination $compiler
+          ./packages/desktop/scripts/test-kai-installer-compile.ps1 -Compiler (Join-Path $compiler 'ISCC.exe') -Version $env:KAI_VERSION
+
+  web:
+    needs: [gate, installer-compile]
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -114,7 +131,7 @@ jobs:
           retention-days: 7
 
   media-tools:
-    needs: gate
+    needs: [gate, installer-compile]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -241,7 +258,7 @@ jobs:
           retention-days: 7
 
   package:
-    needs: [gate, web, native]
+    needs: [gate, installer-compile, web, native]
     runs-on: windows-latest
     timeout-minutes: 65
     defaults:
@@ -274,11 +291,7 @@ jobs:
           $zip = [IO.Path]::GetFullPath('Tsugi-Kai-windows-x64.zip')
           [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path stage).Path, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
           $compiler = Join-Path $env:RUNNER_TEMP 'kai-inno'
-          $installer = "$compiler.exe"
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $installer
-          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') { throw 'Inno compiler checksum mismatch' }
-          $bootstrap = Start-Process -FilePath $installer -ArgumentList ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + $compiler + '"') -WindowStyle Hidden -Wait -PassThru
-          if ($bootstrap.ExitCode -ne 0) { throw 'Inno installation failed' }
+          ./packages/desktop/scripts/prepare-kai-inno.ps1 -Destination $compiler
           ./packages/desktop/scripts/build-tsugi-installer.ps1 -PortableZip $zip -OutputDir installer-output -Compiler (Join-Path $compiler 'ISCC.exe') -Version $env:KAI_VERSION
           $setup = 'installer-output/Tsugi-Kai-windows-x64-setup.exe'
           ./packages/desktop/scripts/test-kai-installer-visual.ps1 -Installer $setup -EvidenceDir kai-installer-visual-evidence

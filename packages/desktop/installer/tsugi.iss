@@ -247,18 +247,17 @@ end;
 
 { Win32 timer follows the pinned Inno Setup 6.7.4 Examples/CodeDll.iss
   Longword ABI (the compiler targets 32-bit Setup, even in x64 install mode).
-  It runs only
-  while interactive Setup is on Installing. No sleep, download or game logic
+  It runs only while interactive Setup is on Installing. No sleep, download or game logic
   executes in the native UI thread. }
 function SetSetupTimer(Window, ID, Interval, Callback: Longword): Longword;
   external 'SetTimer@user32.dll stdcall';
-function KillSetupTimer(Window, ID: Longword): BOOL;
+function KillSetupTimer(Window, ID: Longword): Integer;
   external 'KillTimer@user32.dll stdcall';
-function SetupForegroundWindow: HWND;
+function SetupForegroundWindow: Longword;
   external 'GetForegroundWindow@user32.dll stdcall';
-function SetupWindowMinimized(Window: HWND): BOOL;
+function SetupWindowMinimized(Window: HWND): Integer;
   external 'IsIconic@user32.dll stdcall';
-function SetupAnimationPreference(Action, Param: UINT; var Enabled: BOOL; Flags: UINT): BOOL;
+function SetupAnimationPreference(Action, Param: Longword; var Enabled: Integer; Flags: Longword): Integer;
   external 'SystemParametersInfoW@user32.dll stdcall';
 
 function TetrisColor(Value: Char): TColor;
@@ -313,22 +312,24 @@ end;
 procedure SetupTetrisTick(Window, MessageID, TimerID, Time: Longword);
 begin
   if (SetupTetrisTimer = 0) or (TimerID <> SetupTetrisTimer) or SetupDone then Exit;
-  if SetupWindowMinimized(WizardForm.Handle) or (SetupForegroundWindow <> WizardForm.Handle) then Exit;
+  { Win32 BOOL is a 32-bit integer, not a Pascal Boolean in Inno 6. }
+  if SetupWindowMinimized(WizardForm.Handle) <> 0 then Exit;
+  if SetupForegroundWindow() <> Longword(WizardForm.Handle) then Exit;
   SetupTetrisFrame := (SetupTetrisFrame + 1) mod SetupTetrisFrames.Count;
   PaintSetupTetris(SetupTetrisFrame);
 end;
 
 procedure StartSetupTetris;
 var
-  Animation: BOOL;
+  Animation: Integer;
 begin
   if not Assigned(SetupTetris) or not Assigned(SetupTetrisFrames) then Exit;
   if SetupTetrisFrames.Count = 0 then Exit;
   if SetupTetrisTimer <> 0 then Exit;
   SetupTetris.Visible := True;
   { SPI_GETCLIENTAREAANIMATION, respects Windows accessibility preference. }
-  Animation := False;
-  if not SetupAnimationPreference($1042, 0, Animation, 0) or not Animation then begin
+  Animation := 0;
+  if (SetupAnimationPreference($1042, 0, Animation, 0) = 0) or (Animation = 0) then begin
     PaintSetupTetris(Round(SetupTetrisFrames.Count * 0.55));
     Exit;
   end;
