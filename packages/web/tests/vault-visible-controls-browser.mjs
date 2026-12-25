@@ -669,7 +669,11 @@ export async function verifyVaultFolderBrowser({browser,origin,installDesktopFix
       await pending.locator('.gf-hit').focus();await pending.locator('.gf-hit').press('Enter');
       assert.equal(await pending.locator('.gf-hit').getAttribute('aria-expanded'),'true');
       assert.equal(await pending.locator('.gf-files').getAttribute('inert'),null);
-      await pending.scrollIntoViewIfNeeded();
+      // Bring the opened folder (including its fan) into the middle of the
+      // compact scrollport. A partially visible root can satisfy Playwright's
+      // scrollIntoViewIfNeeded while Chromium is still snapping the deck.
+      if(width===440) await pending.evaluate(node=>node.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+      else await pending.scrollIntoViewIfNeeded();
       await pending.evaluate(async node=>{await Promise.allSettled(node.getAnimations({subtree:true}).map(animation=>animation.finished));});
       const geometry=await pending.evaluate(node=>{
         const rect=el=>{const b=el.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height};};
@@ -683,17 +687,21 @@ export async function verifyVaultFolderBrowser({browser,origin,installDesktopFix
       assert.ok(geometry.files.every(file=>file.left>=-1&&file.right<=width+1),'fan fits viewport '+JSON.stringify(geometry));
       const hinge=await pending.locator('.gf-front').evaluate(node=>({angle:getComputedStyle(node).getPropertyValue('--gf-hinge').trim(),clip:getComputedStyle(node).clipPath,blur:getComputedStyle(node).backdropFilter}));
       assert.equal(hinge.angle,'-24deg');assert.match(hinge.clip,/path/);assert.match(hinge.blur,/blur\(22px\)/);
-      if(screenshotDir){await mkdir(screenshotDir,{recursive:true});await pending.scrollIntoViewIfNeeded();await page.screenshot({path:join(screenshotDir,`kai-vault-folders-${width}.png`)});}
+      if(screenshotDir){await mkdir(screenshotDir,{recursive:true});await page.screenshot({path:join(screenshotDir,`kai-vault-folders-${width}.png`)});}
       const wanted=pending.locator('[data-file="vault-audio-paused"]');
       if(width===2048){await wanted.focus();await wanted.press('Enter');}
       else {
-        const hit=await wanted.evaluate(el=>{
+        // Poll the real hit-test after scroll snapping/layout settles, rather
+        // than mistaking a transient clipped frame for an unreachable button.
+        const target=await wanted.elementHandle();
+        const point=await page.waitForFunction(el=>{
           const b=el.getBoundingClientRect();
           for(let y=b.top+8;y<b.bottom-8;y+=8)for(let x=b.left+8;x<b.right-8;x+=8){
             const hit=document.elementFromPoint(x,y);if(hit&&el.contains(hit))return {x,y};
           }
           return null;
-        });
+        },target,{timeout:5000});
+        const hit=await point.jsonValue();
         assert.ok(hit,'popped file has exposed pointer target');await page.mouse.click(hit.x,hit.y);
       }
       const actual=vault.locator('[data-vault-job-id="vault-audio-paused"]');
