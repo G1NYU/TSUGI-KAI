@@ -6,6 +6,39 @@ import { installStremioFixture } from './stremio-addons-browser.mjs';
 import { chooseAnimeSection } from './anime-navigation-browser.mjs';
 import { assertKaiCardMotion } from './kai-card-motion-browser.mjs';
 
+// The shared rail deliberately dismisses hover tips on scroll. In a short
+// viewport Playwright's implicit hover scroll can dispatch that event *after*
+// pointerover. Complete the real scroll with the pointer outside the rail,
+// wait for the exposed center to settle, then move the real pointer into it.
+async function hoverKaiTasteKey(page,rail) {
+  const taste=rail.locator('[data-name=taste]');
+  await page.mouse.move(page.viewportSize().width/2,80);
+  const center=await taste.evaluate(async button=>{
+    const scroller=button.closest('.tsugi-rail-workspace');
+    let lastScroll=performance.now();
+    const onScroll=()=>{lastScroll=performance.now();};
+    document.addEventListener('scroll',onScroll,true);
+    try {
+      button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+      let previous=null,stable=0;
+      const deadline=performance.now()+5000;
+      while(performance.now()<deadline){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        const box=button.getBoundingClientRect();
+        const x=box.left+box.width/2,y=box.top+box.height/2;
+        const hit=document.elementFromPoint(x,y);
+        const current=[x,y,scroller?.scrollTop??0];
+        stable=previous&&current.every((value,index)=>Math.abs(value-previous[index])<0.25)?stable+1:0;
+        previous=current;
+        if(stable>=3&&performance.now()-lastScroll>=120&&hit&&button.contains(hit))return {x,y};
+      }
+      throw new Error('Your Taste keycap never became an exposed stable pointer target');
+    } finally {document.removeEventListener('scroll',onScroll,true);}
+  });
+  await page.mouse.move(center.x,center.y);
+  await page.locator('.tsugi-rail-tip').filter({hasText:'Your Taste'}).waitFor();
+}
+
 export async function verifyKaiEdition({browser,origin,installDesktopFixture,screenshotDir}) {
   const artwork=await readFile(new URL('../public/design/anime/art-train.webp',import.meta.url));
   const homeArtwork=await readFile(new URL('../public/design/anime/art-neon.webp',import.meta.url));
@@ -81,8 +114,7 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
         await page.locator('#splash').waitFor({state:'detached'});
         await page.locator('#root:not([data-arriving])').waitFor({state:'attached'});
         await page.locator('[data-ui="hero-title"]:visible').first().waitFor();
-        await rail.locator('[data-name=taste]').hover();
-        await page.locator('.tsugi-rail-tip').filter({hasText:'Your Taste'}).waitFor();
+        await hoverKaiTasteKey(page,rail);
         await page.screenshot({path:join(screenshotDir,'kai-taste-sidebar-home-'+width+'.png'),animations:'disabled'});
         await page.mouse.move(width/2,80);
       }
@@ -342,8 +374,7 @@ export async function verifyKaiEdition({browser,origin,installDesktopFixture,scr
         const [tasteBounds,playlistBounds,downloadBounds]=await Promise.all([tasteNav.boundingBox(),playlistNav.boundingBox(),downloadNav.boundingBox()]);
         assert.ok(tasteBounds&&playlistBounds&&downloadBounds&&tasteBounds.y>playlistBounds.y&&tasteBounds.y<downloadBounds.y,'Your Taste sits between Playlists and Downloads');
         assert.ok(Math.abs(tasteBounds.x-playlistBounds.x)<=1&&Math.abs(tasteBounds.width-playlistBounds.width)<=1&&Math.abs(tasteBounds.height-playlistBounds.height)<=1,'Your Taste shares the rail geometry');
-        await tasteNav.hover();
-        await page.locator('.tsugi-rail-tip').filter({hasText:'Your Taste'}).waitFor();
+        await hoverKaiTasteKey(page,rail);
         if(screenshotDir)await page.screenshot({path:join(screenshotDir,'kai-taste-sidebar-'+width+'.png'),animations:'disabled'});
         await tasteNav.focus();
         await page.keyboard.press('Enter');
