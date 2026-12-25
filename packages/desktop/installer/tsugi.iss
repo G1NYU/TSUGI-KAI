@@ -588,13 +588,16 @@ begin
   if Filename = LastSetupFilename then Exit;
   LastSetupFilename := Filename;
   SetupFilename.Hint := Filename;
-  Available := SetupFilename.Width - ScaleX(12);
+  { Paths are not necessary for recognizing the file being installed.
+    Keep the basename visible and the complete unmodified path in its hint.
+    Reserve 20% for native font rasterization variation in addition to
+    the existing optical gutter; the CI measures the actual control font. }
+  Available := (SetupFilename.Width * 4) div 5 - ScaleX(12);
   if Available < 1 then begin SetupFilename.Caption := ''; Exit; end;
-  Display := MinimizePathName(Filename, SetupFilename.Font, Available);
+  Display := ExtractFileName(Filename);
+  if Display = '' then Display := Filename;
   SetupTrack.Bitmap.Canvas.Font.Assign(SetupFilename.Font);
   if SetupTrack.Bitmap.Canvas.TextWidth(Display) > Available then begin
-    { Rare font/measurement disagreement: keep a measured suffix, never clip. }
-    Display := ExtractFileName(Filename);
     while (Length(Display) > 0) and (SetupTrack.Bitmap.Canvas.TextWidth('...' + Display) > Available) do
       Delete(Display, 1, 1);
     if SetupTrack.Bitmap.Canvas.TextWidth('...' + Display) <= Available then

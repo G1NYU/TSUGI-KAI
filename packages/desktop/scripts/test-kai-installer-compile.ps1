@@ -1,5 +1,6 @@
-# Compile the complete production Inno script with small inert fixture files.
-# Nothing in this gate is installed, uploaded or allowed into a release payload.
+# Compile and exercise the complete production Inno script with inert fixture files.
+# This disposable setup is installed/uninstalled only on the isolated CI runner,
+# never uploaded or allowed into a release payload. The full actual package gate remains mandatory.
 param(
     [Parameter(Mandatory)][string]$Compiler,
     [Parameter(Mandatory)][ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$Version
@@ -18,6 +19,18 @@ try {
         New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
         Set-Content -LiteralPath $path -Value 'Compile-only fixture; never install.' -Encoding ascii
     }
+    # A realistic extraction window lets the same native visual harness
+    # exercise geometry and motion before the expensive renderer/media builds.
+    # No actual application executable or provider data is used.
+    Set-Content -LiteralPath (Join-Path $stage 'current/Tsugi-Kai.exe') -Value 'Inert installer visual fixture. Never execute.' -Encoding ascii
+    $fixtureDir = Join-Path $stage 'current/web/static/js'
+    New-Item -ItemType Directory -Path $fixtureDir -Force | Out-Null
+    $bytes = [byte[]]::new(32768)
+    [Random]::new(102).NextBytes($bytes)
+    for ($i=0; $i -lt 4096; $i++) {
+        $name = ('{0:D4}.wide-WWW-extraction-visual-test.very-long-license-filename.LICENSE.txt' -f $i)
+        [IO.File]::WriteAllBytes((Join-Path $fixtureDir $name),$bytes)
+    }
     $fontSource = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../web/public/native-fonts')).Path
     $fontTarget = Join-Path $stage 'current/web/native-fonts'
     New-Item -ItemType Directory -Path $fontTarget -Force | Out-Null
@@ -31,7 +44,11 @@ end;
     & $compilerPath "/DStageDir=$stage" "/DOutputDir=$out" "/DAppVersion=$Version" $script
     if ($LASTEXITCODE -ne 0) { throw "Pinned Inno full-script compile gate failed: $LASTEXITCODE" }
     if (-not (Test-Path -LiteralPath (Join-Path $out 'Tsugi-Kai-windows-x64-setup.exe') -PathType Leaf)) { throw 'Compile-only gate produced no output' }
-    Write-Host 'PASS: full production installer script compiled with pinned Inno 6.7.4. No fixture executable is published.'
+    Write-Host 'PASS: full production installer script compiled with pinned Inno 6.7.4.'
+    # Use the exact same strict native visual check as the real package. The
+    # artifacts here are deliberately temporary and never become test builds.
+    & (Join-Path $PSScriptRoot 'test-kai-installer-visual.ps1') -Installer (Join-Path $out 'Tsugi-Kai-windows-x64-setup.exe') -EvidenceDir (Join-Path $root 'visual')
+    Write-Host 'PASS: isolated inert fixture completed the native visual and cleanup gate. No fixture executable is published.'
 } finally {
     if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
 }
